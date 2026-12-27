@@ -79,8 +79,8 @@ func Origin(host string) (string, bool) {
 	return "https://" + strings.ToLower(name), true
 }
 
-// sameOrigin accepts only encrypted addresses at the server itself.
-func sameOrigin(origin, address string) bool {
+// SameOrigin accepts only encrypted addresses at the server itself.
+func SameOrigin(origin, address string) bool {
 	u, err := url.Parse(address)
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Fragment != "" {
 		return false
@@ -99,11 +99,11 @@ func Discover(ctx context.Context, c feed.Config) (*MailHost, error) {
 	}
 	m := h.meta
 	for _, address := range []string{m.Issuer, m.Authorization, m.Token, m.Registration} {
-		if !sameOrigin(c.URL, address) {
+		if !SameOrigin(c.URL, address) {
 			return nil, fmt.Errorf("%w: it names an address elsewhere, or none", ErrNoSignIn)
 		}
 	}
-	if strings.TrimSuffix(m.Issuer, "/") != c.URL || !slices.Contains(m.Scopes, mailScope) || !slices.Contains(m.Challenges, "S256") {
+	if u, err := url.Parse(m.Issuer); err != nil || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || !slices.Contains(m.Scopes, mailScope) || !slices.Contains(m.Challenges, "S256") {
 		return nil, ErrNoSignIn
 	}
 	return h, nil

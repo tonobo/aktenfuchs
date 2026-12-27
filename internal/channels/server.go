@@ -84,6 +84,7 @@ func (m *module) signInAtServer(w http.ResponseWriter, r *http.Request, f flow, 
 		if old.Config.Auth != signin.MailServer {
 			return httpx.ErrConflict.With("Nobody has signed in to this mailbox at the mail server.")
 		}
+		f.Address = "" // the mailbox may have another name than the person
 		s = serverFlow{URL: old.Config.URL, CertSHA256: old.Config.CertSHA256, AllowLocal: old.Config.AllowLocal, Account: old.Config.AccountID}
 	} else {
 		var err error

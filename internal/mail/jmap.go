@@ -161,7 +161,7 @@ func (j *jmapClient) connect(ctx context.Context) error {
 func (j *jmapClient) resolve(base *url.URL, s string) (string, error) {
 	u, err := base.Parse(strings.NewReplacer("{", "%7B", "}", "%7D").Replace(s))
 	if err != nil || s == "" || u.User != nil || u.Scheme != "https" && u.Scheme != base.Scheme ||
-		j.c.Config.Auth != "" && (u.Scheme != base.Scheme || !strings.EqualFold(u.Host, base.Host)) {
+		j.c.Config.Auth != "" && !signin.SameOrigin(j.c.Config.URL, u.String()) {
 		return "", feed.Problem("The mail server names an address that cannot be used.")
 	}
 	return strings.NewReplacer("%7B", "{", "%7D", "}").Replace(u.String()), nil
