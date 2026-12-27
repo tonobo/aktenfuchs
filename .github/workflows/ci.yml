@@ -13,9 +13,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version-file: go.mod}
+      - uses: golangci/golangci-lint-action@v10.0.0
+        with: {version: v2.15.0}
+      - run: go vet ./...
+      - run: make check-builds
+
+  # The slow packages have runners of their own, "rest" is all the others.
   go:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ingest, documents channels, backup export, rest]
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false}
@@ -30,13 +48,18 @@ jobs:
       # services take no arguments for the server.
       - name: Start Postgres
         run: make db
-      - uses: golangci/golangci-lint-action@v10
-        with: {version: v2.15.0}
-      - run: go vet ./...
-      - run: make check-builds
-      - run: go test -race ./...
+      - name: Test
         env:
           AKTENFUCHS_TEST_DSN: postgres://postgres:dev@127.0.0.1:55432/postgres?sslmode=disable
+          PART: ${{ matrix.part }}
+        run: |
+          slow='^aktenfuchs/internal/(ingest|documents|channels|backup|export)(/|$)'
+          if [ "$PART" = rest ]; then
+            packages=$(go list ./... | grep -vE "$slow")
+          else
+            packages=$(go list ./... | grep -E "^aktenfuchs/internal/(${PART// /|})(/|$)")
+          fi
+          go test -race $packages
 
   web:
     runs-on: ubuntu-24.04
