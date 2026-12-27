@@ -10,8 +10,11 @@ import { Badge, Banner, Button, errorText, Field, Input, Segmented, Skeleton, us
 
 const route = getRouteApi('/login')
 
-/** Only paths of this app: a link must not send people elsewhere after signing in. */
-export const safeNext = (next: string | undefined) => (next && /^\/(?![/\\])/.test(next) ? next : '/')
+/**
+ * Only paths of this app: a link must not send people elsewhere after signing in.
+ * Browsers drop tabs and line breaks, which would turn "/<tab>/host" into "//host".
+ */
+export const safeNext = (next: string | undefined) => (next && /^\/(?![/\\])[^\t\n\r]*$/.test(next) ? next : '/')
 
 export function LoginScreen() {
   const { t, i18n } = useTranslation('login')
