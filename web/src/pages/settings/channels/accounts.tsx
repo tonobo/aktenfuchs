@@ -50,6 +50,7 @@ function Pick({ login, accounts, go }: { login: MailboxLogin; accounts: MailAcco
   const connect = useAct(() => api.mailboxes.connect(login.id, chosen.map((a) => ({ id: a.id, tenantId: picked[a.id] }))), {
     refresh: [keys.channels()],
     fields: ['login'],
+    conflict: t('mailbox.accountsThere'),
     done: t('mailbox.accountsDone', { count: chosen.length }),
     onDone: ({ items }) => void navigate(items.length === 1 ? { to: '/settings/$section/$itemId', params: { section: 'channels', itemId: items[0].id }, search: {}, replace: true } : { to: '/settings/$section', params: { section: 'channels' }, replace: true }),
   })

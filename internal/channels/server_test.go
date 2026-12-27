@@ -111,7 +111,7 @@ func TestSignInAtMailServer(t *testing.T) {
 		t.Fatalf("%d %s %+v", status, code, made)
 	}
 	one, two := made.Items[0], made.Items[1]
-	if one.Enabled || two.Enabled || one.TenantID != anna.Tenant || two.TenantID != shop || two.Name != "info@example.org" ||
+	if !one.Enabled || !two.Enabled || one.Config["choose"] != true || one.Config["sinceDays"] != 0.0 || one.Config["keyword"] != nil || one.TenantID != anna.Tenant || two.TenantID != shop || two.Name != "info@example.org" ||
 		one.Config["accountId"] != "main" || two.Config["accountId"] != "team" || two.Config["auth"] != "server" || two.Config["username"] != "info@example.org" {
 		t.Errorf("%+v", made.Items)
 	}
@@ -205,6 +205,10 @@ func TestSignInAtMailServerAgain(t *testing.T) {
 	}
 	if n := p.Requests(); n != 2 {
 		t.Errorf("%d requests: an ended sign-in is tried again", n)
+	}
+	id = signInThere(t, a, at(p)).Get("login")
+	if status, _ := a.JSON("POST", "/mailboxes/"+id+"/channels", object{"accounts": []object{{"id": "team", "tenantId": anna.Tenant}}}, nil); status != http.StatusConflict {
+		t.Errorf("the same mailbox twice: %d", status)
 	}
 	id = signInThere(t, a, object{"auth": "server", "channelId": made.Items[0].ID}).Get("login")
 	if status, _ := a.JSON("PATCH", two, object{"login": id}, nil); status != http.StatusUnprocessableEntity {

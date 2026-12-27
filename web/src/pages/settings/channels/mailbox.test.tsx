@@ -257,7 +257,7 @@ it('signs in at the mail server and connects two mailboxes, each for its archive
   await waitFor(() => expect(router.state.location.pathname).toBe('/settings/channels'))
   expect(connect.mock.calls[0][1]).toEqual([{ id: 'main', tenantId: expect.any(String) }, { id: 'club', tenantId: other }])
   const made = (await api.channels.list()).items.filter((c) => c.config.auth === 'server')
-  expect(made.map((c) => [c.name, c.enabled, c.config.accountId])).toEqual([['mara@example.org', false, 'main'], ['verein@example.org', false, 'club']])
+  expect(made.map((c) => [c.name, c.enabled, c.config.accountId])).toEqual([['mara@example.org', true, 'main'], ['verein@example.org', true, 'club']])
 })
 
 it('offers no sign-in where the mail server has none, and looks again when the person names another', async () => {

@@ -166,8 +166,9 @@ func TestServerCannotRead(t *testing.T) {
 	}
 
 	// And no text of the database or of the files is at the target.
+	// Only long ones: four letters are in 50 MB of random bytes now and then.
 	for _, v := range w.store.All() {
-		for _, text := range []string{"Stromrechnung", "Anna", "anna@example.org", "Stadtwerke", base64.StdEncoding.EncodeToString(w.App.Config.SecretKey), w.keys[0].Text} {
+		for _, text := range []string{"Stromrechnung", "anna@example.org", "Stadtwerke", base64.StdEncoding.EncodeToString(w.App.Config.SecretKey), w.keys[0].Text} {
 			if bytes.Contains(v.Body, []byte(text)) {
 				t.Errorf("%s shows %q", v.Name, text)
 			}

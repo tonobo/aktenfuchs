@@ -191,8 +191,8 @@ func (m *module) accounts(w http.ResponseWriter, r *http.Request) error {
 	return httpx.JSON(w, http.StatusOK, model.Page[mail.Account]{Items: list, Total: len(list)})
 }
 
-// connect makes a channel of each chosen mailbox. They are switched off: nothing
-// is fetched before a person wants it.
+// connect makes a channel of each chosen mailbox. Its mails are only listed:
+// nothing is taken before a person chooses.
 func (m *module) connect(w http.ResponseWriter, r *http.Request) error {
 	in, err := httpx.Decode[struct {
 		Accounts []struct {
@@ -264,7 +264,7 @@ func (m *module) connectOne(ctx context.Context, tx pgx.Tx, l login, signIn, ten
 	}
 	name = checkName(name, wrong)
 	conf, bad := feed.ParseConfig(model.ChannelJMAP, map[string]any{"url": l.Config.URL, "username": account.Name,
-		"certSha256": l.Config.CertSHA256, "allowLocal": l.Config.AllowLocal})
+		"certSha256": l.Config.CertSHA256, "allowLocal": l.Config.AllowLocal, "choose": true, "sinceDays": 0})
 	if len(bad) > 0 {
 		return c, httpx.Invalid("accounts", "invalid")
 	}
@@ -280,9 +280,16 @@ func (m *module) connectOne(ctx context.Context, tx pgx.Tx, l login, signIn, ten
 	if kind == model.TenantVirtual {
 		return c, httpx.Invalid("tenantId", "invalid")
 	}
+	var there bool
+	if err := tx.QueryRow(ctx, `select exists (select 1 from channels where connected_by = app_user() and kind = 'jmap' and config ->> 'url' = $1 and config ->> 'accountId' = $2)`, conf.URL, account.ID).Scan(&there); err != nil {
+		return c, err
+	}
+	if there {
+		return c, httpx.ErrConflict.With("You have connected this mailbox already: %s", account.Name)
+	}
 	id := model.NewID()
 	if _, err := tx.Exec(ctx, `insert into channels (id, tenant_id, kind, name, enabled, ai_policy, auto_file, config, connected_by, signin_id)
-		values ($1, $2, 'jmap', $3, false, $4, $5, $6::jsonb, app_user(), $7)`,
+		values ($1, $2, 'jmap', $3, true, $4, $5, $6::jsonb, app_user(), $7)`,
 		id, tenant, name, string(policy), string(model.AutoFileOff), stored(conf), signIn); err != nil {
 		return c, err
 	}

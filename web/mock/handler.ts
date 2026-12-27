@@ -950,10 +950,10 @@ export function createMock(options: MockOptions = {}) {
     ['POST /mailboxes/:id/channels', async ({ p, body }) => {
       const { accounts } = await body<{ accounts: { id: string; tenantId: string }[] }>()
       const known = accountsOf(p.id)
-      const config = useLogin(p.id, { folder: 'INBOX', keyword: 'aktenfuchs', sinceDays: 30 })
+      const config = useLogin(p.id, { folder: 'INBOX', sinceDays: 0, choose: true })
       const made = accounts.map(({ id, tenantId }): T.Channel => {
         const name = by(known, id).name
-        return { id: newId(), tenantId, kind: 'jmap', name, enabled: false, aiPolicy: 'standard', defaultTagIds: [], autoFile: 'off', config: { ...config, username: name, accountId: id }, lastOkAt: null, lastError: null, problem: null, mine: true }
+        return { id: newId(), tenantId, kind: 'jmap', name, enabled: true, aiPolicy: 'standard', defaultTagIds: [], autoFile: 'off', config: { ...config, username: name, accountId: id }, lastOkAt: null, lastError: null, problem: null, mine: true }
       })
       db.channels.push(...made)
       return list(made)
