@@ -88,6 +88,53 @@ func TestCompare(t *testing.T) {
 
 func reversed(s []string) []string { slices.Reverse(s); return s }
 
+// A payslip comes by mail and as a scan. The scanner misreads the small print
+// and the account, but the figures say that it is the same one.
+func TestPayslips(t *testing.T) {
+	t.Parallel()
+	slip := func(month string, wage float64) []string {
+		var b strings.Builder
+		b.WriteString("Beispiel Werke GmbH\nEntgeltabrechnung " + month + " 2023\nFrau Anna Beispiel\nPersonalnummer 4711 Steuerklasse Gleitzone Fünftelregelung Monatssummen Arbeitstage\n")
+		for i := range 30 {
+			b.WriteString("Lohnart " + euro(wage+float64(i)*13.7) + " Freiwilliger Anteil\n")
+		}
+		return []string{b.String() + "Auszahlung auf DE89 3704 0044 0532 0130 00\n"}
+	}
+	misread := func(s []string) []string {
+		for _, x := range [][2]string{{"Personalnummer", "Persomalnumner 1"}, {"Gleitzone", "Glaitzome"}, {"Fünftelregelung", "Fumfteiregelumg"}, {"Monatssummen", "Momatssumnen XY"}, {"0532 0130 00", "0532 0180 001"}} {
+			s = swap(s, x[0], x[1])
+		}
+		return s
+	}
+	on := func(texts []string, facts ...string) Doc {
+		d := doc(texts)
+		d.Date, d.Facts = "2023-05-04", map[string]string{}
+		for i := 0; i < len(facts); i += 2 {
+			d.Facts[facts[i]] = facts[i+1]
+		}
+		return d
+	}
+	april := slip("April", 2000)
+	total := strings.ReplaceAll(euro(2000), ",", ".")
+	other := strings.ReplaceAll(euro(2013.7), ",", ".")
+	for name, c := range map[string]struct {
+		b    Doc
+		same bool
+	}{
+		"a scan":                   {on(misread(april)), true},
+		"another amount was taken": {on(misread(april), "gross", other), true},
+		"an amount from nowhere":   {on(misread(april), "gross", "1.23"), false},
+		"the next month":           {on(misread(slip("Mai", 2000))), false},
+		"a correction":             {on(misread(slip("April", 2001))), false},
+		"one other figure":         {on(misread(swap(april, euro(2013.7), euro(2013.8)))), false},
+		"somebody else":            {on(misread(swap(april, "Anna", "Ben"))), false},
+	} {
+		if v := Compare(on(april, "gross", total), c.b); v.Same != c.same {
+			t.Errorf("%s: %+v", name, v)
+		}
+	}
+}
+
 func TestDistance(t *testing.T) {
 	for pair, want := range map[[2]string]int{{"", "abc"}: 3, {"abc", "abc"}: 0, {"kitten", "sitting"}: 3} {
 		if d := digitsApart(pair[0], pair[1]); d != want {

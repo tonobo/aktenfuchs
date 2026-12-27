@@ -12,7 +12,7 @@ const (
 	minPairs   = 8
 	maxNumbers = 100
 	// printVersion is raised when prints are made in another way.
-	printVersion = 1
+	printVersion = 2
 )
 
 // Print is what a document is found by. Bands are equal for documents that have

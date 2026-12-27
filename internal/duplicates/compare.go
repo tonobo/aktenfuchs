@@ -24,6 +24,7 @@ const (
 	minWords   = 12 // different ones; with fewer there is nothing to compare
 	maxRun     = 7  // pieces that a reader may have made of one word or number, as in an IBAN
 	minDigits  = 4  // of a number that says which document it is
+	minFigures = 25 // different ones that two tables have in common
 	phoneReach = 5  // numbers after "Tel."
 	ibanReach  = 6
 )
@@ -455,15 +456,20 @@ var exact = []string{
 // Compare looks for something that speaks against a and b being the same paper.
 func Compare(a, b Doc) Verdict {
 	no := func(why string) Verdict { return Verdict{Why: why} }
+	x, y := read(a.Texts), read(b.Texts)
 	for _, key := range exact {
-		if x, y := fold(a.Facts[key]), fold(b.Facts[key]); x != "" && y != "" && x != y {
+		p, q := fold(a.Facts[key]), fold(b.Facts[key])
+		if p == "" || q == "" || p == q {
+			continue
+		}
+		// In a table full of amounts one reader takes this one for the total, another that one.
+		if !slices.Contains(totals, key) || min(x.count[p], y.count[p], x.count[q], y.count[q]) == 0 || !sameFigures(a, b, x, y) {
 			return no(key)
 		}
 	}
 	if otherDates(a, b) {
 		return no("date")
 	}
-	x, y := read(a.Texts), read(b.Texts)
 	if len(x.count) < minWords || len(y.count) < minWords {
 		return no("too little text")
 	}
@@ -479,6 +485,9 @@ func Compare(a, b Doc) Verdict {
 	la, lb := x.without(y), y.without(x)
 	if min(len(la), len(lb)) > 20+max(len(x.tokens), len(y.tokens))/3 { // the rest costs time
 		return no("text")
+	}
+	if sameFigures(a, b, x, y) {
+		return found(x, y, la, lb)
 	}
 	rejoin(x, y, la, lb)
 	rejoin(y, x, lb, la)
@@ -531,6 +540,66 @@ func Compare(a, b Doc) Verdict {
 			}
 		}
 	}
+	return found(x, y, la, lb)
+}
+
+// totals are the facts that depend on which amount of a table was taken.
+var totals = []string{model.FactGross, model.FactNet, model.FactTax}
+
+// sameFigures is true for two papers of one day that are full of figures, all of
+// which agree, such as payslips. Their small print and the long numbers of
+// accounts are often misread, but no other paper has the same figures: the next
+// month has other sums, and so has a correction.
+func sameFigures(a, b Doc, x, y text) bool {
+	if a.Date == "" || a.Date != b.Date {
+		return false
+	}
+	common := map[string]bool{}
+	for _, t := range x.tokens {
+		if t.figure() && y.count[t.key] > 0 {
+			common[t.key] = true
+		}
+	}
+	return len(common) >= minFigures && !x.differs(y) && !y.differs(x)
+}
+
+func (t token) figure() bool {
+	return t.class == number && (len(t.key) >= minDigits || strings.ContainsAny(t.raw, ",."))
+}
+
+// differs is true if t has a figure, a word that counts or a name after "Herr"
+// or "Frau" that o has not. A single digit can be a line of the table.
+func (t text) differs(o text) bool {
+	var accounts strings.Builder
+	for _, x := range o.tokens {
+		if x.class == ibanPart {
+			accounts.WriteString(x.key)
+		}
+	}
+	for i := range t.without(o) {
+		switch x := t.tokens[i]; x.class {
+		case number:
+			piece := len(x.key) >= 6 && !strings.ContainsAny(x.raw, ",.") && strings.Contains(accounts.String(), x.key)
+			if len(x.key) > 1 && !piece {
+				return true
+			}
+		case telling:
+			return true
+		case plain:
+			for _, before := range t.tokens[max(0, i-2):i] { // the first name and the surname
+				if slices.Contains(salutations, before.key) && !slices.ContainsFunc(o.tokens, func(y token) bool { return misread(x.key, y.key, true) }) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+var salutations = []string{fold("Herr"), fold("Herrn"), fold("Frau")}
+
+// found is the answer for two that are the same, with what only one of them has.
+func found(x, y text, la, lb left) Verdict {
 	v := Verdict{Same: true}
 	for i, s := range []struct {
 		t text
