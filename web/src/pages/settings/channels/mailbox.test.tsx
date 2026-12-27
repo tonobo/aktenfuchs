@@ -273,3 +273,11 @@ it('offers no sign-in where the mail server has none, and looks again when the p
   await user.tab()
   expect(await screen.findByRole('button', { name: 'Mit Mailserver anmelden' })).toBeTruthy()
 })
+
+it('signs in at the own mail server with one tap', async () => {
+  const signIn = vi.spyOn(api.mailboxes, 'signIn')
+  const { user } = await open('/settings/channels/new?way=mailbox')
+  await user.click(await screen.findByRole('button', { name: /Vereinspost/ }))
+  await waitFor(() => expect(leaveTo).toHaveBeenCalledOnce())
+  expect(signIn).toHaveBeenCalledWith({ auth: 'server', host: 'mail.example.org' })
+})

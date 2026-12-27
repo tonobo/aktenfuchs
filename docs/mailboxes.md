@@ -70,7 +70,7 @@ Both values of a provider belong together. Restart aktenfuchs; the buttons are t
 
 ## Mail servers with a sign-in of their own
 
-Some mail servers, Stalwart for example, let people sign in as Google does. There is nothing to set up: aktenfuchs asks the server what it offers and shows "Sign in at the mail server" if it can use that. The password stays possible.
+Some mail servers, Stalwart for example, let people sign in as Google does. There is nothing to set up: aktenfuchs asks the server what it offers and shows "Sign in at the mail server" if it can use that. The password stays possible. If it is the mail server of the people here, set `AKTENFUCHS_MAIL_SERVER=mail.example.org`, and it becomes a tile of its own next to Gmail and Outlook, called `AKTENFUCHS_MAIL_SERVER_NAME`.
 
 The server needs, all at the same address (`https://`, host and port):
 

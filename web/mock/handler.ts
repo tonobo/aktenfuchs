@@ -930,7 +930,7 @@ export function createMock(options: MockOptions = {}) {
       return { ok: !c.lastError, detail: c.lastError ?? 'connected', problem: c.problem ?? '' }
     }],
     // As on a server that is registered at Google only.
-    ['GET /mailboxes', () => ({ signIn: { google: true, microsoft: false } })],
+    ['GET /mailboxes', () => ({ signIn: { google: true, microsoft: false }, server: { host: 'mail.example.org', name: 'Vereinspost' } })],
     ['POST /mailboxes/find', async ({ body }) => {
       const { address } = await body<{ address: string }>()
       const domain = address.split('@')[1]?.toLowerCase() ?? ''

@@ -135,6 +135,10 @@ type Config struct {
 	// values; without them the way is closed.
 	Google    OAuthClient // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 	Microsoft OAuthClient // MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET
+	// MailServer is the mail server of the people here, a name with or without a
+	// port. They sign in to it with one tap, under MailServerName.
+	MailServer     string // MAIL_SERVER
+	MailServerName string // MAIL_SERVER_NAME, default its host
 }
 
 // OAuthClient is how this instance is registered at a provider.
@@ -258,6 +262,8 @@ func Load(getenv func(string) string) (*Config, error) {
 		Google:            OAuthClient{ID: r.str("GOOGLE_CLIENT_ID", ""), Secret: r.str("GOOGLE_CLIENT_SECRET", "")},
 		Microsoft:         OAuthClient{ID: r.str("MICROSOFT_CLIENT_ID", ""), Secret: r.str("MICROSOFT_CLIENT_SECRET", "")},
 	}
+	c.MailServer = r.str("MAIL_SERVER", "")
+	c.MailServerName = r.str("MAIL_SERVER_NAME", c.MailServer)
 	c.MigrateDatabaseURL = r.str("MIGRATE_DATABASE_URL", c.DatabaseURL)
 	c.LocalLogin = r.bool("LOCAL_LOGIN", c.OIDCIssuer == "")
 	c.OIDCApprovedGroup, c.OIDCAIGroup = r.str("OIDC_APPROVED_GROUP", ""), r.str("OIDC_AI_GROUP", "")
@@ -328,6 +334,9 @@ func Load(getenv func(string) string) (*Config, error) {
 	}
 	if c.OIDCIssuer != "" && c.OIDCClientID == "" {
 		r.fail("OIDC_CLIENT_ID", errors.New("is required with OIDC_ISSUER"))
+	}
+	if u, err := url.Parse("https://" + c.MailServer); c.MailServer != "" && (err != nil || u.Host != c.MailServer || u.Hostname() == "") {
+		r.fail("MAIL_SERVER", errors.New("must be a host such as mail.example.org, without https://"))
 	}
 	for name, client := range map[string]OAuthClient{"GOOGLE": c.Google, "MICROSOFT": c.Microsoft} {
 		if (client.ID == "") != (client.Secret == "") {

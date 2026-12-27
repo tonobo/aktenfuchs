@@ -14,16 +14,23 @@ export const OutLink = ({ href, children }: { href: string; children: ReactNode 
   </a>
 )
 
-/** Goes to Google, Microsoft or the mail server. A plain button: "Sign in with" and the logos have rules of their own. */
-export function SignInButton({ auth, address, channelId, server, disabled, onLeave, children }: { auth: MailAuth; address?: string; channelId?: string; server?: MailServer; disabled?: () => boolean; onLeave?: () => void; children?: ReactNode }) {
+type SignIn = { address?: string; channelId?: string } & MailServer
+/** Sends the browser to Google, Microsoft or the mail server. */
+export function useSignIn(auth: MailAuth, onLeave?: () => void) {
   const { t } = useTranslation('settings')
-  const go = useAct(() => api.mailboxes.signIn({ auth, address, channelId, ...server }), {
+  return useAct((body: SignIn) => api.mailboxes.signIn({ auth, ...body }), {
     refresh: [],
     conflict: auth === 'server' ? t('mailbox.noServerSignIn') : t('mailbox.notSetUp', { name: AUTH_NAME[auth] }),
     onDone: ({ url }) => { onLeave?.(); leaveTo(url) },
   })
+}
+
+/** Goes to Google, Microsoft or the mail server. A plain button: "Sign in with" and the logos have rules of their own. */
+export function SignInButton({ auth, address, channelId, server, disabled, onLeave, children }: { auth: MailAuth; address?: string; channelId?: string; server?: MailServer; disabled?: () => boolean; onLeave?: () => void; children?: ReactNode }) {
+  const { t } = useTranslation('settings')
+  const go = useSignIn(auth, onLeave)
   return (
-    <Button variant="primary" busy={go.isPending} onClick={() => { if (!disabled?.()) go.mutate() }}>
+    <Button variant="primary" busy={go.isPending} onClick={() => { if (!disabled?.()) go.mutate({ address, channelId, ...server }) }}>
       {children ?? t('mailbox.goTo', { name: AUTH_NAME[auth] })}
     </Button>
   )

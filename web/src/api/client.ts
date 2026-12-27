@@ -341,7 +341,7 @@ export const api = {
     create: (of: MailboxRef, name: string) => post<void>(`/${of.of}/${e(of.id)}/folders`, { name }),
   },
   mailboxes: {
-    ways: () => get<{ signIn: Partial<Record<T.MailAuth, boolean>> }>('/mailboxes'),
+    ways: () => get<{ signIn: Partial<Record<T.MailAuth, boolean>>; /** of this instance */ server?: { host: string; name: string } }>('/mailboxes'),
     find: (address: string) => post<T.FoundMailbox>('/mailboxes/find', { address }),
     /** Whether people can sign in at their mail server; empty: no. */
     server: (body: { address?: string } & T.MailServer) => post<{ host: string }>('/mailboxes/server', body),

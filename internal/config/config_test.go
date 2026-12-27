@@ -194,3 +194,15 @@ func TestModelsAndEffort(t *testing.T) {
 		}
 	}
 }
+
+func TestMailServer(t *testing.T) {
+	t.Parallel()
+	for in, good := range map[string]bool{"": true, "mail.example.org": true, "mail.example.org:8443": true, "https://mail.example.org": false, "mail.example.org/x": false, "a@mail.example.org": false} {
+		m := valid()
+		m["AKTENFUCHS_MAIL_SERVER"] = in
+		c, err := config.Load(env(m))
+		if (err == nil) != good || good && (c.MailServer != in || c.MailServerName != in) {
+			t.Errorf("%q: %v", in, err)
+		}
+	}
+}

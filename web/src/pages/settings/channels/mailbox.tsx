@@ -15,7 +15,7 @@ import { ConfigFields, PasswordInput } from './form'
 import { ServerSignIn, Accounts } from './accounts'
 import { AUTH_NAME, hostOf, isAuth, isProvider, problemOf, PROVIDER_KEYS, providerOf, PROVIDERS, reasonOf } from './providers'
 import { SetupForm } from './setup'
-import { OutLink, ProviderGuide, SignInButton, useAdvice } from './signin'
+import { OutLink, ProviderGuide, SignInButton, useAdvice, useSignIn } from './signin'
 
 type Steps = { search: SettingsSearch; go: (next: SettingsSearch) => void }
 const isAddress = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
@@ -50,9 +50,25 @@ export function MailboxSetup({ search, go }: Steps) {
 type AddressProps = { address: string; setAddress: (address: string) => void }
 const addressInput = { type: 'email', inputMode: 'email', autoComplete: 'email', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } as const
 
+const TILE = 'flex min-h-24 w-full flex-col items-start gap-1 rounded-md bg-card p-3.5 text-left shadow-card transition-shadow duration-200 hover:shadow-lift active:bg-press dark:ring-1 dark:ring-line'
+
+/** The mail server of this instance. It knows who signs in there, so nobody has to type an address. */
+function ServerTile({ host, name }: { host: string; name: string }) {
+  const { t } = useTranslation('settings')
+  const signIn = useSignIn('server')
+  return (
+    <button type="button" aria-busy={signIn.isPending || undefined} onClick={() => { if (!signIn.isPending) signIn.mutate({ host }) }} className={TILE}>
+      {signIn.isPending ? <Spinner className="mb-1 size-5" /> : <AtSignIcon aria-hidden className="mb-1 size-5 text-fox-text" />}
+      <span className="font-semibold break-words">{name}</span>
+      <span className="text-xs break-words text-ink-2">{name === host ? t('mailbox.serverSignIn') : host}</span>
+    </button>
+  )
+}
+
 function Choose({ address, setAddress, go, onFound, reason }: AddressProps & { go: Steps['go']; onFound: (found: FoundMailbox | null) => void; reason?: string }) {
   const { t } = useTranslation('settings')
   const [tried, setTried] = useState(false)
+  const ways = useQuery(queries.mailboxWays())
   const find = useAct(() => api.mailboxes.find(address.trim()), {
     refresh: [],
     fields: ['address'],
@@ -78,11 +94,12 @@ function Choose({ address, setAddress, go, onFound, reason }: AddressProps & { g
       </form>
       <Section title={t('mailbox.pick')}>
         <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {ways.data?.server && <li className="flex"><ServerTile {...ways.data.server} /></li>}
           {PROVIDER_KEYS.map((key) => {
             const Icon = key === 'other' ? ServerIcon : PROVIDERS[key].auth ? AtSignIcon : MailIcon
             return (
               <li key={key} className="flex">
-                <button type="button" onClick={() => { onFound(null); go({ way: 'mailbox', provider: key }) }} className="flex min-h-24 w-full flex-col items-start gap-1 rounded-md bg-card p-3.5 text-left shadow-card transition-shadow duration-200 hover:shadow-lift active:bg-press dark:ring-1 dark:ring-line">
+                <button type="button" onClick={() => { onFound(null); go({ way: 'mailbox', provider: key }) }} className={TILE}>
                   <Icon aria-hidden className="mb-1 size-5 text-fox-text" />
                   <span className="font-semibold">{PROVIDERS[key].name || t('mailbox.other')}</span>
                   <span className="text-xs break-words text-ink-2">{PROVIDERS[key].domains ?? t('mailbox.otherHint')}</span>

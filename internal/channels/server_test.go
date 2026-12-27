@@ -257,7 +257,7 @@ func TestSignInWithOwnDocument(t *testing.T) {
 		m["client_id_metadata_document_supported"] = true
 		delete(m, "registration_endpoint")
 	})
-	s := startWith(t, &names{}, func(c *config.Config) { c.BaseURL = base })
+	s := startWith(t, &names{}, func(c *config.Config) { c.BaseURL, c.MailServer, c.MailServerName = base, p.Host, "Vereinspost" })
 	anna := s.User("Anna")
 	s.Exec(`update users set is_admin = true where id = $1`, anna.ID)
 	var doc struct {
@@ -270,6 +270,9 @@ func TestSignInWithOwnDocument(t *testing.T) {
 	}
 	if doc.ID != base+"/api/v1/mailboxes/client" || len(doc.Redirects) != 1 || doc.Redirects[0] != base+"/api/v1/mailboxes/callback" || doc.Method != "none" {
 		t.Fatalf("%+v", doc)
+	}
+	if own := apptest.Get[struct{ Server struct{ Host, Name string } }](s.As(anna), "/mailboxes").Server; own.Host != p.Host || own.Name != "Vereinspost" {
+		t.Errorf("%+v", own)
 	}
 	p.Know(doc.ID, doc.Redirects[0])
 	if q := signInThere(t, s.As(anna), at(p)); q.Get("login") == "" {

@@ -58,6 +58,7 @@ One variable has no prefix: `TZ`, for example `Europe/Berlin`. It decides what "
 | `OIDC_GROUP_MAP` | | JSON, invites groups to tenants: `{"family":{"tenant":"<id>","role":"viewer"}}` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | | lets people sign in to their Gmail mailbox instead of making an app password, see [mailboxes.md](mailboxes.md) |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | | needed for mailboxes at Outlook.com and Microsoft 365, see [mailboxes.md](mailboxes.md) |
+| `MAIL_SERVER`, `MAIL_SERVER_NAME` | | your own mail server, e.g. `mail.example.org`, and what to call it. It becomes a tile of its own, with which people sign in there without typing an address. What it needs: [mailboxes.md](mailboxes.md#mail-servers-with-a-sign-in-of-their-own) |
 
 ### Connected apps
 

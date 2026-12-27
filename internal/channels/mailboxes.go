@@ -89,9 +89,12 @@ func loginTokenContext(id model.ID) string { return "mailbox-login-token:" + str
 
 // ways says where people can sign in.
 func (m *module) ways(w http.ResponseWriter, _ *http.Request) error {
-	return httpx.JSON(w, http.StatusOK, map[string]any{"signIn": map[string]bool{
-		signin.Google: signin.Available(m.app.Config, signin.Google), signin.Microsoft: signin.Available(m.app.Config, signin.Microsoft),
-	}})
+	cfg := m.app.Config
+	out := map[string]any{"signIn": map[string]bool{signin.Google: signin.Available(cfg, signin.Google), signin.Microsoft: signin.Available(cfg, signin.Microsoft)}}
+	if cfg.MailServer != "" {
+		out["server"] = map[string]string{"host": cfg.MailServer, "name": cfg.MailServerName}
+	}
+	return httpx.JSON(w, http.StatusOK, out)
 }
 
 // guide shows a text for the person who runs this instance.
