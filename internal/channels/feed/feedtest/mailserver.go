@@ -63,6 +63,13 @@ func NewMailServer(t testing.TB, accounts map[string]string) *MailServer {
 	return s
 }
 
+// Know lets a client in that describes itself at an address of its own.
+func (s *MailServer) Know(id, redirect string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.clients[id] = redirect
+}
+
 func answer(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

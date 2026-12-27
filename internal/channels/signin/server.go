@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strings"
@@ -19,6 +20,7 @@ import (
 
 	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/channels/feed"
+	"aktenfuchs/internal/config"
 	"aktenfuchs/internal/db"
 	"aktenfuchs/internal/metrics"
 	"aktenfuchs/internal/model"
@@ -59,6 +61,7 @@ type metadata struct {
 	Scopes        []string `json:"scopes_supported"`
 	Challenges    []string `json:"code_challenge_methods_supported"`
 	SendsIssuer   bool     `json:"authorization_response_iss_parameter_supported"`
+	ReadsClient   bool     `json:"client_id_metadata_document_supported"`
 }
 
 // Origin turns what a person calls the server, a name with or without a port,
@@ -98,7 +101,11 @@ func Discover(ctx context.Context, c feed.Config) (*MailHost, error) {
 		return nil, err
 	}
 	m := h.meta
-	for _, address := range []string{m.Issuer, m.Authorization, m.Token, m.Registration} {
+	addresses := []string{m.Issuer, m.Authorization, m.Token}
+	if m.Registration != "" || !m.ReadsClient {
+		addresses = append(addresses, m.Registration)
+	}
+	for _, address := range addresses {
 		if !SameOrigin(c.URL, address) {
 			return nil, fmt.Errorf("%w: it names an address elsewhere, or none", ErrNoSignIn)
 		}
@@ -163,8 +170,45 @@ func (h *MailHost) URL(ctx context.Context, a *app.App, state, verifier, address
 
 func clientContext(issuer string) string { return "mail-client:" + issuer }
 
-// client returns our registration at the server, a new one if need be.
+// ClientPath is where this instance describes itself to mail servers that read
+// that instead of a registration (OAuth Client ID Metadata Document). Its
+// address is the client_id.
+const ClientPath = "/api/v1/mailboxes/client"
+
+// ClientDocument is what they read there.
+func ClientDocument(cfg *config.Config) map[string]any {
+	d := introduction(cfg.BaseURL + CallbackPath)
+	d["client_id"], d["client_uri"] = cfg.BaseURL+ClientPath, cfg.BaseURL
+	return d
+}
+
+func introduction(redirect string) map[string]any {
+	return map[string]any{
+		"client_name": "aktenfuchs", "redirect_uris": []string{redirect}, "grant_types": []string{"authorization_code", "refresh_token"},
+		"response_types": []string{"code"}, "token_endpoint_auth_method": "none", "scope": mailScope + " " + offlineScope,
+	}
+}
+
+// describes reports whether a mail server can read our ClientDocument: it wants
+// https and a name.
+func describes(cfg *config.Config) bool {
+	u, err := url.Parse(cfg.BaseURL)
+	if err != nil || u.Scheme != "https" {
+		return false
+	}
+	_, err = netip.ParseAddr(u.Hostname())
+	return err != nil
+}
+
+// client returns who we are for the server: our own document if it reads that,
+// otherwise our registration, a new one if need be.
 func (h *MailHost) client(ctx context.Context, a *app.App) (c feed.Client, err error) {
+	if h.meta.ReadsClient && describes(a.Config) {
+		return feed.Client{Issuer: h.config.URL, ID: a.Config.BaseURL + ClientPath}, nil
+	}
+	if h.meta.Registration == "" {
+		return c, fmt.Errorf("%w: it takes no registration", ErrNoSignIn)
+	}
 	redirect := a.Config.BaseURL + CallbackPath
 	var sealed []byte
 	err = a.DB.System(ctx, db.Ingress, func(ctx context.Context, tx pgx.Tx) error {
@@ -200,10 +244,7 @@ func (h *MailHost) client(ctx context.Context, a *app.App) (c feed.Client, err e
 
 // register introduces this instance (RFC 7591).
 func (h *MailHost) register(ctx context.Context, redirect string) (c feed.Client, err error) {
-	body, err := json.Marshal(map[string]any{
-		"client_name": "aktenfuchs", "redirect_uris": []string{redirect}, "grant_types": []string{"authorization_code", "refresh_token"},
-		"response_types": []string{"code"}, "token_endpoint_auth_method": "none", "scope": mailScope + " " + offlineScope,
-	})
+	body, err := json.Marshal(introduction(redirect))
 	if err != nil {
 		return c, err
 	}

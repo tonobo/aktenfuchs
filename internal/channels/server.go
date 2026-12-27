@@ -321,3 +321,8 @@ func (m *module) againAtServer(ctx context.Context, tx pgx.Tx, old feed.Channel,
 	out.signIn, err = signin.RenewSignIn(ctx, m.app, tx, old.SignIn, l.Token)
 	return out, err
 }
+
+// client tells mail servers who we are. It is the same for everybody.
+func (m *module) client(w http.ResponseWriter, _ *http.Request) error {
+	return httpx.JSON(w, http.StatusOK, signin.ClientDocument(m.app.Config))
+}

@@ -28,6 +28,7 @@ var openRoutes = map[string]string{
 	"POST /share-target":                                  "only a redirect",
 	"GET /calendar/{token}":                               "has a token of its own, tested below",
 	"GET /api/v1/mailboxes/callback":                      "asks for the session itself, tested below",
+	"GET /api/v1/mailboxes/client":                        "who this instance is, for mail servers",
 	"GET /.well-known/oauth-protected-resource":           "nothing personal, the same for everybody",
 	"OPTIONS /.well-known/oauth-protected-resource":       "nothing personal, the same for everybody",
 	"GET /.well-known/oauth-protected-resource/mcp":       "nothing personal, the same for everybody",

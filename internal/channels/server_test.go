@@ -15,6 +15,7 @@ import (
 
 	"aktenfuchs/internal/app/apptest"
 	"aktenfuchs/internal/channels/feed/feedtest"
+	"aktenfuchs/internal/config"
 	"aktenfuchs/internal/dbtest"
 	"aktenfuchs/internal/mail"
 	"aktenfuchs/internal/model"
@@ -243,6 +244,39 @@ func TestSignInAtMailServerAgain(t *testing.T) {
 	}
 	if q := signInThere(t, a, object{"auth": "server", "channelId": made.Items[1].ID}); q.Get("signin") != "mailbox" {
 		t.Errorf("signed in, but not to this mailbox: %v", q)
+	}
+}
+
+// Some servers take no registration of a web page. They read who we are at our
+// own address, which is the client_id.
+func TestSignInWithOwnDocument(t *testing.T) {
+	t.Parallel()
+	const base = "https://akten.example.org"
+	p := feedtest.NewMailServer(t, map[string]string{"main": annaMail})
+	p.Metadata(func(m map[string]any) {
+		m["client_id_metadata_document_supported"] = true
+		delete(m, "registration_endpoint")
+	})
+	s := startWith(t, &names{}, func(c *config.Config) { c.BaseURL = base })
+	anna := s.User("Anna")
+	s.Exec(`update users set is_admin = true where id = $1`, anna.ID)
+	var doc struct {
+		ID        string   `json:"client_id"`
+		Redirects []string `json:"redirect_uris"`
+		Method    string   `json:"token_endpoint_auth_method"`
+	}
+	if status, code := s.Anonymous().JSON("GET", "/mailboxes/client", nil, &doc); status != http.StatusOK {
+		t.Fatalf("%d %s", status, code)
+	}
+	if doc.ID != base+"/api/v1/mailboxes/client" || len(doc.Redirects) != 1 || doc.Redirects[0] != base+"/api/v1/mailboxes/callback" || doc.Method != "none" {
+		t.Fatalf("%+v", doc)
+	}
+	p.Know(doc.ID, doc.Redirects[0])
+	if q := signInThere(t, s.As(anna), at(p)); q.Get("login") == "" {
+		t.Errorf("back with %v", q)
+	}
+	if n := dbtest.Get[int](s.Env, `select count(*)::int from mail_clients`); n != 0 {
+		t.Errorf("%d registrations", n)
 	}
 }
 

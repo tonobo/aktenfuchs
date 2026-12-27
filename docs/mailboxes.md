@@ -75,13 +75,15 @@ Some mail servers, Stalwart for example, let people sign in as Google does. Ther
 The server needs, all at the same address (`https://`, host and port):
 
 - its description at `/.well-known/oauth-authorization-server` ([RFC 8414](https://www.rfc-editor.org/rfc/rfc8414)), with itself as `issuer`,
-- a `registration_endpoint` where programs introduce themselves without a password ([RFC 7591](https://www.rfc-editor.org/rfc/rfc7591)),
+- a way to learn who aktenfuchs is: `client_id_metadata_document_supported` ([Client ID Metadata Document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), which it reads at `/api/v1/mailboxes/client` of this instance, so `BASE_URL` must be `https://` with a name that the server can reach), or a `registration_endpoint` where web pages introduce themselves without a password ([RFC 7591](https://www.rfc-editor.org/rfc/rfc7591)),
 - PKCE with `S256`, refresh tokens, and `urn:ietf:params:oauth:scope:mail` among `scopes_supported`,
 - JMAP at `/.well-known/jmap` or `/jmap/session`, with `apiUrl` and `downloadUrl` on the same host.
 
 aktenfuchs looks at the server the person names. Otherwise it follows `_jmap._tcp` of the domain (RFC 8620), then tries the mail server it found, the domain itself and `mail.` in front of it, and last the server that takes the mail of the domain (MX) and `mail.` in front of the domain of that server.
 
 One sign-in can open several mailboxes, for example one's own and that of a club. The person chooses which to connect, and an archive for each. Each becomes a way in of its own. **Their mails are only listed, nothing is taken until the person chooses.** The list has the mails of all folders but drafts, sent mails, junk and trash; the settings of the way in can limit it to one folder. They share the sign-in: signing in again for one repairs the others too, and when the last one is deleted, the server forgets the tokens. aktenfuchs does not withdraw the sign-in at the mail server, as with Google; people do that in their account there.
+
+**Stalwart 1.x** takes no registration of web pages, and says that it reads documents even while that is off. Switch it on in the settings of its OIDC provider: `clientMetadataDocuments` to `sameDomain` if aktenfuchs and the mail server share a domain, otherwise `any`.
 
 A server in a private network can be used only if an administrator of the instance connects it, or if it is in `CHANNEL_ALLOW`.
 
