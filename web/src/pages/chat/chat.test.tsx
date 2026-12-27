@@ -18,7 +18,7 @@ const open = (url: string) => renderPage(['/chat', '/chat/$chatId'], ChatPage, u
 const chatNamed = async (title: string) => (await api.chats.list()).items.find((c) => c.title.startsWith(title))?.id ?? ''
 const sent = () => server.requests.filter((r) => r.startsWith('POST') && r.endsWith('/messages')).length
 
-const m = (role: ChatMessage['role'], content: string, error?: string): ChatMessage => ({ id: `${role}-${content}-${error}`, role, content, error, citations: [], toolCalls: [], excludedNoAi: 0, createdAt: '' })
+const m = (role: ChatMessage['role'], content: string, error?: string): ChatMessage => ({ id: `${role}-${content}-${error}`, role, content, error, citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: '' })
 const contents = (list: ChatMessage[]) => list.map((x) => `${x.role[0]}:${x.content}${x.error ? `!${x.error}` : ''}`)
 
 describe('answers that broke off', () => {

@@ -516,8 +516,75 @@ export function createMock(options: MockOptions = {}) {
     return { usable: true, items: b.scanKey ? [...items, { what: 'scans', ok: true }] : items }
   }
 
+  type Planned = T.ChatAction & { reach: 'edit' | 'wide' | 'ask' }
+  /** What a question asks to change, by its words. */
+  function planned(chat: T.ChatDetail, question: string, docs: T.Document[]): Planned[] {
+    const own = docs.filter((d) => d.access.owner)
+    const [doc] = own
+    if (!doc) return []
+    const plan = (reach: Planned['reach'], kind: string, op: string, summary: string, on = [doc]): Planned => ({
+      reach, id: newId(), kind, op, summary, state: 'open', documents: on.map(({ id, title }) => ({ id, title })), count: on.length, failed: [], canUndo: false, ask: reach === 'ask',
+    })
+    const names = own.map((d) => `„${d.title}“`).join(', ')
+    const tag = db.tags.find((t) => t.tenantId === doc.tenantId)
+    return [
+      ...(/erinner|remind/i.test(question) ? [plan('edit', 'set_reminder', 'create', `Erinnerung am ${isoDay(7).split('-').reverse().join('.')} für „${doc.title}“`)] : []),
+      ...(/markier|\btag\b/i.test(question) && tag ? [plan('edit', 'change_documents', 'tag', `Tag „${tag.name}“ kommt an ${names}.`, own)] : []),
+      ...(/papierkorb|trash/i.test(question) ? own.map((d) => plan('wide', 'remove_documents', 'trash', `„${d.title}“ kommt in den Papierkorb.`, [d])) : []),
+      ...(/\bteile?\b|\bshare\b/i.test(question) && !chat.documentId ? [plan('ask', 'share_documents', 'share', `Jannis Winterfeld sieht dann „${doc.title}“.`)] : []),
+    ]
+  }
+  const undos = new Map<string, () => void>()
+  /** Does what the action says, so that the pages show it as well. */
+  function carryOut(a: T.ChatAction) {
+    const docs = db.documents.filter((d) => a.documents.some((x) => x.id === d.id))
+    const [first] = docs
+    const back: (() => void)[] = []
+    if (a.op === 'edit') return void Object.assign(a, { state: 'failed', error: 'changed' })
+    try {
+      if (!first) throw new Fail(404, 'not_found')
+      if (a.kind === 'set_reminder') {
+        const made: T.Deadline = { id: newId(), documentId: first.id, documentTitle: first.title, tenantId: first.tenantId, kind: 'reminder', date: isoDay(7), done: false, note: '' }
+        db.deadlines.push(made)
+        back.push(() => drop(db.deadlines, made.id))
+      } else if (a.op === 'tag') {
+        for (const d of docs) {
+          const tag = db.tags.find((t) => t.tenantId === d.tenantId && a.summary.includes(`„${t.name}“`))
+          if (!tag || d.tags.some((t) => t.id === tag.id)) continue
+          d.tags = [...d.tags, tag]
+          back.push(() => (d.tags = d.tags.filter((t) => t.id !== tag.id)))
+        }
+      } else if (a.op === 'trash') {
+        for (const d of docs) {
+          const { status } = owned(d.id)
+          trash(d)
+          back.push(() => (d.status = status))
+        }
+      } else if (a.op === 'delete') for (const d of docs) drop(db.documents, d.id)
+      else if (a.op === 'share') {
+        const share = addShare({ subject: 'document', subjectId: first.id, targetTenantId: db.directory.tenants.find((t) => t.name.startsWith('Jannis'))?.id ?? '', permission: 'read' })
+        back.push(() => {
+          drop(db.shares, share.id)
+          first.shares = first.shares.filter((s) => s.id !== share.id)
+          first.access.sharedVia = first.access.sharedVia.filter((s) => s.shareId !== share.id)
+        })
+      }
+      Object.assign(a, { state: 'done', canUndo: back.length > 0 })
+    } catch (err) {
+      Object.assign(a, { state: 'failed', error: err instanceof Fail ? err.code : 'internal' })
+    }
+    // The server names no documents that a link cannot open.
+    a.documents = a.documents.filter((x) => db.documents.some((d) => d.id === x.id && d.status !== 'trashed'))
+    undos.set(a.id, () => back.forEach((f) => f()))
+  }
+  function actionOf(chatId: string | undefined, id: string | undefined) {
+    const message = by(db.chats, chatId).messages.find((m) => m.actions.some((a) => a.id === id))
+    if (!message) throw new Fail(404, 'not_found')
+    return { message, action: by(message.actions, id) }
+  }
+
   function ask(chat: T.ChatDetail, question: string, signal: AbortSignal): Response {
-    chat.messages.push({ id: newId(), role: 'user', content: question, citations: [], toolCalls: [], excludedNoAi: 0, createdAt: new Date().toISOString() })
+    chat.messages.push({ id: newId(), role: 'user', content: question, citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: new Date().toISOString() })
     if (chat.messages.length === 1) chat.title = question.slice(0, 60)
     return answer(chat, question, signal)
   }
@@ -525,7 +592,9 @@ export function createMock(options: MockOptions = {}) {
     const at = chat.messages.findLastIndex((m) => m.role === 'user')
     const question = chat.messages[at]
     if (!question) throw new Fail(409, 'conflict')
-    chat.messages.splice(at + 1)
+    // What was done stays; proposals go with the old answer.
+    question.actions = chat.messages.splice(at).flatMap((m) => m.actions).filter((a) => a.state !== 'open')
+    chat.messages.push(question)
     return answer(chat, question.content, signal)
   }
   function answer(chat: T.ChatDetail, question: string, signal: AbortSignal): Response {
@@ -533,13 +602,18 @@ export function createMock(options: MockOptions = {}) {
     const hits = chat.documentId ? [{ document: by(db.documents, chat.documentId) }] : search(new URLSearchParams({ q: question, limit: '3' })).items.filter((h) => h.document.aiPolicy !== 'none')
     const citations = hits.map((h, i): T.Citation => ({ n: i + 1, documentId: h.document.id, title: h.document.title, page: 1, available: true }))
     const toolCalls = [{ name: 'search_documents', summary: question.slice(0, 80) }]
-    const content = citations.length
+    const act = planned(chat, question, hits.map((h) => h.document))
+    const content = act.length && chat.mode === 'read'
+      ? 'Dieser Chat steht auf „Nur lesen“. Stell ihn unten um, dann kann ich das machen.'
+      : act.length ? 'Das habe ich mir angesehen. Darunter steht, was geschieht.'
+      : citations.length
       ? `Dazu habe ich ${citations.length === 1 ? 'ein Dokument' : `${citations.length} Dokumente`} gefunden.\n\n${hits.map((h, i) => `- **${h.document.title}**, ${h.document.correspondent?.name ?? h.document.tenantName} [${i + 1}]`).join('\n')}\n\nSoll ich eines davon genauer ansehen?`
       : 'Dazu finde ich in deinen Dokumenten nichts. Versuch es mit einem Namen oder einem Zeitraum.'
-    const remind = /erinner|remind/i.test(question)
+    const [asked] = chat.messages.slice(-1)
+    const actions = asked?.actions ?? []
+    if (asked) asked.actions = []
     const message: T.ChatMessage = {
-      id: newId(), role: 'assistant', content, citations, toolCalls, excludedNoAi: chat.documentId ? 0 : 1, createdAt: now(),
-      ...(remind ? { pendingAction: { id: newId(), kind: 'create_reminder' as const, summary: `Erinnerung am ${isoDay(7)}: ${citations[0]?.title ?? ''}`, state: 'open' as const } } : {}),
+      id: newId(), role: 'assistant', content, citations, toolCalls, actions, excludedNoAi: chat.documentId ? 0 : 1, createdAt: now(),
     }
     return stream(signal, (send, close) => {
       let stopped = false
@@ -550,6 +624,15 @@ export function createMock(options: MockOptions = {}) {
         await wait(300)
         send('tool', toolCalls[0])
         await wait(900)
+        for (const { reach, ...a } of act) {
+          // The mode of this moment counts, not that of the question.
+          if (stopped || chat.mode === 'read') break
+          send('tool', { name: a.kind, summary: '' })
+          actions.push(a)
+          if (reach === 'edit' ? chat.mode !== 'ask' : reach === 'wide' && chat.mode === 'auto') carryOut(a)
+          send('action', { action: a })
+          await wait(500)
+        }
         for (const word of content.split(/(?<=\s)/)) {
           if (stopped) return
           sent += word
@@ -557,7 +640,6 @@ export function createMock(options: MockOptions = {}) {
           await wait(28)
         }
         if (citations.length) send('citations', { items: citations })
-        if (message.pendingAction) send('action', { pendingAction: message.pendingAction })
         chat.messages.push(message)
         chat.updatedAt = now()
         finished = true
@@ -567,7 +649,7 @@ export function createMock(options: MockOptions = {}) {
       return () => {
         stopped = true
         // What was written before the reader left stays in the chat.
-        if (!finished) chat.messages.push({ ...message, content: sent, citations: [], pendingAction: undefined, stopped: true })
+        if (!finished) chat.messages.push({ ...message, content: sent, citations: [], stopped: true })
         finished = true
       }
     })
@@ -1026,7 +1108,7 @@ export function createMock(options: MockOptions = {}) {
     }],
     ['POST /chats', async ({ body }) => {
       const b = await body<Partial<T.Chat>>()
-      const c: T.ChatDetail = { id: newId(), title: b.title ?? '', tenantScope: b.tenantScope ?? null, documentId: b.documentId ?? null, updatedAt: new Date().toISOString(), messages: [] }
+      const c: T.ChatDetail = { id: newId(), title: b.title ?? '', tenantScope: b.tenantScope ?? null, documentId: b.documentId ?? null, mode: b.mode ?? 'read', updatedAt: new Date().toISOString(), messages: [] }
       db.chats.push(c)
       return c
     }],
@@ -1039,10 +1121,19 @@ export function createMock(options: MockOptions = {}) {
     ['POST /chats/:id/messages', async ({ req, p, body }) => ask(by(db.chats, p.id), (await body<{ content: string }>()).content, req.signal)],
     ['POST /chats/:id/regenerate', ({ req, p }) => askAgain(by(db.chats, p.id), req.signal)],
     ['POST /chats/:id/actions/:actionId', async ({ p, body }) => {
-      const m = by(db.chats, p.id).messages.find((x) => x.pendingAction?.id === p.actionId)
-      if (!m?.pendingAction) throw new Fail(404, 'not_found')
-      m.pendingAction.state = (await body<{ confirm: boolean }>()).confirm ? 'done' : 'rejected'
-      return m
+      const { message, action } = actionOf(p.id, p.actionId)
+      const { confirm } = await body<{ confirm: boolean }>()
+      if (action.state !== 'open') throw new Fail(409, 'conflict')
+      if (confirm) carryOut(action)
+      else action.state = 'rejected'
+      return message
+    }],
+    ['POST /chats/:id/actions/:actionId/undo', ({ p }) => {
+      const { message, action } = actionOf(p.id, p.actionId)
+      if (!action.canUndo) throw new Fail(409, 'conflict')
+      undos.get(action.id)?.()
+      Object.assign(action, { state: 'undone', canUndo: false, failed: [], error: undefined })
+      return message
     }],
 
     ['GET /deadlines', ({ url }) => {

@@ -440,11 +440,16 @@ export function createDb(): Db {
   deadlines.push({ id: newId(), documentId: lease.id, documentTitle: lease.title, tenantId: ids.mara, kind: 'reminder', date: isoDay(12), done: false, note: 'Wegen Kellerraum nachfragen' })
 
   const [strom] = documents
+  const dayText = (offset: number) => isoDay(offset).split('-').reverse().join('.')
+  const named = (...titles: string[]) => titles.flatMap((t) => documents.filter((d) => d.title.startsWith(t)).slice(0, 1))
+  const action = (kind: string, op: string, state: T.ChatAction['state'], summary: string, docs: T.Document[], more: Partial<T.ChatAction> = {}): T.ChatAction => ({
+    id: newId(), kind, op, state, summary, documents: docs.slice(0, 5).map(({ id, title }) => ({ id, title })), count: docs.length, failed: [], canUndo: false, ask: ['delete', 'share'].includes(op), ...more,
+  })
   const chats: T.ChatDetail[] = [
     {
-      id: newId(), title: 'Stromkosten im letzten Jahr', tenantScope: null, documentId: null, updatedAt: at(20),
+      id: newId(), title: 'Stromkosten im letzten Jahr', tenantScope: null, documentId: null, mode: 'read', updatedAt: at(20),
       messages: [
-        { id: newId(), role: 'user', content: 'Was haben wir im letzten Jahr für Strom bezahlt?', citations: [], toolCalls: [], excludedNoAi: 0, createdAt: at(20.1) },
+        { id: newId(), role: 'user', content: 'Was haben wir im letzten Jahr für Strom bezahlt?', citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: at(20.1) },
         {
           id: newId(), role: 'assistant',
           content: 'In den letzten zwölf Monaten waren es **1.012,46 €**, verteilt auf zwölf Rechnungen der Stadtwerke Falkenbrück [1].\n\n- Teuerster Monat: Januar mit 99,90 €\n- Günstigster Monat: Juli mit 52,10 €\n\nDie Rechnung für November über 89,90 € liegt noch im Eingang [2].',
@@ -452,45 +457,85 @@ export function createDb(): Db {
             { n: 1, documentId: documents.find((d) => d.title.startsWith('Stromrechnung') && d.status === 'filed')?.id ?? '', title: 'Stromrechnung', page: 1, available: true },
             { n: 2, documentId: strom?.id ?? '', title: 'Stromrechnung November', page: 1, available: true },
           ],
-          toolCalls: [{ name: 'query_facts', summary: 'Summe der Rechnungen, Kategorie Strom' }], excludedNoAi: 1, createdAt: at(20),
+          toolCalls: [{ name: 'query_facts', summary: 'Summe der Rechnungen, Kategorie Strom' }], actions: [], excludedNoAi: 1, createdAt: at(20),
         },
       ],
     },
     {
-      id: newId(), title: 'Garantie der Waschmaschine', tenantScope: ids.mara, documentId: null, updatedAt: at(170),
+      id: newId(), title: 'Garantie der Waschmaschine', tenantScope: ids.mara, documentId: null, mode: 'ask', updatedAt: at(170),
       messages: [
-        { id: newId(), role: 'user', content: 'Wo ist der Garantieschein der Waschmaschine und wie lange gilt er noch?', citations: [], toolCalls: [], excludedNoAi: 0, createdAt: at(170.1) },
+        { id: newId(), role: 'user', content: 'Wo ist der Garantieschein der Waschmaschine und wie lange gilt er noch?', citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: at(170.1) },
         {
           id: newId(), role: 'assistant', content: 'Der Garantieschein liegt im Archiv [1]. Die Garantie endet in etwa drei Wochen. Soll ich dich vorher erinnern?',
           citations: [{ n: 1, documentId: documents.find((d) => d.title.startsWith('Garantieschein'))?.id ?? '', title: 'Garantieschein Waschmaschine Norda W7', page: 1, available: true }],
           toolCalls: [{ name: 'search_documents', summary: 'Garantieschein Waschmaschine' }],
-          pendingAction: { id: newId(), kind: 'create_reminder', summary: `Erinnerung am ${isoDay(15)}: Garantie prüfen`, state: 'open' }, excludedNoAi: 0, createdAt: at(170),
+          actions: [action('set_reminder', 'create', 'open', `Erinnerung am ${dayText(15)} für „Garantieschein Waschmaschine Norda W7“: Garantie prüfen`, named('Garantieschein'))],
+          excludedNoAi: 0, createdAt: at(170),
         },
       ],
     },
     {
-      id: newId(), title: 'Kündigungsfrist Mietvertrag', tenantScope: null, documentId: lease.id, updatedAt: at(900),
+      id: newId(), title: 'Kündigungsfrist Mietvertrag', tenantScope: null, documentId: lease.id, mode: 'read', updatedAt: at(900),
       messages: [
-        { id: newId(), role: 'user', content: 'Welche Kündigungsfrist steht im Vertrag?', citations: [], toolCalls: [], excludedNoAi: 0, createdAt: at(900.1) },
-        { id: newId(), role: 'assistant', content: 'Drei Monate, siehe Seite 1 [1]. Ein weiteres Dokument dazu wurde inzwischen gelöscht [2].', citations: [{ n: 1, documentId: lease.id, title: lease.title, page: 1, available: true }, { n: 2, documentId: newId(), title: 'Nachtrag Mietvertrag', page: null, available: false }], toolCalls: [{ name: 'get_document', summary: lease.title }], excludedNoAi: 0, createdAt: at(900) },
+        { id: newId(), role: 'user', content: 'Welche Kündigungsfrist steht im Vertrag?', citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: at(900.1) },
+        { id: newId(), role: 'assistant', content: 'Drei Monate, siehe Seite 1 [1]. Ein weiteres Dokument dazu wurde inzwischen gelöscht [2].', citations: [{ n: 1, documentId: lease.id, title: lease.title, page: 1, available: true }, { n: 2, documentId: newId(), title: 'Nachtrag Mietvertrag', page: null, available: false }], toolCalls: [{ name: 'get_document', summary: lease.title }], actions: [], excludedNoAi: 0, createdAt: at(900) },
       ],
     },
   ]
 
   chats.push({
-    id: newId(), title: 'Belege für die Steuer', tenantScope: null, documentId: null, updatedAt: at(3),
+    id: newId(), title: 'Belege für die Steuer', tenantScope: null, documentId: null, mode: 'read', updatedAt: at(3),
     messages: [
-      { id: newId(), role: 'user', content: 'Markiere die Zahnreinigung für die Steuer.', citations: [], toolCalls: [], excludedNoAi: 0, createdAt: at(3.2) },
+      { id: newId(), role: 'user', content: 'Markiere die Zahnreinigung für die Steuer.', citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: at(3.2) },
       {
         id: newId(), role: 'assistant', content: 'Ich habe eine passende Rechnung gefunden [1].',
         citations: [{ n: 1, documentId: documents.find((d) => d.title.startsWith('Zahnreinigung'))?.id ?? '', title: 'Zahnreinigung', page: 1, available: true }],
         toolCalls: [{ name: 'search_documents', summary: 'Zahnreinigung' }],
-        pendingAction: { id: newId(), kind: 'tag_document', summary: 'Tag „Steuer 2026“ an Zahnreinigung', state: 'open' }, excludedNoAi: 0, createdAt: at(3.1),
+        // From before the chats had a mode.
+        actions: [action('tag_document', '', 'done', 'Tag „Steuer 2026“ an Zahnreinigung', named('Zahnreinigung'))],
+        excludedNoAi: 0, createdAt: at(3.1),
       },
-      { id: newId(), role: 'user', content: 'Und die Belege aus der Werkstatt?', citations: [], toolCalls: [], excludedNoAi: 0, createdAt: at(3.05) },
-      { id: newId(), role: 'assistant', content: '', citations: [], toolCalls: [], excludedNoAi: 0, error: 'ai_unavailable', createdAt: at(3) },
+      { id: newId(), role: 'user', content: 'Und die Belege aus der Werkstatt?', citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: at(3.05) },
+      { id: newId(), role: 'assistant', content: '', citations: [], toolCalls: [], actions: [], excludedNoAi: 0, error: 'ai_unavailable', createdAt: at(3) },
     ],
   })
+
+  const said = (role: T.ChatMessage['role'], content: string, hoursAgo: number, more: Partial<T.ChatMessage> = {}): T.ChatMessage => ({ id: newId(), role, content, citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: at(hoursAgo), ...more })
+  const bills = documents.filter((d) => d.title.startsWith('Stromrechnung') && d.status === 'filed')
+  chats.push(
+    {
+      id: newId(), title: 'Aufräumen im Archiv', tenantScope: null, documentId: null, mode: 'edit', updatedAt: at(30),
+      messages: [
+        said('user', 'Räum bitte die Stromrechnungen auf und erinnere mich an die Versicherung.', 31),
+        said('assistant', 'Die Rechnungen haben jetzt ein Tag, und die Erinnerung steht. Bei zwei Rechnungen ging es nicht.', 30.9, {
+          toolCalls: [{ name: 'search_documents', summary: 'Stromrechnung' }, { name: 'change_documents', summary: '' }, { name: 'set_reminder', summary: '' }],
+          actions: [
+            action('change_documents', 'tag', 'done', `Tag „Haushalt“ kommt an ${bills.length} Stromrechnungen.`, bills, { canUndo: true, failed: bills.slice(0, 2).map(({ id }) => ({ id, code: 'forbidden' })) }),
+            action('set_reminder', 'create', 'done', `Erinnerung am ${dayText(20)} für „Kfz-Versicherung, Beitragsrechnung 2027“: Tarife vergleichen`, named('Kfz-Versicherung, Beitrag'), { canUndo: true }),
+            action('arrange_pages', 'merge', 'running', '„Nebenkostenabrechnung 2025“ und „Scan Nebenkosten“ werden zu einem Dokument.', named('Nebenkostenabrechnung', 'Scan Nebenkosten')),
+            action('file_documents', 'file', 'undone', '„Einladung zum Elternabend“ kommt ins Archiv.', named('Einladung')),
+          ],
+        }),
+        said('user', 'Kann der Prospekt weg? Und Jannis braucht die Haftpflichtpolice nicht, aber die Nebenkosten.', 30.5),
+        said('assistant', 'Dafür brauche ich dein Ja.', 30.4, {
+          toolCalls: [{ name: 'list_trash', summary: '' }, { name: 'list_people', summary: '' }],
+          actions: [
+            action('remove_documents', 'trash', 'open', '„Conference ticket and invoice“ kommt in den Papierkorb.', named('Conference')),
+            action('remove_documents', 'trash', 'open', '„Quittung Flohmarkt“ kommt in den Papierkorb.', named('Quittung Flohmarkt')),
+            action('share_documents', 'share', 'open', 'Jannis Winterfeld sieht dann „Nebenkostenabrechnung 2025“.', named('Nebenkostenabrechnung')),
+            action('remove_documents', 'delete', 'open', '„Doppelter Scan“ wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.', named('Doppelter Scan')),
+            // Its document has changed meanwhile, so a yes comes too late.
+            action('change_documents', 'edit', 'open', 'Titel von „befund_2026_scan“ wird „Laborbefund“.', named('befund_2026')),
+            action('process_documents', 'read_again', 'rejected', '„Arztbrief Kardiologie“ wird neu eingelesen.', named('Arztbrief')),
+          ],
+        }),
+      ],
+    },
+    {
+      id: newId(), title: 'Elternabend eintragen', tenantScope: null, documentId: null, mode: 'auto', updatedAt: at(40),
+      messages: [said('user', 'Erinnere mich an den Elternabend.', 40, { actions: [action('set_reminder', 'create', 'done', `Erinnerung am ${dayText(3)} für „Einladung zum Elternabend“`, named('Einladung'), { canUndo: true })] })],
+    },
+  )
 
   const handovers: T.Handover[] = [
     { id: newId(), documentId: newId(), title: 'Rechnung Fahrradreparatur', fromTenantId: ids.jannis, fromName: 'Jannis Winterfeld', toTenantId: ids.mara, toName: 'Mara Winterfeld', createdAt: at(7) },

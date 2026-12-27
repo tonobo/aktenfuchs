@@ -187,7 +187,7 @@ describe('mock backend', () => {
 
 describe('chat stream', () => {
   it('delivers the parts in order and never cites documents without AI', async () => {
-    const chat = await api.chats.create({})
+    const chat = await api.chats.create({ mode: 'ask' })
     const order: string[] = []
     let text = ''
     let message: ChatMessage | undefined
@@ -201,7 +201,7 @@ describe('chat stream', () => {
         message = m
       },
     })
-    expect(order).toEqual(['tool', 'citations', 'action', 'done'])
+    expect(order).toEqual(['tool', 'tool', 'action', 'citations', 'done'])
     expect(message?.content).toBe(text)
     const cited = await Promise.all(message!.citations.map((c) => api.documents.get(c.documentId)))
     expect(cited.every((d) => d.aiPolicy !== 'none')).toBe(true)

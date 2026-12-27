@@ -1,15 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { BellIcon, CheckIcon, ChevronRightIcon, CopyIcon, FileXIcon, RotateCcwIcon, TagIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, CopyIcon, FileXIcon, RotateCcwIcon, } from 'lucide-react'
 import { memo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, keys, type ChatDetail, type ChatMessage, type Citation } from '@/api'
-import { flashFox } from '@/app/fox'
+import type { ChatMessage, Citation } from '@/api'
 import { useMe } from '@/app/session'
 import { NoAiIcon } from '@/components/document'
 import { cn } from '@/lib/cn'
 import { Fox } from '@/mascot'
-import { Banner, Button, Card, IconButton, Spinner, toastError } from '@/ui'
+import { Banner, Button, IconButton, Spinner, toastError } from '@/ui'
+import { Actions } from './actions'
 import type { Answer } from './answers'
 import { isPause, Paused } from './paused'
 import { plainText } from './markdown'
@@ -27,7 +26,7 @@ export const FinishedAnswer = memo(function FinishedAnswer({ chatId, message: m,
       <Steps tools={m.toolCalls} />
       {m.content && <AnswerText text={m.content} citations={m.citations} />}
       <Sources citations={m.citations} />
-      {m.pendingAction && <ActionCard chatId={chatId} action={m.pendingAction} />}
+      <Actions chatId={chatId} actions={m.actions} />
       {m.excludedNoAi > 0 && (
         <p className="flex items-start gap-2 text-sm text-ink-2">
           <NoAiIcon className="mt-0.5 size-4 shrink-0" />
@@ -50,7 +49,7 @@ export function Failure({ code, onRetry }: { code: string; onRetry?: () => void 
 }
 
 /** The answer while it is written. Screen readers hear only that it is coming and then that it is there. */
-export function LiveAnswer({ answer }: { answer: Answer }) {
+export function LiveAnswer({ chatId, answer }: { chatId: string; answer: Answer }) {
   const { t } = useTranslation('chat')
   const { mascot } = useMe().user
   const last = answer.tools.at(-1)
@@ -65,6 +64,7 @@ export function LiveAnswer({ answer }: { answer: Answer }) {
       {answer.text && <Steps tools={answer.tools} />}
       {answer.text && <AnswerText text={answer.text} citations={answer.citations} streaming />}
       <Sources citations={answer.citations} />
+      <Actions live chatId={chatId} actions={answer.actions} />
     </div>
   )
 }
@@ -117,46 +117,6 @@ function Sources({ citations }: { citations: Citation[] }) {
         )
       })}
     </ul>
-  )
-}
-
-/** The fox changes nothing by itself: this card is the only way from a proposal to a change. */
-function ActionCard({ chatId, action }: { chatId: string; action: NonNullable<ChatMessage['pendingAction']> }) {
-  const { t } = useTranslation('chat')
-  const client = useQueryClient()
-  const decide = useMutation({
-    mutationFn: (confirm: boolean) => api.chats.action(chatId, action.id, confirm),
-    onSuccess: (m, confirm) => {
-      client.setQueryData<ChatDetail>(keys.chat(chatId), (chat) => chat && { ...chat, messages: chat.messages.map((x) => (x.id === m.id ? m : x)) })
-      if (!confirm) return
-      flashFox('joy')
-      for (const queryKey of [keys.documents(), keys.deadlines(), keys.tags(), keys.tips()]) void client.invalidateQueries({ queryKey })
-    },
-    onError: (err) => {
-      toastError(err)
-      void client.invalidateQueries({ queryKey: keys.chat(chatId) })
-    },
-  })
-  const Icon = action.kind === 'create_reminder' ? BellIcon : TagIcon
-  return (
-    <Card className="flex max-w-xl flex-wrap items-center gap-x-4 gap-y-3 p-4">
-      <Icon aria-hidden className="size-5 shrink-0 text-fox-text" />
-      <div className="min-w-48 flex-1">
-        <p className="text-sm text-ink-2">{t(`action.${action.kind}`)}</p>
-        <p className="font-semibold">{action.summary}</p>
-      </div>
-      {action.state === 'open' ? (
-        <div className="flex gap-2 max-sm:w-full [&>button]:max-sm:flex-1">
-          <Button disabled={decide.isPending} onClick={() => decide.mutate(false)}>{t('action.no')}</Button>
-          <Button variant="primary" busy={decide.isPending} onClick={() => decide.mutate(true)}>{t('action.yes')}</Button>
-        </div>
-      ) : (
-        <p role="status" className={cn('inline-flex items-center gap-1.5 text-sm font-semibold', action.state === 'done' ? 'text-spruce' : 'text-ink-2')}>
-          {action.state === 'done' ? <CheckIcon aria-hidden className="size-4" /> : <XIcon aria-hidden className="size-4" />}
-          {t(`action.${action.state}`)}
-        </p>
-      )}
-    </Card>
   )
 }
 

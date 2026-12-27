@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { api, errorCode, keys, queries, type ChatDetail, type ChatMessage, type ChatStreamHandlers, type Citation } from '@/api'
+import { api, errorCode, keys, queries, type ChatAction, type ChatDetail, type ChatMessage, type ChatMode, type ChatStreamHandlers, type Citation } from '@/api'
 import { flashFox, setFoxActivity } from '@/app/fox'
 import { onSessionEnd } from '@/app/session'
 import { createStore } from '@/lib/store'
@@ -13,7 +13,7 @@ export type Answer = {
   text: string
   tools: ChatMessage['toolCalls']
   citations: Citation[]
-  action?: ChatMessage['pendingAction']
+  actions: ChatAction[]
   controller: AbortController
 }
 /** An answer that was stopped or failed, shown until the server has stored its own version. It may know nothing of it, or only the question. */
@@ -41,8 +41,39 @@ export const useRunning = () => answers.use()
 export const stopAnswer = (chatId: string) => answers.get().get(chatId)?.controller.abort()
 
 const message = (role: ChatMessage['role'], content: string, more: Partial<ChatMessage> = {}): ChatMessage => ({
-  id: `local-${role}-${Date.now()}`, role, content, citations: [], toolCalls: [], excludedNoAi: 0, createdAt: new Date().toISOString(), ...more,
+  id: `local-${role}-${Date.now()}`, role, content, citations: [], toolCalls: [], actions: [], excludedNoAi: 0, createdAt: new Date().toISOString(), ...more,
 })
+
+/** Whatever Fips can change: documents and all that is made from them. */
+export function refreshChanged(client: QueryClient) {
+  const touched = [
+    keys.documents(), keys.search(), keys.deadlines(), keys.tags(), keys.correspondents(), keys.categories(), keys.shares(), keys.handovers(),
+    keys.duplicates(), keys.stacks(), keys.tips(), keys.stats(), keys.jobs(), keys.fireflySuggestions(), keys.me(),
+  ]
+  for (const queryKey of touched) void client.invalidateQueries({ queryKey })
+}
+
+const has = (list: readonly ChatAction[], a: ChatAction) => list.some((x) => x.id === a.id)
+/** The list with the newer state of these actions. */
+const withNewer = (list: readonly ChatAction[], newer: readonly ChatAction[]) => list.map((a) => newer.find((x) => x.id === a.id) ?? a)
+
+/** Shows the new state of actions wherever they stand: in what the server stored, below the answer that is still coming, or below one that broke off. */
+export function replaceActions(client: QueryClient, chatId: string, newer: readonly ChatAction[]) {
+  const inMessage = (m: ChatMessage): ChatMessage => (m.actions.some((a) => has(newer, a)) ? { ...m, actions: withNewer(m.actions, newer) } : m)
+  client.setQueryData<ChatDetail>(keys.chat(chatId), (chat) => chat && { ...chat, messages: chat.messages.map(inMessage) })
+  const answer = answers.get().get(chatId)
+  if (answer) put(chatId, { ...answer, actions: withNewer(answer.actions, newer) })
+  const lost = broken.get().get(chatId)
+  if (lost) broken.set(new Map(broken.get()).set(chatId, lost.map((b) => ({ ...b, message: inMessage(b.message) }))))
+}
+
+/** An action as it is known at this moment, perhaps newer than what is drawn. */
+export const actionNow = (client: QueryClient, chatId: string, id: string): ChatAction | undefined =>
+  [
+    ...(client.getQueryData<ChatDetail>(keys.chat(chatId))?.messages.flatMap((m) => m.actions) ?? []),
+    ...(answers.get().get(chatId)?.actions ?? []),
+    ...(broken.get().get(chatId)?.flatMap((b) => b.message.actions) ?? []),
+  ].find((a) => a.id === id)
 
 /** Puts broken answers behind their questions, unless the server stored an answer itself. */
 export function withBroken(stored: readonly ChatMessage[], list: readonly Broken[]): ChatMessage[] {
@@ -51,7 +82,12 @@ export function withBroken(stored: readonly ChatMessage[], list: readonly Broken
   for (const b of [...list].sort((x, y) => y.at - x.at)) {
     const asked = out[b.at]?.role === 'user' && out[b.at]?.content === b.question
     if (!asked) out.splice(Math.min(b.at, out.length), 0, message('user', b.question, { id: `${b.message.id}-q`, createdAt: b.message.createdAt }), b.message)
-    else if (out[b.at + 1]?.role !== 'assistant') out.splice(b.at + 1, 0, b.message)
+    else if (out[b.at + 1]?.role !== 'assistant') {
+      // Without an answer of its own the server lets the actions stand at the question. Each is shown once.
+      const question = out[b.at]
+      const more = b.message.actions.filter((a) => !has(question.actions, a))
+      out.splice(b.at, 1, { ...question, actions: [] }, { ...b.message, actions: [...question.actions, ...more] })
+    }
   }
   return out
 }
@@ -77,8 +113,9 @@ export async function ask(client: QueryClient, chatId: string, question: string,
   if (answers.get().has(chatId)) return
   const controller = new AbortController()
   const cached = client.getQueryData<ChatDetail>(keys.chat(chatId))
-  let answer: Answer = { question, before: cached?.messages.length ?? 0, text: '', tools: [], citations: [], controller }
-  const update = (patch: Partial<Answer>) => put(chatId, (answer = { ...answer, ...patch }))
+  let answer: Answer = { question, before: cached?.messages.length ?? 0, text: '', tools: [], citations: [], actions: [], controller }
+  // The actions may have changed in the store meanwhile, by a click on one of them.
+  const update = (patch: Partial<Answer>) => put(chatId, (answer = { ...answer, actions: answers.get().get(chatId)?.actions ?? answer.actions, ...patch }))
   const fox = `chat-${chatId}`
   put(chatId, answer)
   setFoxActivity(fox, 'search')
@@ -91,7 +128,9 @@ export async function ask(client: QueryClient, chatId: string, question: string,
       const { messages } = await client.fetchQuery({ ...queries.chat(chatId), staleTime: 0 })
       const last = messages.findLastIndex((m) => m.role === 'user')
       regenerate = again && messages[last]?.content === question
-      update({ before: regenerate ? last : messages.length })
+      // What has been decided already belongs to the question and stays. Open proposals go with the old answer.
+      const kept = regenerate ? messages.slice(last).flatMap((m) => m.actions).filter((a) => a.state !== 'open') : []
+      update({ before: regenerate ? last : messages.length, actions: kept })
     }
     controller.signal.throwIfAborted()
     // What comes from here on takes the place of earlier attempts.
@@ -103,7 +142,11 @@ export async function ask(client: QueryClient, chatId: string, question: string,
       },
       onTool: (tool) => update({ tools: [...answer.tools, tool] }),
       onCitations: (citations) => update({ citations }),
-      onAction: (action) => update({ action }),
+      onAction: (action) => {
+        const actions = answers.get().get(chatId)?.actions ?? []
+        update({ actions: has(actions, action) ? withNewer(actions, [action]) : [...actions, action] })
+        if (action.state !== 'open') refreshChanged(client)
+      },
       onDone: (m) => (done = m),
       onError: (code) => (ending = code),
     }
@@ -121,7 +164,8 @@ export async function ask(client: QueryClient, chatId: string, question: string,
     client.setQueryData<ChatDetail>(keys.chat(chatId), (chat) => chat && { ...chat, messages: [...chat.messages.slice(0, answer.before), message('user', question), last] })
   } else {
     const { text, tools, citations } = answer
-    const lost: Broken = { at: answer.before, question, message: message('assistant', text, { toolCalls: tools, citations, ...(stopped ? { stopped } : { error: ending ?? 'unknown' }) }) }
+    const actions = answers.get().get(chatId)?.actions ?? []
+    const lost: Broken = { at: answer.before, question, message: message('assistant', text, { toolCalls: tools, citations, actions, ...(stopped ? { stopped } : { error: ending ?? 'unknown' }) }) }
     broken.set(new Map(broken.get()).set(chatId, [...(broken.get().get(chatId) ?? []).filter((b) => b.at !== lost.at), lost]))
   }
   put(chatId, null)
@@ -134,8 +178,8 @@ export async function ask(client: QueryClient, chatId: string, question: string,
 }
 
 /** Creates a chat and asks the first question. Resolves with the id as soon as the chat exists. */
-export async function startChat(client: QueryClient, question: string, about: { tenantScope: string | null; documentId?: string }): Promise<string> {
-  const chat = await api.chats.create({ tenantScope: about.documentId ? null : about.tenantScope, documentId: about.documentId ?? null })
+export async function startChat(client: QueryClient, question: string, about: { tenantScope: string | null; documentId?: string; mode: ChatMode }): Promise<string> {
+  const chat = await api.chats.create({ tenantScope: about.documentId ? null : about.tenantScope, documentId: about.documentId ?? null, mode: about.mode })
   client.setQueryData<ChatDetail>(keys.chat(chat.id), { ...chat, messages: [] })
   void ask(client, chat.id, question)
   return chat.id

@@ -238,7 +238,33 @@ export type Chat = {
   title: string
   tenantScope: string | null
   documentId: string | null
+  mode: ChatMode
   updatedAt: string
+}
+/** What Fips may do in a chat: only read; propose every change; make small changes at once; propose only what others get to see or nothing brings back. */
+export type ChatMode = 'read' | 'ask' | 'edit' | 'auto'
+/** A change that Fips proposes or has made. */
+export type ChatAction = {
+  id: string
+  /** The tool, for example `change_documents`. Old ones are `tag_document` and `create_reminder`. */
+  kind: string
+  /** What exactly, for example `trash`. May be empty. */
+  op: string
+  /** Whole sentences in the language of the person. Empty when a document of it is gone. */
+  summary: string
+  /** `running` and `undoing`, when nothing follows: nobody knows how it ended. */
+  state: 'open' | 'running' | 'done' | 'failed' | 'rejected' | 'undoing' | 'undone'
+  /** The first ones that the person can open, all of them with `ask`. */
+  documents: { id: string; title: string }[]
+  /** Of all documents. */
+  count: number
+  /** Single documents that stayed as they were. */
+  failed: { id: string; code: string }[]
+  /** `changed`: what would happen is no longer what stood on the card. */
+  error?: string
+  canUndo: boolean
+  /** Waits for the person in every mode, because others get to see something or nothing brings it back. */
+  ask: boolean
 }
 export type Citation = {
   n: number
@@ -253,7 +279,7 @@ export type ChatMessage = {
   content: string
   citations: Citation[]
   toolCalls: { name: string; summary: string }[]
-  pendingAction?: { id: string; kind: 'tag_document' | 'create_reminder'; summary: string; state: 'open' | 'done' | 'rejected'}
+  actions: ChatAction[]
   excludedNoAi: number
   error?: string
   /** The answer was stopped, so `content` is only its beginning. */

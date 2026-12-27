@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { ArrowDownIcon, ChevronDownIcon, FileXIcon, HistoryIcon, SquarePenIcon, UsersIcon } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError, keys, queries, type ChatDetail, type Document } from '@/api'
+import { api, ApiError, keys, queries, type ChatDetail, type ChatMode, type Document } from '@/api'
 import { useScope } from '@/app/scope'
 import { useMe } from '@/app/session'
 import { DocumentThumb, NoAiIcon, TenantLabel } from '@/components/document'
@@ -12,9 +12,11 @@ import { useMediaQuery } from '@/lib/store'
 import { Fox } from '@/mascot'
 import { Banner, Button, EmptyState, errorText, IconButton, Menu, MenuLabel, MenuRadio, Sheet, Skeleton, toastError, useDocumentTitle } from '@/ui'
 import { ask, startChat, stopAnswer, useAnswer, useMessages } from './answers'
+import { Actions } from './actions'
 import { Composer } from './composer'
 import { ChatMenu, History, Recent } from './history'
 import { Failure, FinishedAnswer, LiveAnswer, Question } from './message'
+import { ModeChoice } from './modes'
 import { isPause, Paused, usePause } from './paused'
 
 export function ChatPage() {
@@ -77,6 +79,8 @@ function NewChat({ q, documentId, side }: { q?: string; documentId?: string; sid
   const sidebar = useScope() ?? null
   const [chosen, setChosen] = useState<string | null>()
   const scope = chosen === undefined ? sidebar : chosen
+  // On purpose not remembered: every chat begins with reading.
+  const [mode, setMode] = useState<ChatMode>('read')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string>()
   const about = useQuery({ ...queries.document(documentId ?? ''), enabled: Boolean(documentId) })
@@ -91,7 +95,7 @@ function NewChat({ q, documentId, side }: { q?: string; documentId?: string; sid
     setBusy(true)
     setFailed(undefined)
     try {
-      const chatId = await startChat(client, question, { tenantScope: scope, documentId })
+      const chatId = await startChat(client, question, { tenantScope: scope, documentId, mode })
       await navigate({ to: '/chat/$chatId', params: { chatId }, search: {}, replace: true })
     } catch (err) {
       toastError(err)
@@ -101,7 +105,7 @@ function NewChat({ q, documentId, side }: { q?: string; documentId?: string; sid
       starting.delete(key)
       setBusy(false)
     }
-  }, [client, documentId, navigate, scope])
+  }, [client, documentId, mode, navigate, scope])
 
   // Search and palette hand over a question in the address: it is asked right away.
   const handed = q !== undefined && !blocked && !(documentId && about.isPending)
@@ -135,7 +139,7 @@ function NewChat({ q, documentId, side }: { q?: string; documentId?: string; sid
         )}
         {!documentId && <Recent />}
       </div>
-      <Composer key={failed} above={!documentId && features.ai && <ScopeChoice value={scope} onChange={setChosen} />} id={`new-${documentId ?? ''}`} initial={failed ?? (blocked ? q : undefined)} running={busy} disabled={blocked} placeholder={t(documentId ? 'askDocument' : 'ask')} onSend={(text) => void start(text)} />
+      <Composer key={failed} above={features.ai && <div className="-ml-1 flex items-center gap-1"><ModeChoice value={mode} onChange={setMode} />{!documentId && <ScopeChoice value={scope} onChange={setChosen} className="min-w-0 max-md:min-h-11" />}</div>} id={`new-${documentId ?? ''}`} initial={failed ?? (blocked ? q : undefined)} running={busy} disabled={blocked} placeholder={t(documentId ? 'askDocument' : 'ask')} onSend={(text) => void start(text)} />
     </Column>
   )
 }
@@ -152,8 +156,8 @@ function ScopeChoice({ value, onChange, className }: { value: string | null; onC
       trigger={
         <button type="button" className={cn('inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-md px-2 text-sm font-medium text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink md:min-h-9', className)}>
           <span className="sr-only">{t('scope')}</span>
-          {current ? <TenantLabel tenant={current} /> : <><UsersIcon aria-hidden className="size-4" />{t('scopeAll')}</>}
-          <ChevronDownIcon aria-hidden className="size-4" />
+          {current ? <TenantLabel tenant={current} /> : <><UsersIcon aria-hidden className="size-4 shrink-0" /><span className="truncate">{t('scopeAll')}</span></>}
+          <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
         </button>
       }
     >
@@ -205,6 +209,25 @@ function SavedChat({ id, side }: { id: string; side: boolean }) {
     },
     onSettled: () => client.invalidateQueries({ queryKey: keys.chat(id) }),
   })
+  const mode = useMutation({
+    mutationKey: ['chat-mode', id],
+    // One after the other, so that the last choice is the one that counts.
+    scope: { id: `chat-mode-${id}` },
+    mutationFn: (mode: ChatMode) => api.chats.update(id, { mode }),
+    onMutate: (mode) => {
+      const before = client.getQueryData<ChatDetail>(keys.chat(id))?.mode
+      client.setQueryData<ChatDetail>(keys.chat(id), (c) => c && { ...c, mode })
+      return before
+    },
+    onError: (err, _mode, before) => {
+      // The button must never promise less than Fips may really do.
+      client.setQueryData<ChatDetail>(keys.chat(id), (c) => c && { ...c, mode: before ?? c.mode })
+      toastError(err)
+    },
+    onSettled: () => {
+      if (client.isMutating({ mutationKey: ['chat-mode', id] }) === 1) void client.invalidateQueries({ queryKey: keys.chat(id) })
+    },
+  })
   const pause = usePause()
   const running = Boolean(answer)
   const wasRunning = usePrevious(running)
@@ -232,8 +255,8 @@ function SavedChat({ id, side }: { id: string; side: boolean }) {
       {chat && (chat.documentId ? <div className="pb-4"><AboutDocument doc={about.data} gone={gone} className="w-fit" /></div> : <div className="-ml-2 pb-2"><ScopeChoice value={chat.tenantScope} onChange={(v) => scope.mutate(v)} /></div>)}
       <div className="flex flex-col gap-6 pt-2 pb-6">
         {!chat && [1, 2, 3].map((n) => <Skeleton key={n} className={n % 2 ? 'ml-auto h-12 w-1/2' : 'h-32'} />)}
-        {messages.map((m, i) => m.role === 'user' ? <Question key={i} text={m.content} /> : <FinishedAnswer key={i} chatId={id} message={m} onRetry={i === messages.length - 1 ? retry : undefined} />)}
-        {answer && <LiveAnswer answer={answer} />}
+        {messages.map((m, i) => m.role === 'user' ? <Fragment key={i}><Question text={m.content} /><Actions chatId={id} actions={m.actions} /></Fragment> : <FinishedAnswer key={i} chatId={id} message={m} onRetry={i === messages.length - 1 ? retry : undefined} />)}
+        {answer && <LiveAnswer chatId={id} answer={answer} />}
         {chat && !answer && last?.role === 'user' && <Failure code="unanswered" onRetry={retry} />}
       </div>
       <p role="status" className="sr-only">{running ? t('thinking') : wasRunning ? t(last?.error || last?.stopped ? 'endedBadly' : 'ready') : ''}</p>
@@ -242,11 +265,11 @@ function SavedChat({ id, side }: { id: string; side: boolean }) {
       {paused && <div className="mb-4"><Paused code={paused} /></div>}
       {noAi && <Banner className="mb-3" icon={<NoAiIcon className="size-[1.125rem]" />} title={t('noAi')}>{t('noAiText')}</Banner>}
       {away && (
-        <div className="pointer-events-none sticky bottom-[calc(var(--bar-h)+7.5rem)] z-20 -mt-11 flex h-11 justify-center">
+        <div className="pointer-events-none sticky bottom-[calc(var(--bar-h)+10rem)] z-20 -mt-11 flex h-11 justify-center">
           <button type="button" onClick={toEnd} aria-label={t('toEnd')} className="pointer-events-auto grid size-11 animate-pop place-items-center rounded-full bg-card shadow-float"><ArrowDownIcon className="size-5" /></button>
         </div>
       )}
-      <Composer id={id} running={running} disabled={!canAsk} placeholder={t(chat?.documentId ? 'askDocument' : 'askMore')} onSend={(text) => send(text)} onStop={() => stopAnswer(id)} />
+      <Composer id={id} above={chat && features.ai && <div className="-ml-1"><ModeChoice value={chat.mode} onChange={(v) => mode.mutate(v)} /></div>} running={running} disabled={!canAsk} placeholder={t(chat?.documentId ? 'askDocument' : 'askMore')} onSend={(text) => send(text)} onStop={() => stopAnswer(id)} />
     </Column>
   )
 }

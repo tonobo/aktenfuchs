@@ -174,7 +174,7 @@ export type ChatStreamHandlers = {
   onDelta?: (text: string) => void
   onTool?: (tool: { name: string; summary: string }) => void
   onCitations?: (items: T.Citation[]) => void
-  onAction?: (action: NonNullable<T.ChatMessage['pendingAction']>) => void
+  onAction?: (action: T.ChatAction) => void
   onDone?: (message: T.ChatMessage) => void
   onError?: (code: string) => void
 }
@@ -189,7 +189,7 @@ async function streamAnswer(path: string, body: unknown, on: ChatStreamHandlers,
       if (event === 'delta') on.onDelta?.(d.text)
       else if (event === 'tool') on.onTool?.(d)
       else if (event === 'citations') on.onCitations?.(d.items)
-      else if (event === 'action') on.onAction?.(d.pendingAction)
+      else if (event === 'action') on.onAction?.(d.action)
       else if (event === 'done') {
         finished = true
         on.onDone?.(d.message)
@@ -365,11 +365,12 @@ export const api = {
   },
   chats: {
     list: (query: { q?: string } = {}) => get<T.List<T.Chat>>('/chats', query),
-    create: (body: { title?: string; tenantScope?: string | null; documentId?: string | null }) => post<T.Chat>('/chats', body),
+    create: (body: { title?: string; tenantScope?: string | null; documentId?: string | null; mode?: T.ChatMode }) => post<T.Chat>('/chats', body),
     get: (id: string) => get<T.ChatDetail>(`/chats/${e(id)}`),
-    update: (id: string, body: { title?: string; tenantScope?: string | null }) => soon.patch<T.Chat>(`/chats/${e(id)}`, body),
+    update: (id: string, body: { title?: string; tenantScope?: string | null; mode?: T.ChatMode }) => soon.patch<T.Chat>(`/chats/${e(id)}`, body),
     remove: (id: string) => del(`/chats/${e(id)}`),
     action: (id: string, actionId: string, confirm: boolean) => post<T.ChatMessage>(`/chats/${e(id)}/actions/${e(actionId)}`, { confirm }),
+    undo: (id: string, actionId: string) => post<T.ChatMessage>(`/chats/${e(id)}/actions/${e(actionId)}/undo`),
     /** Sends a message and streams the answer. */
     send: (id: string, content: string, on: ChatStreamHandlers, signal?: AbortSignal) => streamAnswer(`/chats/${e(id)}/messages`, { content }, on, signal),
     /** Replaces the last answer by a new one, streamed like `send`. */
