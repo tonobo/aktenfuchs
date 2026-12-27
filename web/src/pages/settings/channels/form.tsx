@@ -9,7 +9,7 @@ import { Choices } from '../parts'
 import { FIELDS, MIN_PASSWORD, type ConfigKey, type Draft, type DraftError, type FieldSpec, type SetupKind } from './config'
 
 /** The fields a way in needs, with an explanation in the words of the device or mailbox. */
-export function ConfigFields({ kind, draft, errors, onChange, hasPassword, domain, omit = [], fold = [], beside, extra }: { kind: SetupKind; draft: Draft; errors: Partial<Record<string, DraftError>>; onChange: (draft: Draft) => void; hasPassword?: boolean; domain?: string; omit?: readonly ConfigKey[]; fold?: readonly ConfigKey[]; beside?: Partial<Record<ConfigKey, ReactNode>>; extra?: ReactNode }) {
+export function ConfigFields({ kind, draft, errors, onChange, hasPassword, domain, omit = [], fold = [], beside, instead, extra }: { kind: SetupKind; draft: Draft; errors: Partial<Record<string, DraftError>>; onChange: (draft: Draft) => void; hasPassword?: boolean; domain?: string; omit?: readonly ConfigKey[]; fold?: readonly ConfigKey[]; beside?: Partial<Record<ConfigKey, ReactNode>>; instead?: Partial<Record<ConfigKey, ReactNode>>; extra?: ReactNode }) {
   const { t, i18n } = useTranslation('settings')
   const { user } = useMe()
   const field = (f: FieldSpec): ReactNode => {
@@ -42,7 +42,7 @@ export function ConfigFields({ kind, draft, errors, onChange, hasPassword, domai
       </Field>
     )
   }
-  const withHelp = (f: FieldSpec) => (beside?.[f.key] ? <div key={f.key} className="flex flex-col items-start gap-2 [&>:first-child]:self-stretch">{field(f)}{beside[f.key]}</div> : field(f))
+  const withHelp = (f: FieldSpec) => (instead?.[f.key] ? <div key={f.key}>{instead[f.key]}</div> : beside?.[f.key] ? <div key={f.key} className="flex flex-col items-start gap-2 [&>:first-child]:self-stretch">{field(f)}{beside[f.key]}</div> : field(f))
   const fields = FIELDS[kind].filter((f) => !omit.includes(f.key))
   const folded = (f: FieldSpec) => f.more || fold.includes(f.key)
   const more = fields.filter(folded)

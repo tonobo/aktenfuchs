@@ -14,12 +14,12 @@ import { Banner, Button, ConfirmDialog, EmptyState, Field, Input, Section, Switc
 import { Area, Block, canManage, Loaded, Nothing, Row, Rows, useAct } from '../parts'
 import { AutoShareDialog, usePermit, useRevoke } from '../sharing'
 import { AccessDialog, madePassword } from './access'
-import { checkDraft, configText, CONFIG_KEYS, health, isSetupKind, PLACE, serverErrors, SIGNED_IN, toConfig, toDraft, type SetupKind } from './config'
+import { checkDraft, configText, CONFIG_KEYS, health, isSetupKind, PLACE, serverErrors, SIGNED_IN, toConfig, toDraft, type DraftError, type SetupKind } from './config'
 import { ConfigFields, RuleFields } from './form'
 import { PrinterGuide } from './guide'
 import { ChooseMails } from './mails'
 import { mailboxOf } from './providers'
-import { PickFolder, Reconnect, SignInResult } from './reconnect'
+import { PickFolder, PickFolders, Reconnect, SignInResult } from './reconnect'
 import { DeafNotice, useDeaf } from './receiver'
 import { ScanButton } from './scan'
 
@@ -204,7 +204,7 @@ function Connection({ channel, kind, onMade }: { channel: Channel; kind: SetupKi
     refresh: [keys.channels()],
     done: t('saved'),
     conflict: t('channel.folderTaken'),
-    fields: CONFIG_KEYS,
+    fields: [...CONFIG_KEYS, 'folders'],
     // The server completes a new address, so it is not the one that was typed.
     onDone: (next) => { if (kind === 'smtp' && (madePassword(next) || configText(next.config, 'address') !== configText(channel.config, 'address'))) onMade(next) },
   })
@@ -212,6 +212,10 @@ function Connection({ channel, kind, onMade }: { channel: Channel; kind: SetupKi
     refresh: [keys.channels()],
     onDone: (next) => { setRenewing(false); onMade(next) },
   })
+  const shownErrors: Partial<Record<string, DraftError>> = tried ? { ...serverErrors(save.error), ...errors } : {}
+  const setFolder = (folder: string) => { save.reset(); setDraft((d) => ({ ...d, folder })) }
+  const folderError = shownErrors.folder ?? shownErrors.folders
+  const several = kind === 'jmap' && channel.config.choose === true
   return (
     <Section title={t('channel.connection')} className="max-w-lg">
       <form
@@ -228,7 +232,7 @@ function Connection({ channel, kind, onMade }: { channel: Channel; kind: SetupKi
         {kind === 'watch' && !user.isAdmin ? (
           <p className="text-sm text-ink-2">{t('config.folderAsk', { path: configText(channel.config, 'path') })}</p>
         ) : (
-          <ConfigFields omit={auth ? SIGNED_IN : []} fold={mailbox ? PLACE : []} beside={mailbox ? { folder: <PickFolder channel={channel} value={draft.folder ?? ''} onChange={(folder) => { save.reset(); setDraft((d) => ({ ...d, folder })) }} /> } : undefined} hasPassword={hasPassword} kind={kind} draft={draft} errors={tried ? { ...serverErrors(save.error), ...errors } : {}} onChange={(d) => { save.reset(); setDraft(d) }} />
+          <ConfigFields omit={auth ? SIGNED_IN : []} fold={mailbox ? PLACE : []} beside={mailbox ? { folder: <PickFolder channel={channel} value={draft.folder ?? ''} onChange={setFolder} /> } : undefined} instead={several ? { folder: <PickFolders channel={channel} value={draft.folder ?? ''} error={folderError && t(`config.error.${folderError}`)} onChange={setFolder} /> } : undefined} hasPassword={hasPassword} kind={kind} draft={draft} errors={shownErrors} onChange={(d) => { save.reset(); setDraft(d) }} />
         )}
         <Button type="submit" variant={changed ? 'primary' : 'secondary'} disabled={!changed} busy={save.isPending} className="self-start">{t('save')}</Button>
       </form>

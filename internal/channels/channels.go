@@ -396,6 +396,9 @@ func (m *module) again(ctx context.Context, tx pgx.Tx, old feed.Channel, id mode
 		if old.Config.Choose {
 			in["choose"] = true
 		}
+		if len(old.Config.Folders) > 0 {
+			in["folders"] = old.Config.Folders
+		}
 	}
 	if out, err = m.use(ctx, old.ID, id, old.Kind, in, wrong); err != nil || len(wrong) > 0 {
 		return out, err

@@ -29,6 +29,7 @@ const (
 
 	maxValue   = 500
 	maxSenders = 200
+	maxFolders = 200
 
 	// Reasons for wrong fields.
 	required = "required"
@@ -44,7 +45,7 @@ var (
 	configKeys = map[model.ChannelKind][]string{
 		model.ChannelSMTP:  {"address", "allowedSenders"},
 		model.ChannelIMAP:  {"host", "port", "username", "folder", "keyword", "moveTo", "sinceDays", "choose", "certSha256", "allowLocal"},
-		model.ChannelJMAP:  {"url", "username", "folder", "keyword", "moveTo", "sinceDays", "choose", "certSha256", "allowLocal"},
+		model.ChannelJMAP:  {"url", "username", "folder", "folders", "keyword", "moveTo", "sinceDays", "choose", "certSha256", "allowLocal"},
 		model.ChannelWatch: {"path"},
 		model.ChannelESCL:  {"url", "certSha256", "allowLocal"},
 	}
@@ -68,8 +69,10 @@ type Config struct {
 	// Only the server sets it.
 	AccountID string `json:"accountId,omitempty"`
 	Folder    string `json:"folder,omitempty"`
-	Keyword   string `json:"keyword,omitempty"` // set on fetched mails
-	MoveTo    string `json:"moveTo,omitempty"`  // folder for fetched mails, instead of the keyword
+	// Folders are several folders of a JMAP mailbox with Choose, instead of Folder.
+	Folders []string `json:"folders,omitempty"`
+	Keyword string   `json:"keyword,omitempty"` // set on fetched mails
+	MoveTo  string   `json:"moveTo,omitempty"`  // folder for fetched mails, instead of the keyword
 	// SinceDays is how old mails may be that are there at the start; 0 takes
 	// all. Later ones are always taken.
 	SinceDays *int `json:"sinceDays,omitempty"`
@@ -150,6 +153,7 @@ func (c *Config) normalize(kind model.ChannelKind, wrong map[string]string) {
 		// The password goes over this connection, so http is only for a server that
 		// an instance admin has allowed.
 		check("url", c.URL, isURL(c.URL) && (c.AllowLocal || strings.HasPrefix(c.URL, "https:")))
+		c.normalizeFolders(wrong)
 		c.normalizeMailbox(wrong)
 		if c.Folder == AllFolders && (!c.Choose || c.MoveTo != "") {
 			wrong["folder"] = invalid
@@ -188,11 +192,36 @@ func (c *Config) normalizeSenders(wrong map[string]string) {
 	c.AllowedSenders = senders
 }
 
+// normalizeFolders leaves Folders only if there are several.
+func (c *Config) normalizeFolders(wrong map[string]string) {
+	var folders []string
+	for _, f := range c.Folders {
+		f = strings.TrimSpace(f)
+		if f == "" || len(f) > maxValue || Clean(f) != f {
+			wrong["folders"] = invalid
+		}
+		if !slices.ContainsFunc(folders, func(x string) bool { return strings.EqualFold(x, f) }) {
+			folders = append(folders, f)
+		}
+	}
+	switch len(folders) {
+	case 0:
+		c.Folders = nil
+	case 1:
+		c.Folder, c.Folders = folders[0], nil
+	default:
+		if len(folders) > maxFolders || slices.Contains(folders, AllFolders) || !c.Choose || c.MoveTo != "" {
+			wrong["folders"] = invalid
+		}
+		c.Folder, c.Folders = "", folders
+	}
+}
+
 func (c *Config) normalizeMailbox(wrong map[string]string) {
 	if c.Username == "" {
 		wrong["username"] = required
 	}
-	if c.Folder == "" {
+	if c.Folder == "" && len(c.Folders) == 0 {
 		c.Folder = defaultFolder
 	}
 	if c.Keyword == "" && !c.Choose {

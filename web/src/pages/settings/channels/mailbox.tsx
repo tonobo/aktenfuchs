@@ -298,7 +298,7 @@ function Folder({ login, go }: { login: MailboxLogin; go: Steps['go'] }) {
             <Banner icon={<CircleCheckIcon aria-hidden className="text-spruce" />}>{t('mailbox.connected', { address: login.username })}</Banner>
             {refusal(error, 'login') && <Banner tone="warn" title={t('mailbox.lateTitle')} action={<Button size="sm" onClick={() => go({ way: 'mailbox' })}>{t('mailbox.startOver')}</Button>}>{t('mailbox.lateText')}</Banner>}
             <p className="-mt-2 text-sm text-ink-2">{t('mailbox.yours')}</p>
-            <FolderPicker mailbox={mailbox} provider={provider} value={folder} everything={login.kind === 'jmap'} onChange={setPicked} />
+            <FolderPicker mailbox={mailbox} provider={provider} value={folder === undefined ? [] : [folder]} everything={login.kind === 'jmap'} onChange={([f]) => setPicked(f)} />
               <div className="flex flex-col gap-2.5">
                 <p className="text-sm font-semibold">{t('mailbox.which')}</p>
                 {folder !== ALL_FOLDERS && <Segmented className="self-start" label={t('mailbox.which')} value={choose ? 'choose' : 'all'} onChange={(v) => setListed(v === 'choose')} options={[{ value: 'choose', label: t('mailbox.choose') }, { value: 'all', label: t('mailbox.all') }]} />}

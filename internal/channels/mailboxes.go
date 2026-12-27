@@ -261,7 +261,7 @@ func (m *module) use(ctx context.Context, channel, id model.ID, kind model.Chann
 	} else {
 		merged["host"], merged["port"] = l.Config.Host, l.Config.Port
 	}
-	for _, k := range []string{"folder", "keyword", "moveTo", "sinceDays", "choose"} {
+	for _, k := range []string{"folder", "folders", "keyword", "moveTo", "sinceDays", "choose"} {
 		if v, ok := in[k]; ok {
 			merged[k] = v
 		}
@@ -378,7 +378,7 @@ func (m *module) preview(w http.ResponseWriter, r *http.Request) error {
 	if in.SinceDays < 0 || in.SinceDays > 36500 || feed.Clean(in.Folder) != in.Folder {
 		return httpx.ErrUnprocessable
 	}
-	c.Config.Folder, c.Config.SinceDays = in.Folder, &in.SinceDays
+	c.Config.Folder, c.Config.Folders, c.Config.SinceDays = in.Folder, nil, &in.SinceDays
 	if in.Folder == "" {
 		c.Config.Folder = "INBOX"
 	}

@@ -70,7 +70,8 @@ const text = (v: unknown): string => (Array.isArray(v) ? v.map(String).join('\n'
 export const configText = (config: Channel['config'], key: string) => text(config[key])
 
 export const emptyDraft = (kind: SetupKind): Draft => Object.fromEntries(FIELDS[kind].map((f) => [f.key, f.initial ?? '']))
-export const toDraft = (kind: SetupKind, config: Channel['config']): Draft => Object.fromEntries(FIELDS[kind].map((f) => [f.key, f.type === 'password' ? '' : text(config[f.key])]))
+/** Several folders are lines of the one field. */
+export const toDraft = (kind: SetupKind, config: Channel['config']): Draft => Object.fromEntries(FIELDS[kind].map((f) => [f.key, f.type === 'password' ? '' : text(f.key === 'folder' ? (config.folders ?? config.folder) : config[f.key])]))
 
 /** Going to another server, a stored password has to be typed again. */
 const SERVER: ConfigKey[] = ['host', 'port', 'url', 'certSha256']
@@ -120,6 +121,11 @@ export function toConfig(kind: SetupKind, draft: Draft, old: Channel['config'] =
     } else if (f.type === 'lines') next[f.key] = v.split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean)
     else if (!v) delete next[f.key]
     else next[f.key] = f.type === 'number' ? Number(v) : f.type === 'email' ? v.toLowerCase() : v
+  }
+  delete next.folders
+  if (typeof next.folder === 'string' && next.folder.includes('\n')) {
+    next.folders = next.folder.split('\n')
+    delete next.folder
   }
   // Nothing typed: known senders are enough, otherwise the server makes a password.
   if (kind === 'smtp' && !old.hasPassword && !next.password) {

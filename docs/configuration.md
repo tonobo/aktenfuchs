@@ -184,7 +184,8 @@ Mailboxes, folders and scanners are set up in the app. Besides the fields there,
 | `keyword` | `imap`, `jmap` | `aktenfuchs` | mark on fetched mails |
 | `moveTo` | `imap`, `jmap` | | move fetched mails to this folder instead of marking them. An IMAP server must support `MOVE` |
 | `sinceDays` | `imap`, `jmap` | `30` | how far back the first fetch goes. Mails that arrive in the folder later are taken whatever their date |
-| `choose` | `imap` | `false` | makes a list of the mails in the folder, from which the person who signed in chooses. Nothing comes by itself before that. Words in subject and file names sort the list, and an AI only if that person allows it. Without `keyword` and `moveTo` the mailbox is opened read-only |
+| `folders` | `jmap` | | a list of folders to look through, instead of `folder`. Only with `choose` and without `moveTo`. `folder` `*` means all but drafts, sent mails, junk and trash |
+| `choose` | `imap`, `jmap` | `false` | makes a list of the mails in the folder, from which the person who signed in chooses. Nothing comes by itself before that. Words in subject and file names sort the list, and an AI only if that person allows it. Without `keyword` and `moveTo` the mailbox is opened read-only |
 | `certSha256` | `imap`, `jmap`, `escl` | | SHA-256 fingerprint of a certificate to accept for this way in only, for self-signed ones. The test names it |
 | `allowLocal` | `imap`, `jmap`, `escl` | `false` | the address is a device or server in our own network. Only for administrators of the instance; the owner loses it by changing the address |
 

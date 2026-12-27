@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -49,7 +51,8 @@ func (m *fakeMail) head(limit int) obj {
 		if a, ok := p.Header.(*mail.AttachmentHeader); ok {
 			name, _ := a.Filename()
 			kind, _, _ := a.ContentType()
-			out["attachments"] = append(out["attachments"].([]obj), obj{"partId": id, "name": name, "type": kind})
+			size, _ := io.Copy(io.Discard, p.Body)
+			out["attachments"] = append(out["attachments"].([]obj), obj{"partId": id, "name": name, "type": kind, "size": size})
 			continue
 		}
 		kind, _, _ := p.Header.(*mail.InlineHeader).ContentType()
@@ -87,9 +90,10 @@ func TestJMAPList(t *testing.T) {
 	x.srv.add("in", plain("2", "Winterschuhe", "bequem auf Rechnung zahlen"), old)
 	x.srv.add("in", withFile("3", "Protokoll", "Anbei.", "application/pdf", "protokoll.pdf"), old.Add(time.Hour))
 	x.srv.add("in", withFile("4", "Gruss", "Hallo", "image/jpeg", "strand.jpg"), old)
+	x.srv.add("in", withScan("8", "Dell"), old)
 	x.srv.add("up", plain("5", "Rechnung woanders", "Hallo"), old)
 	x.drain(t)
-	want := map[string]string{"Ihre Rechnung Nr. 4711": "take likely", "Winterschuhe": "unsure unclear", "Protokoll": "unsure unclear", "Gruss": "leave nothing"}
+	want := map[string]string{"Ihre Rechnung Nr. 4711": "take likely", "Winterschuhe": "unsure unclear", "Protokoll": "unsure unclear", "Gruss": "leave nothing", "Dell": "unsure unclear"}
 	if got := x.choices(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("list: %v", got)
 	}
@@ -115,7 +119,7 @@ func TestJMAPList(t *testing.T) {
 	if n := len(x.ing.Taken()); n != 2 {
 		t.Errorf("%d mails were handed over", n)
 	}
-	if n := dbtest.Get[int](x.Env, `select count(*) from mailbox_mails`); n != 6 {
+	if n := dbtest.Get[int](x.Env, `select count(*) from mailbox_mails`); n != 7 {
 		t.Errorf("%d on the list", n)
 	}
 	if x.srv.calls["Email/set"] != 0 {
@@ -127,7 +131,7 @@ func TestJMAPList(t *testing.T) {
 	x.srv.add("in", plain("8", "Spaeter", "Hallo"), time.Now().Add(time.Minute))
 	x.srv.first = x.srv.state
 	x.drain(t)
-	if n := dbtest.Get[int](x.Env, `select count(*) from mailbox_mails where not away`); n != 7 {
+	if n := dbtest.Get[int](x.Env, `select count(*) from mailbox_mails where not away`); n != 8 {
 		t.Errorf("%d on the list after a new start", n)
 	}
 
@@ -300,6 +304,69 @@ func TestJMAPNeverKnows(t *testing.T) {
 		if x.once(t).More {
 			t.Fatal("polled without a pause")
 		}
+	}
+}
+
+// Several folders are one list, and what was decided stays when others are chosen.
+func TestJMAPSeveralFolders(t *testing.T) {
+	t.Parallel()
+	x := startJMAP(t, func(c *feed.Config) { c.Choose, c.Keyword, c.SinceDays, c.Folder = true, "", new(int), feed.AllFolders })
+	at := time.Now().Add(-time.Hour)
+	for _, box := range []string{"in", "up", "done"} {
+		x.srv.add(box, withFile(box, "Rechnung "+box, "Hallo", "application/pdf", "r.pdf"), at)
+	}
+	x.drain(t)
+	x.Exec(`update mailbox_mails set decision = 'leave' where subject = 'Rechnung in'`)
+	choose := func(folders ...string) error {
+		c := feedtest.Reload(t, x.Server, x.c.ID).Config
+		in := obj{"url": c.URL, "username": c.Username, "allowLocal": true, "choose": true, "sinceDays": 0, "folders": folders}
+		next, wrong := feed.ParseConfig(model.ChannelJMAP, in)
+		if len(wrong) > 0 {
+			t.Fatal(wrong)
+		}
+		x.Exec(`update channels set config = $1 where id = $2`, next, x.c.ID)
+		_, err := fetch(t.Context(), x.App, feedtest.Reload(t, x.Server, x.c.ID))
+		return err
+	}
+	subjects := func() string {
+		return dbtest.Get[string](x.Env, `select string_agg(subject || coalesce(' ' || decision, ''), ', ' order by subject) from mailbox_mails where not away`)
+	}
+	if err := choose("INBOX", "Belege/Fertig"); err != nil {
+		t.Fatal(err)
+	}
+	x.drain(t)
+	if got := subjects(); got != "Rechnung done, Rechnung in leave" {
+		t.Errorf("listed: %s", got)
+	}
+	if p, err := Look(t.Context(), x.App, feedtest.Reload(t, x.Server, x.c.ID)); err != nil || p.Mails != 2 {
+		t.Errorf("preview: %+v %v", p, err)
+	}
+	// New mails come from each of them, and in another order they are the same.
+	x.srv.add("done", withFile("new", "Rechnung neu", "Hallo", "application/pdf", "r.pdf"), time.Now())
+	x.srv.add("up", withFile("other", "Rechnung woanders", "Hallo", "application/pdf", "r.pdf"), time.Now())
+	before := dbtest.Get[string](x.Env, `select state->>'source' from channels where id = $1`, x.c.ID)
+	if err := choose("Belege/Fertig", "Posteingang", "INBOX"); err != nil {
+		t.Fatal(err)
+	}
+	x.drain(t)
+	if got := subjects(); got != "Rechnung done, Rechnung in leave, Rechnung neu" {
+		t.Errorf("after new mails: %s", got)
+	}
+	if after := dbtest.Get[string](x.Env, `select state->>'source' from channels where id = $1`, x.c.ID); after != before {
+		t.Error("the same folders are listed anew")
+	}
+	if err := choose("INBOX", "Weg"); feed.CodeOf(err) != feed.CodeFolder {
+		t.Errorf("a folder that is gone: %v", err)
+	}
+	for _, c := range []obj{{}, {"choose": true, "moveTo": "Alt"}, {"choose": true, "folders": []string{"A", feed.AllFolders}}, {"choose": true, "folders": []string{"A", " "}}} {
+		in := obj{"url": "https://a.example.org", "username": "a", "folders": []string{"A", "B"}}
+		maps.Copy(in, c)
+		if _, wrong := feed.ParseConfig(model.ChannelJMAP, in); wrong["folders"] == "" {
+			t.Errorf("taken: %v", in)
+		}
+	}
+	if c, wrong := feed.ParseConfig(model.ChannelJMAP, obj{"url": "https://a.example.org", "username": "a", "folders": []string{"A", "a"}}); len(wrong) > 0 || c.Folder != "A" || c.Folders != nil {
+		t.Errorf("one folder: %+v %v", c, wrong)
 	}
 }
 

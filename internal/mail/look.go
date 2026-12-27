@@ -50,7 +50,7 @@ func Read(ctx context.Context, a *app.App, c feed.Channel, key string, uid int64
 		raw = list[0].BodySection[0].Bytes
 		return nil
 	}, func(ctx context.Context, j *jmapClient) (err error) {
-		if err = j.enter(ctx, c.Config.Folder); err != nil {
+		if err = j.enter(ctx, c.Config); err != nil {
 			return err
 		}
 		id := idOf(key)

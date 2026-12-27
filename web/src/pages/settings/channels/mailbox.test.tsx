@@ -139,6 +139,31 @@ it('takes a new password and a folder from the list', async () => {
   expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Ordner' }).value).toBe('Schule')
 })
 
+it('looks through several folders of a mailbox with a list', async () => {
+  const c = (await api.channels.list()).items.find((x) => x.kind === 'jmap')!
+  const old = { ...c, config: { url: 'https://mail.example.org', username: 'mara@example.org', folder: '*', sinceDays: 0, choose: true, auth: 'server' } }
+  vi.spyOn(api.channels, 'list').mockResolvedValue({ items: [old], total: 1, nextCursor: null })
+  const update = vi.spyOn(api.channels, 'update')
+  const { user } = await open(`/settings/channels/${c.id}`)
+  const group = await screen.findByRole('group', { name: 'Ordner' })
+  expect(within(group).getByText(/^Alle Ordner/)).toBeTruthy()
+  await user.click(within(group).getByRole('button', { name: 'Ordner wählen' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  // A single folder takes the place of all of them.
+  await user.click(await dialog.findByRole('checkbox', { name: /Schule/ }))
+  await user.click(dialog.getByRole('checkbox', { name: /^Posteingang/ }))
+  await user.click(dialog.getByRole('checkbox', { name: /Belege/ }))
+  await user.click(dialog.getByRole('checkbox', { name: /Belege/ }))
+  expect(dialog.getByRole<HTMLInputElement>('checkbox', { name: /^Alle Ordner/ }).checked).toBe(false)
+  await user.click(dialog.getByRole('button', { name: 'Übernehmen' }))
+  expect(within(group).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['Schule', 'Posteingang'])
+  await user.click(screen.getByRole('button', { name: 'Speichern' }))
+  await waitFor(() => expect(update).toHaveBeenCalled())
+  const sent = update.mock.calls[0][1].config
+  expect(sent).toMatchObject({ folders: ['Schule', 'INBOX'], choose: true })
+  expect(sent).not.toHaveProperty('folder')
+})
+
 it('offers no address of its own while the server receives no mail', async () => {
   await fetch('/__mock/mail?on=false')
   const { user, router } = await open('/settings/channels/new?way=mailbox&provider=outlook')

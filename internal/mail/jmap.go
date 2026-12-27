@@ -55,13 +55,17 @@ type jmapClient struct {
 	apiURL      string
 	downloadURL string
 	account     string
-	folder      string   // id, or feed.AllFolders
+	folder      string   // id, several with commas, or feed.AllFolders
 	folders     []string // ids
 	moveTo      string   // id
 }
 
-// enter chooses the folder that the other methods work on, or all of them.
-func (j *jmapClient) enter(ctx context.Context, path string) error {
+// enter chooses the folders that the other methods work on.
+func (j *jmapClient) enter(ctx context.Context, c feed.Config) error {
+	path := c.Folder
+	if len(c.Folders) > 0 {
+		return j.enterSeveral(ctx, c.Folders)
+	}
 	if path != feed.AllFolders {
 		id, err := j.mailbox(ctx, path)
 		j.folder, j.folders = id, []string{id}
@@ -94,6 +98,26 @@ func (j *jmapClient) enter(ctx context.Context, path string) error {
 	if len(j.folders) == 0 {
 		return feed.Coded{Code: feed.CodeFolder, Text: feed.Problem("The mailbox has no folder that can be read.")}
 	}
+	return nil
+}
+
+func (j *jmapClient) enterSeveral(ctx context.Context, paths []string) error {
+	list, err := j.mailboxes(ctx)
+	if err != nil {
+		return err
+	}
+	j.folders = nil
+	for _, path := range paths {
+		id, err := findFolder(list, path)
+		if err != nil {
+			return err
+		}
+		j.folders = append(j.folders, id)
+	}
+	// In one order, so that the same folders are the same source.
+	slices.Sort(j.folders)
+	j.folders = slices.Compact(j.folders)
+	j.folder = strings.Join(j.folders, ",")
 	return nil
 }
 
@@ -139,7 +163,7 @@ func openJMAP(ctx context.Context, a *app.App, c feed.Channel) (*jmapClient, err
 	if err != nil {
 		return nil, err
 	}
-	if err = j.enter(ctx, c.Config.Folder); err == nil && c.Config.MoveTo != "" {
+	if err = j.enter(ctx, c.Config); err == nil && c.Config.MoveTo != "" {
 		j.moveTo, err = j.mailbox(ctx, c.Config.MoveTo)
 	}
 	if err != nil {
@@ -409,6 +433,10 @@ func (j *jmapClient) mailbox(ctx context.Context, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return findFolder(list, path)
+}
+
+func findFolder(list []jmapFolder, path string) (string, error) {
 	for _, b := range list {
 		if strings.EqualFold(path, "INBOX") && b.Role == "inbox" || strings.EqualFold(b.path, path) {
 			return b.ID, nil
@@ -770,5 +798,8 @@ func checkJMAP(ctx context.Context, a *app.App, c feed.Channel) (string, error) 
 		return "", err
 	}
 	defer j.CloseIdleConnections()
+	if n := len(c.Config.Folders); n > 0 {
+		return fmt.Sprintf("Signed in. All %d folders are there.", n), nil
+	}
 	return fmt.Sprintf("Signed in. The folder “%s” is there.", c.Config.Folder), nil
 }

@@ -6,7 +6,7 @@ import type { SettingsSearch } from '@/router'
 import { Banner, Button, Dialog, Field, toast } from '@/ui'
 import { refusal, useAct } from '../parts'
 import { toConfig, toDraft, type SetupKind } from './config'
-import { FolderPicker } from './folders'
+import { ALL_FOLDERS, FolderPicker } from './folders'
 import { PasswordInput } from './form'
 import { mailboxOf, PROVIDERS, reasonOf } from './providers'
 import { ProviderGuide, SignInButton, useAdvice } from './signin'
@@ -89,8 +89,33 @@ export function PickFolder({ channel, value, onChange }: { channel: Channel; val
     <>
       <Button size="sm" onClick={() => setOpen(true)}>{t('mailbox.fromList')}</Button>
       <Dialog open={open} onOpenChange={setOpen} title={t(provider === 'gmail' ? 'mailbox.whichLabel' : 'mailbox.whichFolder')}>
-        <FolderPicker mailbox={{ of: 'channels', id: channel.id }} provider={provider} value={value} everything={channel.kind === 'jmap' && channel.config.choose === true} onChange={(f) => { onChange(f); setOpen(false) }} />
+        <FolderPicker mailbox={{ of: 'channels', id: channel.id }} provider={provider} value={[value]} onChange={([f]) => { onChange(f); setOpen(false) }} />
       </Dialog>
     </>
+  )
+}
+
+/** Instead of the field for the folder, where a list can be made of several. The value has a line for each. */
+export function PickFolders({ channel, value, error, onChange }: { channel: Channel; value: string; error?: string; onChange: (folders: string) => void }) {
+  const { t } = useTranslation('settings')
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const { provider } = mailboxOf(channel)
+  const chosen = value.trim() ? value.split('\n') : ['INBOX']
+  const nameOf = (f: string) => (f === ALL_FOLDERS ? t('mailbox.allFolders') : f.toUpperCase() === 'INBOX' ? t('mailbox.inbox') : f)
+  return (
+    <div role="group" aria-label={t('mailbox.folders')} className="flex flex-col items-start gap-2 text-sm">
+      <p className="font-semibold">{t('mailbox.folders')}</p>
+      <ul className="flex flex-col gap-1 text-ink-2">{chosen.map((f) => <li key={f} className="break-words">{nameOf(f)}</li>)}</ul>
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      <Button size="sm" onClick={() => setPicked(chosen)}>{t('mailbox.pickFolders')}</Button>
+      <Dialog
+        open={picked !== null}
+        onOpenChange={(open) => { if (!open) setPicked(null) }}
+        title={t('mailbox.whichFolders')}
+        footer={<Button variant="primary" disabled={!picked?.length} onClick={() => { if (picked) onChange(picked.join('\n')); setPicked(null) }}>{t('mailbox.useFolders')}</Button>}
+      >
+        <FolderPicker mailbox={{ of: 'channels', id: channel.id }} provider={provider} value={picked ?? []} everything several onChange={setPicked} />
+      </Dialog>
+    </div>
   )
 }

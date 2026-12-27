@@ -203,7 +203,7 @@ func Look(ctx context.Context, a *app.App, c feed.Channel) (p Preview, err error
 		}
 		return err
 	}, func(ctx context.Context, j *jmapClient) (err error) {
-		if err = j.enter(ctx, c.Config.Folder); err != nil {
+		if err = j.enter(ctx, c.Config); err != nil {
 			return err
 		}
 		if p.Mails, err = j.count(ctx, since, false); err != nil {
