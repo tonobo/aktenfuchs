@@ -157,7 +157,7 @@ Thinking counts as output, so it costs money and time. aktenfuchs always sends a
 | `Qwen/Qwen4-35B-A3B` | `none`, `low`, `high`, `xhigh` | `none` does not think |
 | `Aleph-Alpha/Bienenelfe-1`, `Aleph-Alpha/Kolibri-1` | all of GLM | `none` does not think |
 
-The model for sorting is also asked with temperature 0, so that equal mails get equal answers. aktenfuchs does not start with an effort that the model refuses. The settings are for the AI of the installation; own accounts at Hetzner get the same models and efforts, [accounts of other providers](ai-and-privacy.md#bring-your-own-ai) get no effort. With more than `low`, an answer may be four times as long, and the [caps](ai-and-privacy.md#who-may-use-ai-and-who-pays) reserve that much before each request. A model that aktenfuchs has no price for needs `AI_PRICES`.
+`MODEL_EXTRACT` and `MODEL_SORT` are asked with temperature 0, so that the same question gets the same answer. aktenfuchs does not start with an effort that the model refuses. The settings are for the AI of the installation; own accounts at Hetzner get the same models and efforts, [accounts of other providers](ai-and-privacy.md#bring-your-own-ai) get no effort. With more than `low`, an answer may be four times as long, and the [caps](ai-and-privacy.md#who-may-use-ai-and-who-pays) reserve that much before each request. A model that aktenfuchs has no price for needs `AI_PRICES`.
 
 ## Receiving mail
 
