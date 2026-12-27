@@ -79,7 +79,7 @@ function Take({ channel, choices }: { channel: Channel; choices: MailChoices }) 
   const fmt = useFormat()
   const [asking, setAsking] = useState(false)
   const take = useAct(() => api.channelMails.take(channel.id), {
-    refresh: [keys.mails(channel.id)],
+    refresh: [keys.mails(channel.id), keys.channels()],
     done: (_v, { mails }) => t('choose.ordered', { count: mails, number: fmt.number(mails) }),
     onDone: () => setAsking(false),
   })
@@ -99,7 +99,7 @@ function Take({ channel, choices }: { channel: Channel; choices: MailChoices }) 
         danger={false}
         busy={take.isPending}
         title={choices.take ? t('choose.takeTitle', mails) : t('choose.startTitle')}
-        description={`${choices.take ? t('choose.takeText') : ''}${first ? ` ${t('choose.takeNew')}` : ''}`.trim()}
+        description={`${choices.take ? t('choose.takeText') : ''}${first ? ` ${t(channel.autoFile === 'confident' ? 'choose.takeNew' : 'choose.takeNewFiled')}` : ''}`.trim()}
         confirmLabel={t(choices.take ? 'choose.takeIt' : 'choose.start')}
         onConfirm={() => take.mutate()}
       />

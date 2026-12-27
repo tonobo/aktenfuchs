@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/url"
 	"slices"
@@ -22,6 +23,7 @@ import (
 	"aktenfuchs/internal/einvoice/sample"
 	"aktenfuchs/internal/mail"
 	"aktenfuchs/internal/model"
+	"aktenfuchs/migrations"
 )
 
 type choiceSummary struct {
@@ -222,12 +224,38 @@ func TestChooseMails(t *testing.T) {
 		t.Errorf("taken again: %+v", got)
 	}
 
-	// Later mails come by themselves if they fit, into the inbox.
+	// Later mails come by themselves if they fit, and are filed like those before.
 	p.Add(annaMail, "INBOX", bill("Strom <strom@example.org>", "Rechnung Januar", 5, pdf), time.Now())
 	p.Add(annaMail, "INBOX", bill("Shop <shop@example.org>", "Rechnung", 6, pdf), time.Now())
 	s.Exec(`update channel_polls set next_at = now()`)
 	wait("later", func(c choiceSummary) bool { return c.Total == 6 && c.Taken == 4 })
+	eventually(t, "filed at once", func() bool { return titles("filed") == 4 })
+
+	// Who wants to look at them first says so once, and another order leaves it.
+	if status, code := a.JSON("PATCH", "/channels/"+string(made.ID), object{"autoFile": "off"}, nil); status != http.StatusOK {
+		t.Fatalf("look first: %d %s", status, code)
+	}
+	do("/take", object{}, nil)
+	p.Add(annaMail, "INBOX", bill("Strom <strom@example.org>", "Rechnung Februar", 7, pdf), time.Now())
+	s.Exec(`update channel_polls set next_at = now()`)
+	wait("one to look at", func(c choiceSummary) bool { return c.Total == 7 && c.Taken == 5 })
 	eventually(t, "in the inbox", func() bool { return titles("inbox") == 1 })
+
+	// 0047 does the same for mailboxes that were released before.
+	sql, err := fs.ReadFile(migrations.Files, "0047_released.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := func() string {
+		return dbtest.Get[string](s.Env, `select auto_file from channels where id = $1`, made.ID)
+	}
+	for _, x := range []struct{ set, want string }{{"choosing_since = null", "off"}, {"choosing_since = now(), auto_file = 'confident'", "confident"}, {"auto_file = 'off'", "always"}} {
+		s.Exec(`update channels set ` + x.set)
+		s.Exec(string(sql))
+		if got := rule(); got != x.want {
+			t.Errorf("%s: %s, want %s", x.set, got, x.want)
+		}
+	}
 
 	// All files of a mail are filed and undone. A file that another mail brought
 	// as well stays as long as one of the two is taken.

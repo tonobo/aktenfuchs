@@ -733,6 +733,7 @@
     "startTitle": "Neue Mails von jetzt an abholen?",
     "takeText": "Ihre Anhänge werden zu Dokumenten und gleich abgelegt. Mails ohne Anhang werden selbst zum Dokument. Du kannst das danach rückgängig machen.",
     "takeNew": "Von jetzt an kommen neue Mails, die passen, von selbst.",
+    "takeNewFiled": "Von jetzt an kommen neue Mails, die passen, von selbst und werden gleich abgelegt. In den Einstellungen des Postfachs kannst du das ändern.",
     "takeIt": "Übernehmen",
     "ordered_one": "{{number}} Mail kommt ins Archiv",
     "ordered_other": "{{number}} Mails kommen ins Archiv",

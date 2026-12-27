@@ -987,7 +987,11 @@ export function createMock(options: MockOptions = {}) {
     ['POST /channels/:id/mails/decide', async ({ p, body }) => mailsOf(p.id).decide(await body())],
     ['POST /channels/:id/mails/rule', async ({ p, body }) => mailsOf(p.id).rule(await body())],
     ['POST /channels/:id/mails/judge', async ({ p, body }) => { const b = await body<{ on: boolean; senders?: boolean }>(); mailsOf(p.id).judge(b.on, b.senders) }],
-    ['POST /channels/:id/mails/take', ({ p }) => mailsOf(p.id).take()],
+    ['POST /channels/:id/mails/take', ({ p }) => {
+      const c = by(db.channels, p.id)
+      if (!mailsOf(p.id).choices(false).since && c.autoFile === 'off') c.autoFile = 'always'
+      return mailsOf(p.id).take()
+    }],
     ['POST /channels/:id/mails/undo', async ({ p, body }) => mailsOf(p.id).undo((await body<{ batch: string }>()).batch)],
     ['GET /channels/:id/folders', ({ p }) => list(by(db.channels, p.id) && FOLDERS)],
     ['POST /channels/:id/folders', () => undefined],

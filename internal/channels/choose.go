@@ -463,8 +463,8 @@ func (m *module) chooseJudge(w http.ResponseWriter, r *http.Request) error {
 }
 
 // chooseTake orders everything that fits. From the first time on, new mails that
-// fit come by themselves. What an undo has put into the trash, or still would,
-// comes back from there.
+// fit come by themselves and are filed at once, unless the person has set another
+// rule. What an undo has put into the trash, or still would, comes back from there.
 func (m *module) chooseTake(w http.ResponseWriter, r *http.Request) error {
 	var out struct {
 		Batch model.ID `json:"batch"`
@@ -472,7 +472,8 @@ func (m *module) chooseTake(w http.ResponseWriter, r *http.Request) error {
 	}
 	out.Batch = model.NewID()
 	err := m.changing(r, func(ctx context.Context, tx pgx.Tx, c feed.Channel) error {
-		if _, err := tx.Exec(ctx, `update channels set choosing_since = coalesce(choosing_since, now()) where id = $1`, c.ID); err != nil {
+		if _, err := tx.Exec(ctx, `update channels set choosing_since = coalesce(choosing_since, now()),
+			auto_file = case when choosing_since is null and auto_file = 'off' then 'always' else auto_file end where id = $1`, c.ID); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `update mailbox_mails m set batch = $2, taken_at = null, undoing = false, restoring = m.documents || m.known <> '{}'
