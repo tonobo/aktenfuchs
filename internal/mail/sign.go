@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/emersion/go-imap/v2"
-	"github.com/emersion/go-imap/v2/imapclient"
 )
 
 // What a mail shows without AI, see mailbox_mails.sign.
@@ -54,25 +53,33 @@ func ascii(words []string) []string {
 	})
 }
 
+// attached is a part of a mail.
+type attached struct{ name, kind string }
+
+func partsOf(mail imap.BodyStructure) (parts []attached) {
+	if mail == nil {
+		return nil
+	}
+	mail.Walk(func(_ []int, part imap.BodyStructure) bool {
+		if single, ok := part.(*imap.BodyStructureSinglePart); ok {
+			parts = append(parts, attached{single.Filename(), single.MediaType()})
+		}
+		return true
+	})
+	return parts
+}
+
 // signOf says what subject, names and kinds of attachments tell. inText means
 // that the server has found one of the words somewhere in the mail.
-func signOf(m *imapclient.FetchMessageBuffer, sender string, inText bool) (sign string, files []string) {
+func signOf(subject string, parts []attached, sender string, inText bool) (sign string, files []string) {
 	paper := false
-	if m.BodyStructure != nil {
-		m.BodyStructure.Walk(func(_ []int, part imap.BodyStructure) bool {
-			single, ok := part.(*imap.BodyStructureSinglePart)
-			if !ok {
-				return true
-			}
-			name := single.Filename()
-			if name != "" {
-				files = append(files, name)
-			}
-			paper = paper || slices.Contains(paperExts, strings.ToLower(path.Ext(name))) || slices.Contains(paperTypes, strings.ToLower(single.MediaType()))
-			return true
-		})
+	for _, p := range parts {
+		if p.name != "" {
+			files = append(files, p.name)
+		}
+		paper = paper || slices.Contains(paperExts, strings.ToLower(path.Ext(p.name))) || slices.Contains(paperTypes, strings.ToLower(p.kind))
 	}
-	named := slices.ContainsFunc(append([]string{m.Envelope.Subject}, files...), func(s string) bool {
+	named := slices.ContainsFunc(append([]string{subject}, files...), func(s string) bool {
 		s = strings.ToLower(s)
 		return slices.ContainsFunc(nameWords, func(w string) bool { return strings.Contains(s, w) })
 	})
@@ -90,8 +97,8 @@ func signOf(m *imapclient.FetchMessageBuffer, sender string, inText bool) (sign 
 // signOfOwn is signOf for a mail that the owner of the mailbox has sent. Most of
 // these are only answers. But people also send their own papers, often as a
 // photo, so all with a file are worth a look.
-func signOfOwn(m *imapclient.FetchMessageBuffer) (sign string, files []string) {
-	sign, files = signOf(m, "", false)
+func signOfOwn(subject string, parts []attached) (sign string, files []string) {
+	sign, files = signOf(subject, parts, "", false)
 	if sign == signLikely || len(files) > 0 {
 		sign = signUnclear
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -109,6 +110,9 @@ func (f *fakeJMAP) call(name string, args obj) (out obj, problem string) {
 		ids := []string{}
 		sorted := slices.Clone(f.mails)
 		slices.SortStableFunc(sorted, func(a, b *fakeMail) int { return a.at.Compare(b.at) })
+		if by, _ := args["sort"].([]any); len(by) > 0 && by[0].(obj)["isAscending"] == false {
+			slices.Reverse(sorted)
+		}
 		for _, m := range sorted {
 			before, _ := time.Parse(time.RFC3339, fmt.Sprint(filter["before"]))
 			after, _ := time.Parse(time.RFC3339, fmt.Sprint(filter["after"]))
@@ -130,7 +134,11 @@ func (f *fakeJMAP) call(name string, args obj) (out obj, problem string) {
 		list := []obj{}
 		for _, m := range f.mails {
 			if slices.Contains(args["ids"].([]any), any(m.id)) {
-				list = append(list, obj{"id": m.id, "blobId": "b-" + m.id, "size": len(m.body), "receivedAt": m.at.UTC(), "mailboxIds": obj{m.box: true}})
+				one := obj{"id": m.id, "blobId": "b-" + m.id, "size": len(m.body), "receivedAt": m.at.UTC(), "mailboxIds": obj{m.box: true}}
+				if len(args["properties"].([]any)) != 5 { // more than to fetch it
+					maps.Copy(one, m.head())
+				}
+				list = append(list, one)
 			}
 		}
 		return obj{"state": strconv.Itoa(f.state), "list": list}, ""

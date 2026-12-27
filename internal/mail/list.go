@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -33,6 +32,8 @@ const (
 // from the start, old ones downwards, so that the latest are there first.
 type listState struct {
 	progress
+	State    string `json:"state,omitempty"` // JMAP: of Email at the server; empty: list the folder
+	Next     string `json:"next,omitempty"`  // JMAP: State once the folder is listed
 	Validity uint32 `json:"validity"`
 	Baseline uint32 `json:"baseline"`        // the highest when the mailbox was connected
 	Up       uint32 `json:"up"`              // all from Baseline to here are listed
@@ -53,6 +54,26 @@ type again struct {
 	Tried time.Time `json:"tried"`
 }
 
+// box is an open folder of either protocol. Mails are named by their id at the
+// server, which is the end of their key.
+type box interface {
+	// list adds what is new, and a part of what is old.
+	list(ctx context.Context, t *taker, st *listState) (more bool, err error)
+	// fetch hands a mail to the taker, or reports that it is gone.
+	fetch(ctx context.Context, t *taker, l letter) (found bool, err error)
+	// beginnings returns the first lines that a person would see, by id. What is
+	// missing has to be asked for alone.
+	beginnings(ctx context.Context, ids []string) (map[string]string, error)
+	beginning(ctx context.Context, id string) (string, error)
+	// personal returns those that come from no list, see readHeads.
+	personal(ctx context.Context, ids []string) ([]string, error)
+	// refused reports whether err is about one mail and not about the server.
+	refused(err error) bool
+	mark(ctx context.Context, c feed.Channel, st *progress) (note string, err error)
+}
+
+func idOf(key string) string { return key[strings.LastIndex(key, ":")+1:] }
+
 // choose lists what is new and takes what was chosen.
 func (b *imapBox) choose(ctx context.Context, a *app.App, c feed.Channel) (feed.Result, error) {
 	st := &listState{}
@@ -70,21 +91,28 @@ func (b *imapBox) choose(ctx context.Context, a *app.App, c feed.Channel) (feed.
 			next.Since, next.After = st.Since, st.Until
 		}
 		st = next
-		// Another folder, or other numbers. The mails are set aside until they are
-		// found again by key or Message-ID, see carry.
-		err = a.DB.Tx(c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
-			if err := c.SaveState(ctx, tx, st); err != nil {
-				return err
-			}
-			_, err := tx.Exec(ctx, `update mailbox_mails set away = true where channel_id = $1`, c.ID)
-			return err
-		})
-		if err != nil {
+		if err := setAside(ctx, a, c, st); err != nil {
 			return feed.Result{}, err
 		}
 	} else if st.reachBack(c) {
 		st.Down = st.Baseline + 1 // what is listed already stays as it is
 	}
+	return choose(ctx, a, c, b, st)
+}
+
+// setAside begins with another folder, or with other numbers. The mails are set
+// aside until they are found again by key or Message-ID, see carry.
+func setAside(ctx context.Context, a *app.App, c feed.Channel, st *listState) error {
+	return a.DB.Tx(c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
+		if err := c.SaveState(ctx, tx, st); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `update mailbox_mails set away = true where channel_id = $1`, c.ID)
+		return err
+	})
+}
+
+func choose(ctx context.Context, a *app.App, c feed.Channel, b box, st *listState) (feed.Result, error) {
 	t := newTaker(a, c, &st.progress, st)
 	t.closed = t.noted
 	if err := a.DB.Tx(c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
@@ -100,14 +128,14 @@ func (b *imapBox) choose(ctx context.Context, a *app.App, c feed.Channel) (feed.
 	if err != nil {
 		return feed.Result{}, err
 	}
-	left, err := b.takeChosen(ctx, t, st)
+	left, err := t.takeChosen(ctx, b, st)
 	if err == nil && !more && !left { // people wait for the list and for what they have ordered
-		if left, err = b.judge(ctx, t, st); err == nil && st.Waits == "" {
+		if left, err = t.judge(ctx, b, st); err == nil && st.Waits == "" {
 			var unnamed bool
 			unnamed, err = t.name(ctx, st)
 			left = left || unnamed
 			if err == nil && !left && st.Waits == "" {
-				left, err = b.sift(ctx, t, st)
+				left, err = t.sift(ctx, b, st)
 			}
 		}
 	}
@@ -117,7 +145,7 @@ func (b *imapBox) choose(ctx context.Context, a *app.App, c feed.Channel) (feed.
 	if err != nil {
 		return feed.Result{}, err
 	}
-	note, err := b.mark(c, &st.progress)
+	note, err := b.mark(ctx, c, &st.progress)
 	if err != nil {
 		return feed.Result{}, err
 	}
@@ -132,7 +160,6 @@ func (b *imapBox) choose(ctx context.Context, a *app.App, c feed.Channel) (feed.
 	return res, nil
 }
 
-// list adds what is new, and a part of what is old.
 func (b *imapBox) list(ctx context.Context, t *taker, st *listState) (more bool, err error) {
 	if err := b.listAgain(ctx, t, st); err != nil {
 		return false, err
@@ -427,8 +454,16 @@ func (b *imapBox) listStep(ctx context.Context, t *taker, st *listState, uids []
 		}
 		rows = append(rows, st.row(m, own, inText[m.UID], inText == nil))
 	}
-	insert := func(ctx context.Context, tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `insert into mailbox_mails (tenant_id, channel_id, mail_key, uid, sender, sender_name, subject, sent_at, files, size, later, sign, message_id, unsearched, taken_at, company)
+	insert := func(ctx context.Context, tx pgx.Tx) error { return t.insert(ctx, tx, rows) }
+	if len(rows) == 0 { // proves nothing about the server
+		return t.keep(ctx, insert)
+	}
+	return t.keepDoubt(ctx, st, insert)
+}
+
+// insert puts mails on the list.
+func (t *taker) insert(ctx context.Context, tx pgx.Tx, rows []listed) error {
+	tag, err := tx.Exec(ctx, `insert into mailbox_mails (tenant_id, channel_id, mail_key, uid, sender, sender_name, subject, sent_at, files, size, later, sign, message_id, unsearched, taken_at, company)
 			select $1, $2, x.key, x.uid, x.sender, x.name, x.subject, x.sent, coalesce(x.files, '{}'), x.size, x.later,
 				x.sign, x.message_id, x.unsearched, (select s.seen_at from mail_seen s where s.channel_id = $2 and s.mail_key = x.key),
 				(select k.company from mailbox_mails k where k.channel_id = $2 and k.sender = x.sender and k.sender_name = x.name and k.company is not null limit 1)
@@ -437,18 +472,13 @@ func (b *imapBox) listStep(ctx context.Context, t *taker, st *listState, uids []
 				sent_at = excluded.sent_at, files = excluded.files, size = excluded.size, sign = excluded.sign, message_id = excluded.message_id, unsearched = excluded.unsearched,
 				problem = nullif(mailbox_mails.problem, 'unreadable')
 				where mailbox_mails.away or mailbox_mails.problem = 'unreadable'`, t.c.Tenant, t.c.ID, db.JSON(rows))
-		if err != nil || tag.RowsAffected() == 0 {
-			return err
-		}
-		if err := t.carry(ctx, tx, rows); err != nil {
-			return err
-		}
-		return events.Publish(ctx, tx, events.Event{Type: events.TypeChannel, Tenant: t.c.Tenant, Data: map[string]model.ID{"id": t.c.ID}})
+	if err != nil || tag.RowsAffected() == 0 {
+		return err
 	}
-	if len(rows) == 0 { // proves nothing about the server
-		return t.keep(ctx, insert)
+	if err := t.carry(ctx, tx, rows); err != nil {
+		return err
 	}
-	return t.keepDoubt(ctx, st, insert)
+	return events.Publish(ctx, tx, events.Event{Type: events.TypeChannel, Tenant: t.c.Tenant, Data: map[string]model.ID{"id": t.c.ID}})
 }
 
 func (b *imapBox) heads(set imap.UIDSet) ([]*imapclient.FetchMessageBuffer, error) {
@@ -503,21 +533,29 @@ func (b *imapBox) withWords(set imap.UIDSet) (map[imap.UID]bool, error) {
 }
 
 func (st *listState) row(m *imapclient.FetchMessageBuffer, own []string, inText, unsearched bool) listed {
-	r := listed{Key: imapKey(st.Source, st.Validity, m.UID), UID: uint32(m.UID), Subject: short(m.Envelope.Subject), Sent: m.Envelope.Date.UTC(), Size: m.RFC822Size, Unsearched: unsearched, Later: uint32(m.UID) > st.Baseline || !st.After.IsZero() && m.InternalDate.After(st.After),
-		MessageID: short(strings.Trim(strings.TrimSpace(m.Envelope.MessageID), "<>"))}
+	r := listed{Key: imapKey(st.Source, st.Validity, m.UID), UID: uint32(m.UID), Subject: m.Envelope.Subject, Sent: m.Envelope.Date, Size: m.RFC822Size, Unsearched: unsearched, Later: uint32(m.UID) > st.Baseline || !st.After.IsZero() && m.InternalDate.After(st.After),
+		MessageID: m.Envelope.MessageID}
+	if len(m.Envelope.From) > 0 {
+		r.Sender, r.SenderName = m.Envelope.From[0].Addr(), m.Envelope.From[0].Name
+	}
+	return r.complete(m.InternalDate, partsOf(m.BodyStructure), own, inText)
+}
+
+// complete cleans what the server says of a mail and adds its sign.
+func (r listed) complete(received time.Time, parts []attached, own []string, inText bool) listed {
 	// In UTC, because a mail may name a time zone that neither JSON nor Postgres takes.
 	// A date of its own that cannot be true is worth less than that of the server.
-	if r.Sent.Year() < 1980 || r.Sent.After(time.Now().AddDate(0, 0, 2)) {
-		r.Sent = m.InternalDate.UTC()
+	if r.Sent = r.Sent.UTC(); r.Sent.Year() < 1980 || r.Sent.After(time.Now().AddDate(0, 0, 2)) {
+		r.Sent = received.UTC()
 	}
-	if len(m.Envelope.From) > 0 {
-		r.Sender, r.SenderName = strings.ToLower(short(m.Envelope.From[0].Addr())), short(m.Envelope.From[0].Name)
-	}
+	subject := r.Subject
+	r.Subject, r.MessageID = short(subject), short(strings.Trim(strings.TrimSpace(r.MessageID), "<>"))
+	r.Sender, r.SenderName = strings.ToLower(short(r.Sender)), short(r.SenderName)
 	if slices.Contains(own, r.Sender) {
-		r.Sign, r.Files = signOfOwn(m)
+		r.Sign, r.Files = signOfOwn(subject, parts)
 		r.Unsearched = false
 	} else {
-		r.Sign, r.Files = signOf(m, r.Sender, inText)
+		r.Sign, r.Files = signOf(subject, parts, r.Sender, inText)
 	}
 	r.Files = r.Files[:min(len(r.Files), maxNames)]
 	for i, name := range r.Files {
@@ -598,32 +636,42 @@ func (t *taker) noted(ctx context.Context, tx pgx.Tx, l letter, code string) err
 
 // takeChosen takes what the person has chosen, and of the mails that arrived
 // since then what the rules and signs choose.
-func (b *imapBox) takeChosen(ctx context.Context, t *taker, st *listState) (more bool, err error) {
-	var uids []imap.UID
+func (t *taker) takeChosen(ctx context.Context, b box, st *listState) (more bool, err error) {
+	var keys, waiting []string
 	err = t.app.DB.Tx(t.c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `select l.uid from mailbox_list l join channels c on c.id = l.channel_id
-			where l.channel_id = $1 and l.uid <> all ($2::bigint[]) and`+due+`
-			order by l.uid desc limit $3`, t.c.ID, toInts(waiting(st.Tries)), batch+1)
+		tries := append([]string{}, sortedKeys(st.Tries)...)
+		rows, err := tx.Query(ctx, `select l.mail_key from mailbox_list l join channels c on c.id = l.channel_id
+			where l.channel_id = $1 and reverse(split_part(reverse(l.mail_key), ':', 1)) <> all ($2::text[]) and`+due+`
+			order by l.uid desc limit $3`, t.c.ID, tries, batch+1)
 		if err != nil {
 			return err
 		}
-		list, err := pgx.CollectRows(rows, pgx.RowTo[int64])
-		for _, n := range list {
-			uids = append(uids, imap.UID(n))
+		if keys, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil || len(tries) == 0 {
+			return err
 		}
+		rows, err = tx.Query(ctx, `select mail_key from mailbox_mails where channel_id = $1 and reverse(split_part(reverse(mail_key), ':', 1)) = any ($2::text[]) and not away order by uid`, t.c.ID, tries)
+		if err != nil {
+			return err
+		}
+		waiting, err = pgx.CollectRows(rows, pgx.RowTo[string])
 		return err
 	})
 	if err != nil {
 		return false, err
 	}
-	if more = len(uids) > batch; more {
-		uids = uids[:batch]
+	for id := range st.Tries { // no longer on the list
+		if !slices.ContainsFunc(waiting, func(key string) bool { return idOf(key) == id }) {
+			delete(st.Tries, id)
+		}
+	}
+	if more = len(keys) > batch; more {
+		keys = keys[:batch]
 	}
 	if st.full() {
-		uids, more = nil, false
+		keys, more = nil, false
 	}
-	for _, uid := range append(uids, waiting(st.Tries)...) {
-		l := letter{id: strconv.FormatUint(uint64(uid), 10), key: imapKey(st.Source, st.Validity, uid)}
+	for _, key := range append(keys, waiting...) {
+		l := letter{id: idOf(key), key: key}
 		ok := false
 		if err := t.app.DB.Tx(t.c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) (err error) {
 			ok, err = t.wanted(ctx, tx, l.key)
@@ -635,28 +683,14 @@ func (b *imapBox) takeChosen(ctx context.Context, t *taker, st *listState) (more
 			delete(st.Tries, l.id)
 			continue
 		}
-		found, err := b.Fetch(imap.UIDSetNum(uid), &imap.FetchOptions{UID: true, RFC822Size: true}).Collect()
-		if err != nil {
-			return false, err
-		}
-		if len(found) == 0 { // moved or deleted meanwhile
+		found, err := b.fetch(ctx, t, l)
+		if err == nil && !found { // moved or deleted meanwhile
 			delete(st.Tries, l.id)
 			err = t.keep(ctx, func(ctx context.Context, tx pgx.Tx) error { return t.closed(ctx, tx, l, "gone") })
-		} else {
-			l.size = found[0].RFC822Size
-			err = b.hand(ctx, t, uid, l)
 		}
 		if err != nil {
 			return false, err
 		}
 	}
 	return more, nil
-}
-
-func toInts(uids []imap.UID) []int64 {
-	list := make([]int64, len(uids))
-	for i, u := range uids {
-		list[i] = int64(u)
-	}
-	return list
 }

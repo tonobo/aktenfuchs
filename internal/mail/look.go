@@ -49,6 +49,30 @@ func Read(ctx context.Context, a *app.App, c feed.Channel, key string, uid int64
 		}
 		raw = list[0].BodySection[0].Bytes
 		return nil
-	}, func(context.Context, *jmapClient) error { return io.ErrUnexpectedEOF }) // has no list yet
+	}, func(ctx context.Context, j *jmapClient) (err error) {
+		if j.folder, err = j.mailbox(ctx, c.Config.Folder); err != nil {
+			return err
+		}
+		id := idOf(key)
+		if key != jmapKey(j.source(), id) {
+			return ErrGone
+		}
+		mails, err := j.emails(ctx, []string{id})
+		if err != nil {
+			return err
+		}
+		if len(mails) == 0 {
+			return ErrGone
+		}
+		resp, err := j.download(ctx, mails[0])
+		if err != nil {
+			return err
+		}
+		defer func() { _ = resp.Body.Close() }()
+		if raw, err = io.ReadAll(io.LimitReader(resp.Body, maxMessage(a)+1)); err == nil && int64(len(raw)) > maxMessage(a) {
+			raw, err = nil, ErrTooLarge
+		}
+		return err
+	})
 	return raw, err
 }

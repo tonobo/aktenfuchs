@@ -8,7 +8,7 @@ func OwnAddresses(login string) []string {
 	name, host, ok := strings.Cut(login, "@")
 	switch {
 	case !ok || name == "" || host == "":
-		return nil
+		return []string{} // not nil, which would be null in a query
 	case host == "gmail.com" || host == "googlemail.com":
 		return []string{name + "@gmail.com", name + "@googlemail.com"}
 	}

@@ -42,7 +42,7 @@ var (
 	configKeys = map[model.ChannelKind][]string{
 		model.ChannelSMTP:  {"address", "allowedSenders"},
 		model.ChannelIMAP:  {"host", "port", "username", "folder", "keyword", "moveTo", "sinceDays", "choose", "certSha256", "allowLocal"},
-		model.ChannelJMAP:  {"url", "username", "folder", "keyword", "moveTo", "sinceDays", "certSha256", "allowLocal"},
+		model.ChannelJMAP:  {"url", "username", "folder", "keyword", "moveTo", "sinceDays", "choose", "certSha256", "allowLocal"},
 		model.ChannelWatch: {"path"},
 		model.ChannelESCL:  {"url", "certSha256", "allowLocal"},
 	}
@@ -68,7 +68,7 @@ type Config struct {
 	// SinceDays is how old mails may be that are there at the start; 0 takes
 	// all. Later ones are always taken.
 	SinceDays *int `json:"sinceDays,omitempty"`
-	// Choose makes a list of an IMAP mailbox, of which a person chooses. Without
+	// Choose makes a list of the mailbox, of which a person chooses. Without
 	// it every mail is taken. Then no keyword means that nothing is marked.
 	Choose bool `json:"choose,omitzero"`
 

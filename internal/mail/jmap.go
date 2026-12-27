@@ -312,8 +312,8 @@ func (j *jmapClient) currentState(ctx context.Context) (string, error) {
 	return out.State, err
 }
 
-// list pages through the folder, oldest first. Before limits it to old mails.
-func (j *jmapClient) list(ctx context.Context, before time.Time, page func(ids []string) error) error {
+// pages goes through the folder, oldest first. Before limits it to old mails.
+func (j *jmapClient) pages(ctx context.Context, before time.Time, page func(ids []string) error) error {
 	filter := map[string]any{"inMailbox": j.folder}
 	if !before.IsZero() {
 		filter["before"] = before.UTC().Format(time.RFC3339)
@@ -390,6 +390,9 @@ func fetchJMAP(ctx context.Context, a *app.App, c feed.Channel) (feed.Result, er
 		return feed.Result{}, err
 	}
 	defer j.CloseIdleConnections()
+	if c.Config.Choose {
+		return j.choose(ctx, a, c)
+	}
 	src := source(c.Config.URL, c.Config.Username, j.account, j.folder)
 	if st.Source != src {
 		st = &jmapState{progress: started(c, src)}
@@ -420,7 +423,7 @@ func fetchJMAP(ctx context.Context, a *app.App, c feed.Channel) (feed.Result, er
 		more, err = true, nil
 	}
 	if err == nil {
-		err = errors.Join(t.settle(ctx), f.mark(ctx))
+		err = errors.Join(t.settle(ctx), f.markAll(ctx))
 	}
 	if err != nil {
 		return feed.Result{}, err
@@ -457,7 +460,7 @@ func (f *jmapFetch) listing(ctx context.Context) (more bool, err error) {
 			return false, err
 		}
 		if !f.st.Since.IsZero() {
-			if err := f.list(ctx, f.st.Since, func(ids []string) error { return f.remember(ctx, ids) }); err != nil {
+			if err := f.pages(ctx, f.st.Since, func(ids []string) error { return f.remember(ctx, ids) }); err != nil {
 				return false, err
 			}
 		}
@@ -467,7 +470,7 @@ func (f *jmapFetch) listing(ctx context.Context) (more bool, err error) {
 		}
 	}
 	errEnough := errors.New("enough for now")
-	err = f.list(ctx, time.Time{}, func(ids []string) error {
+	err = f.pages(ctx, time.Time{}, func(ids []string) error {
 		ids, err := f.unknown(ctx, ids)
 		if err != nil || len(ids) == 0 {
 			return err
@@ -529,7 +532,7 @@ func (f *jmapFetch) take(ctx context.Context, ids []string) error {
 		}
 	}
 	for _, m := range mails {
-		if err := f.takeOne(ctx, m); err != nil {
+		if err := f.hand(ctx, f.t, m, letter{id: m.ID, key: f.key(m.ID)}); err != nil {
 			return err
 		}
 		f.done++
@@ -537,7 +540,8 @@ func (f *jmapFetch) take(ctx context.Context, ids []string) error {
 	return nil
 }
 
-func (f *jmapFetch) takeOne(ctx context.Context, m jmapEmail) error {
+// hand fetches a mail for the taker.
+func (j *jmapClient) hand(ctx context.Context, t *taker, m jmapEmail, l letter) error {
 	ctx, cancel := context.WithTimeout(ctx, blobTimeout)
 	defer cancel()
 	var resp *http.Response
@@ -546,15 +550,18 @@ func (f *jmapFetch) takeOne(ctx context.Context, m jmapEmail) error {
 			_ = resp.Body.Close()
 		}
 	}()
-	return f.t.take(ctx, letter{id: m.ID, key: f.key(m.ID), size: m.Size, open: func() (r io.Reader, size int64, err error) {
-		if resp, err = f.download(ctx, m); err != nil {
+	l.size, l.open = m.Size, func() (r io.Reader, size int64, err error) {
+		if resp, err = j.download(ctx, m); err != nil {
 			return nil, 0, err
 		}
 		return resp.Body, resp.ContentLength, nil
-	}})
+	}
+	return t.take(ctx, l)
 }
 
-func (f *jmapFetch) key(id string) string { return "jmap:" + f.st.Source + ":" + id }
+func (f *jmapFetch) key(id string) string { return jmapKey(f.st.Source, id) }
+
+func jmapKey(source, id string) string { return "jmap:" + source + ":" + id }
 
 // unknown drops the ids of mails that were taken in or are old, and those that
 // wait for another try.
@@ -596,29 +603,39 @@ func (f *jmapFetch) remember(ctx context.Context, ids []string) error {
 	})
 }
 
-// mark sets the keyword on stored mails or moves them.
-func (f *jmapFetch) mark(ctx context.Context) error {
-	for part := range slices.Chunk(f.st.Mark, jmapPage) {
+func (f *jmapFetch) markAll(ctx context.Context) error {
+	n, err := f.setAll(ctx, &f.st.progress)
+	if n > 0 { // deleted meanwhile, or no right to change
+		f.t.app.Log.Warn("mails could not be marked", "channel", f.c.ID, "count", n)
+	}
+	return err
+}
+
+// setAll sets the keyword on stored mails or moves them, and counts those where
+// that did not work.
+func (j *jmapClient) setAll(ctx context.Context, st *progress) (failed int, err error) {
+	if j.moveTo == "" && j.c.Config.Keyword == "" {
+		st.Mark = nil
+	}
+	for part := range slices.Chunk(st.Mark, jmapPage) {
 		update := map[string]any{}
 		for _, id := range part {
-			if f.moveTo != "" {
-				update[id] = map[string]any{"mailboxIds/" + f.folder: nil, "mailboxIds/" + f.moveTo: true}
+			if j.moveTo != "" {
+				update[id] = map[string]any{"mailboxIds/" + j.folder: nil, "mailboxIds/" + j.moveTo: true}
 			} else {
-				update[id] = map[string]any{"keywords/" + strings.ToLower(f.c.Config.Keyword): true}
+				update[id] = map[string]any{"keywords/" + strings.ToLower(j.c.Config.Keyword): true}
 			}
 		}
 		var out struct {
 			NotUpdated map[string]struct{ Type string } `json:"notUpdated"`
 		}
-		if err := f.call(ctx, "Email/set", map[string]any{"update": update}, &out); err != nil {
-			return err
+		if err := j.call(ctx, "Email/set", map[string]any{"update": update}, &out); err != nil {
+			return failed, err
 		}
-		if len(out.NotUpdated) > 0 { // deleted meanwhile, or no right to change
-			f.t.app.Log.Warn("mails could not be marked", "channel", f.c.ID, "count", len(out.NotUpdated))
-		}
+		failed += len(out.NotUpdated)
 	}
-	f.st.Mark = nil
-	return nil
+	st.Mark = nil
+	return failed, nil
 }
 
 func sortedKeys(m map[string]int) []string {

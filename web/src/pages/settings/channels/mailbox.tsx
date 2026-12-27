@@ -252,7 +252,7 @@ function Folder({ login, go }: { login: MailboxLogin; go: Steps['go'] }) {
   const folder = picked ?? suggestFolder(folders.data?.items ?? [])
   // An inbox holds everything, a folder made for this only what somebody put there.
   const mixed = ['inbox', 'all', 'archive'].includes(folders.data?.items.find((f) => f.name === folder)?.role ?? '')
-  const choose = login.kind === 'imap' && (listed ?? mixed)
+  const choose = listed ?? mixed
   const provider = login.provider
   const name = PROVIDERS[provider].name || t('way.mailboxName')
   return (
@@ -271,13 +271,11 @@ function Folder({ login, go }: { login: MailboxLogin; go: Steps['go'] }) {
             {refusal(error, 'login') && <Banner tone="warn" title={t('mailbox.lateTitle')} action={<Button size="sm" onClick={() => go({ way: 'mailbox' })}>{t('mailbox.startOver')}</Button>}>{t('mailbox.lateText')}</Banner>}
             <p className="-mt-2 text-sm text-ink-2">{t('mailbox.yours')}</p>
             <FolderPicker mailbox={mailbox} provider={provider} value={folder} onChange={setPicked} />
-            {login.kind === 'imap' && (
               <div className="flex flex-col gap-2.5">
                 <p className="text-sm font-semibold">{t('mailbox.which')}</p>
                 <Segmented className="self-start" label={t('mailbox.which')} value={choose ? 'choose' : 'all'} onChange={(v) => setListed(v === 'choose')} options={[{ value: 'choose', label: t('mailbox.choose') }, { value: 'all', label: t('mailbox.all') }]} />
                 <p className="text-sm text-ink-2">{t(choose ? 'mailbox.chooseText' : 'mailbox.allText')}</p>
               </div>
-            )}
             <div className="flex flex-col gap-2.5">
               <p className="text-sm font-semibold">{t(choose ? 'mailbox.periodList' : 'mailbox.period')}</p>
               <Segmented className="self-start" label={t(choose ? 'mailbox.periodList' : 'mailbox.period')} value={String(days)} onChange={(v) => setDays(Number(v))} options={PERIODS.map((d) => ({ value: String(d), label: t(`mailbox.days${wide ? '' : 'Short'}.${d}`), title: t(`mailbox.days.${d}`) }))} />

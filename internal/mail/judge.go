@@ -7,7 +7,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"mime/quotedprintable"
 	"path"
@@ -63,7 +62,6 @@ var (
 )
 
 type question struct {
-	uid     imap.UID
 	Key     string   `json:"-"`
 	Sender  string   `json:"from"`
 	Subject string   `json:"subject"`
@@ -74,22 +72,20 @@ type question struct {
 // judge asks the small model about mails that the free signs leave open, if the
 // person has allowed it. It stops at the first problem; what is not judged stays
 // unsure and is asked about later.
-func (b *imapBox) judge(ctx context.Context, t *taker, st *listState) (more bool, err error) {
+func (t *taker) judge(ctx context.Context, b box, st *listState) (more bool, err error) {
 	var open []question
 	st.Waits = ""
 	err = t.app.DB.Tx(t.c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
 		if ok, err := t.mayAsk(ctx, tx); err != nil || !ok {
 			return err
 		}
-		rows, err := tx.Query(ctx, `select uid, mail_key, sender_name || ' <' || sender || '>', subject, files from mailbox_list
+		rows, err := tx.Query(ctx, `select mail_key, sender_name || ' <' || sender || '>', subject, files from mailbox_list
 			where channel_id = $1 and reason = 'open' and taken_at is null and problem is null order by uid desc limit $2`, t.c.ID, judgeStep+1)
 		if err != nil {
 			return err
 		}
 		open, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (q question, err error) {
-			var uid int64
-			err = row.Scan(&uid, &q.Key, &q.Sender, &q.Subject, &q.Files)
-			q.uid = imap.UID(uid)
+			err = row.Scan(&q.Key, &q.Sender, &q.Subject, &q.Files)
 			return q, err
 		})
 		return err
@@ -101,19 +97,22 @@ func (b *imapBox) judge(ctx context.Context, t *taker, st *listState) (more bool
 		open = open[:judgeStep]
 	}
 	var refused []question
-	texts, err := b.beginnings(open)
+	ids := make([]string, len(open))
+	for i, q := range open {
+		ids[i] = idOf(q.Key)
+	}
+	texts, err := b.beginnings(ctx, ids)
 	if err != nil {
 		return false, err
 	}
 	readable, row := open[:0:0], 0
 	for _, q := range open {
-		if text, ok := texts[q.uid]; ok {
+		if text, ok := texts[idOf(q.Key)]; ok {
 			q.text = text
 			readable, row = append(readable, q), 0
 			continue
 		}
-		var no *imap.Error
-		if q.text, err = b.beginning(q.uid); errors.As(err, &no) && !busy(err) {
+		if q.text, err = b.beginning(ctx, idOf(q.Key)); b.refused(err) {
 			refused = append(refused, q)
 			if row++; row == maxRefused {
 				break // some mails, or a server that has had enough
@@ -129,10 +128,10 @@ func (b *imapBox) judge(ctx context.Context, t *taker, st *listState) (more bool
 	if open = readable; len(refused) > 0 {
 		ok := false
 		if len(open) == 0 {
-			ok, err = b.readsOthers(ctx, t, refused)
+			ok, err = t.readsOthers(ctx, b, refused)
 		} else {
 			var no *imap.Error
-			if _, err = b.beginning(open[len(open)-1].uid); err == nil {
+			if _, err = b.beginning(ctx, idOf(open[len(open)-1].Key)); err == nil {
 				ok = true
 			} else if errors.As(err, &no) {
 				err = nil
@@ -291,27 +290,26 @@ func noPaper(name string) int {
 
 // readsOthers reports whether the server hands out the text of other mails than
 // these. If not, it is perhaps not because of these.
-func (b *imapBox) readsOthers(ctx context.Context, t *taker, refused []question) (bool, error) {
+func (t *taker) readsOthers(ctx context.Context, b box, refused []question) (bool, error) {
 	var keys []string
 	for _, q := range refused {
 		keys = append(keys, q.Key)
 	}
-	var uids []int64
+	var others []string
 	if err := t.app.DB.Tx(t.c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `select uid from mailbox_mails where channel_id = $1 and not away and problem is null and asked = 0 and mail_key <> all ($2::text[]) order by uid desc limit 3`, t.c.ID, keys)
+		rows, err := tx.Query(ctx, `select mail_key from mailbox_mails where channel_id = $1 and not away and problem is null and asked = 0 and mail_key <> all ($2::text[]) order by uid desc limit 3`, t.c.ID, keys)
 		if err != nil {
 			return err
 		}
-		uids, err = pgx.CollectRows(rows, pgx.RowTo[int64])
+		others, err = pgx.CollectRows(rows, pgx.RowTo[string])
 		return err
 	}); err != nil {
 		return false, err
 	}
-	for _, uid := range uids {
-		var no *imap.Error
-		if _, err := b.beginning(imap.UID(uid)); err == nil {
+	for _, key := range others {
+		if _, err := b.beginning(ctx, idOf(key)); err == nil {
 			return true, nil
-		} else if !errors.As(err, &no) || busy(err) {
+		} else if !b.refused(err) {
 			return false, err
 		}
 	}
@@ -325,98 +323,6 @@ func (t *taker) answer(ctx context.Context, q question, verdict string) error {
 			where channel_id = $1 and mail_key = $2`, t.c.ID, q.Key, verdict, maxAsked)
 		return err
 	})
-}
-
-// beginning returns the first lines that a person would see of a mail.
-func (b *imapBox) beginning(uid imap.UID) (string, error) {
-	list, err := b.Fetch(imap.UIDSetNum(uid), &imap.FetchOptions{UID: true, BodyStructure: &imap.FetchItemBodyStructure{Extended: true}}).Collect()
-	if err != nil || len(list) == 0 || list[0].BodyStructure == nil {
-		return "", err
-	}
-	at, part := visiblePart(list[0].BodyStructure)
-	if part == nil {
-		return "", nil
-	}
-	section := &imap.FetchItemBodySection{Part: at, Peek: true, Partial: &imap.SectionPartial{Size: judgeBytes}}
-	list, err = b.Fetch(imap.UIDSetNum(uid), &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{section}}).Collect()
-	if err != nil || len(list) == 0 || len(list[0].BodySection) == 0 {
-		return "", err
-	}
-	return readable(list[0].BodySection[0].Bytes, part.Encoding, part.Params["charset"], strings.EqualFold(part.Subtype, "html")), nil
-}
-
-// visiblePart finds the text that a person would read first.
-func visiblePart(mail imap.BodyStructure) (best []int, part *imap.BodyStructureSinglePart) {
-	mail.Walk(func(at []int, x imap.BodyStructure) bool {
-		s, ok := x.(*imap.BodyStructureSinglePart)
-		if !ok || !strings.EqualFold(s.Type, "text") || s.Filename() != "" {
-			return true
-		}
-		// Plain text hides nothing, so it is preferred.
-		if part == nil || strings.EqualFold(s.Subtype, "plain") && !strings.EqualFold(part.Subtype, "plain") {
-			best, part = append([]int(nil), at...), s
-		}
-		return true
-	})
-	return best, part
-}
-
-// beginnings is beginning for many mails with few requests. What is missing in
-// the result has to be asked for alone, for example because the server refuses
-// all for the sake of one.
-func (b *imapBox) beginnings(open []question) (map[imap.UID]string, error) {
-	texts := map[imap.UID]string{}
-	var all imap.UIDSet
-	for _, q := range open {
-		all.AddNum(q.uid)
-	}
-	list, err := b.Fetch(all, &imap.FetchOptions{UID: true, BodyStructure: &imap.FetchItemBodyStructure{Extended: true}}).Collect()
-	if err != nil {
-		return texts, single(err)
-	}
-	parts := map[imap.UID]*imap.BodyStructureSinglePart{}
-	sets, places := map[string]*imap.UIDSet{}, map[string][]int{}
-	for _, m := range list {
-		if m.BodyStructure == nil {
-			continue
-		}
-		at, part := visiblePart(m.BodyStructure)
-		if part == nil {
-			texts[m.UID] = ""
-			continue
-		}
-		place := fmt.Sprint(at)
-		if sets[place] == nil {
-			sets[place], places[place] = &imap.UIDSet{}, at
-		}
-		sets[place].AddNum(m.UID)
-		parts[m.UID] = part
-	}
-	for place, set := range sets {
-		section := &imap.FetchItemBodySection{Part: places[place], Peek: true, Partial: &imap.SectionPartial{Size: judgeBytes}}
-		list, err := b.Fetch(*set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{section}}).Collect()
-		if err != nil {
-			if err = single(err); err != nil {
-				return texts, err
-			}
-			continue
-		}
-		for _, m := range list {
-			if part := parts[m.UID]; part != nil && len(m.BodySection) > 0 {
-				texts[m.UID] = readable(m.BodySection[0].Bytes, part.Encoding, part.Params["charset"], strings.EqualFold(part.Subtype, "html"))
-			}
-		}
-	}
-	return texts, nil
-}
-
-// single drops the error if asking for one at a time may help.
-func single(err error) error {
-	var no *imap.Error
-	if errors.As(err, &no) && !busy(err) {
-		return nil
-	}
-	return err
 }
 
 // readable decodes the beginning of a part. The end may be cut off anywhere.
@@ -437,7 +343,11 @@ func readable(raw []byte, encoding, set string, html bool) string {
 			}
 		}
 	}
-	s := strings.ToValidUTF8(string(raw), "")
+	return shown(strings.ToValidUTF8(string(raw), ""), html, judgeText)
+}
+
+// shown is what a person would see of a text, up to a number of characters.
+func shown(s string, html bool, limit int) string {
 	if html {
 		if doc, err := nethtml.Parse(strings.NewReader(s)); err == nil {
 			var b strings.Builder
@@ -456,7 +366,7 @@ func readable(raw []byte, encoding, set string, html bool) string {
 		return r
 	}, s)
 	r := []rune(strings.Join(strings.Fields(s), " "))
-	return string(r[:min(len(r), judgeText)])
+	return string(r[:min(len(r), limit)])
 }
 
 func visible(b *strings.Builder, n *nethtml.Node) {

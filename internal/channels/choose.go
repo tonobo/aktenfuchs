@@ -115,7 +115,7 @@ func (m *module) choosing(r *http.Request, fn func(ctx context.Context, tx pgx.T
 	if err != nil && c.ID == "" {
 		return err
 	}
-	if c.Kind != model.ChannelIMAP || !c.Config.Choose {
+	if !c.Config.Choose {
 		return httpx.ErrConflict.With("This channel has no list of mails.")
 	}
 	return m.app.DB.Tx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {

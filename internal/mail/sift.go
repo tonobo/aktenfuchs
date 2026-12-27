@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/emersion/go-imap/v2"
 	"github.com/jackc/pgx/v5"
 
 	"aktenfuchs/internal/channels/feed"
@@ -48,8 +47,8 @@ func (f from) siftRequest(tenant, mailbox model.ID) (model.ExtractRequest, error
 
 // sift asks once about each sender of mails that are left out without a look.
 // Those of senders that are not only noise are then judged one by one.
-func (b *imapBox) sift(ctx context.Context, t *taker, st *listState) (more bool, err error) {
-	if more, err = b.readHeads(ctx, t); more || err != nil {
+func (t *taker) sift(ctx context.Context, b box, st *listState) (more bool, err error) {
+	if more, err = t.readHeads(ctx, b); more || err != nil {
 		return more, err
 	}
 	var open []from
@@ -120,62 +119,31 @@ func (t *taker) sifted(ctx context.Context, sender, kind string) error {
 
 // readHeads notes which of the mails that are left out come from a list, such as
 // newsletters and notifications. Nobody is asked about those.
-func (b *imapBox) readHeads(ctx context.Context, t *taker) (more bool, err error) {
-	var uids []int64
+func (t *taker) readHeads(ctx context.Context, b box) (more bool, err error) {
+	var keys []string
 	if err := t.app.DB.Tx(t.c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
 		if ok, err := t.maySift(ctx, tx); err != nil || !ok {
 			return err
 		}
-		rows, err := tx.Query(ctx, `select uid from mailbox_mails where channel_id = $1 and sign = 'nothing' and bulk is null and not away order by uid desc limit $2`, t.c.ID, headStep)
+		rows, err := tx.Query(ctx, `select mail_key from mailbox_mails where channel_id = $1 and sign = 'nothing' and bulk is null and not away order by uid desc limit $2`, t.c.ID, headStep)
 		if err != nil {
 			return err
 		}
-		uids, err = pgx.CollectRows(rows, pgx.RowTo[int64])
+		keys, err = pgx.CollectRows(rows, pgx.RowTo[string])
 		return err
-	}); err != nil || len(uids) == 0 {
+	}); err != nil || len(keys) == 0 {
 		return false, err
 	}
-	refused := 0
-	personal, err := b.personal(uids, &refused)
+	ids := make([]string, len(keys))
+	for i, key := range keys {
+		ids[i] = idOf(key)
+	}
+	personal, err := b.personal(ctx, ids)
 	if err != nil {
 		return false, err
 	}
 	return true, t.app.DB.Tx(t.c.Acting(ctx), func(ctx context.Context, tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `update mailbox_mails set bulk = uid <> all ($3::bigint[]) where channel_id = $1 and uid = any ($2::bigint[]) and not away`, t.c.ID, uids, personal)
+		_, err := tx.Exec(ctx, `update mailbox_mails set bulk = reverse(split_part(reverse(mail_key), ':', 1)) <> all ($3::text[]) where channel_id = $1 and mail_key = any ($2::text[]) and not away`, t.c.ID, keys, personal)
 		return err
 	})
-}
-
-// personal returns those of the mails whose head was read and names no list. A
-// server may refuse many for the sake of one, so they are then asked for in
-// halves. What cannot be read at all is not among them, so nobody looks at it.
-func (b *imapBox) personal(uids []int64, refused *int) ([]int64, error) {
-	var set imap.UIDSet
-	for _, uid := range uids {
-		set.AddNum(imap.UID(uid))
-	}
-	list, err := b.Fetch(set, &imap.FetchOptions{UID: true, BodySection: []*imap.FetchItemBodySection{{Specifier: imap.PartSpecifierHeader, HeaderFields: []string{"List-Unsubscribe", "List-Id", "Precedence"}, Peek: true}}}).Collect()
-	found := []int64{}
-	if err != nil {
-		if *refused++; single(err) != nil || *refused > headRefusals {
-			return nil, err
-		}
-		if len(uids) == 1 {
-			return found, nil
-		}
-		for _, half := range [][]int64{uids[:len(uids)/2], uids[len(uids)/2:]} {
-			some, err := b.personal(half, refused)
-			if err != nil {
-				return nil, err
-			}
-			found = append(found, some...)
-		}
-		return found, nil
-	}
-	for _, m := range list {
-		if len(m.BodySection) > 0 && !fromList.Match(m.BodySection[0].Bytes) {
-			found = append(found, int64(m.UID))
-		}
-	}
-	return found, nil
 }

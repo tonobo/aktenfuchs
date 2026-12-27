@@ -241,7 +241,7 @@ func fetchIMAP(ctx context.Context, a *app.App, c feed.Channel) (feed.Result, er
 	if !more && !full {
 		st.Last = max(st.Last, st.Baseline)
 	}
-	note, err := b.mark(c, &st.progress)
+	note, err := b.mark(ctx, c, &st.progress)
 	if err != nil {
 		return feed.Result{}, err
 	}
@@ -353,7 +353,7 @@ func (b *imapBox) hand(ctx context.Context, t *taker, uid imap.UID, l letter) er
 // mark sets the keyword or moves mails that are stored. The library would
 // replace a missing MOVE by copying and deleting, and may delete others' mails
 // that way, so without MOVE the mail stays and gets the keyword.
-func (b *imapBox) mark(c feed.Channel, st *progress) (note string, err error) {
+func (b *imapBox) mark(_ context.Context, c feed.Channel, st *progress) (note string, err error) {
 	if len(st.Mark) == 0 {
 		return "", nil
 	}
