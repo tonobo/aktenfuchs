@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/httpx"
 	"aktenfuchs/internal/jobs"
 )
@@ -34,6 +35,9 @@ const (
 // errProvider is what clients see of a problem at the provider. It is not
 // app.ErrUnavailable, which means that AI is not configured.
 var errProvider = &httpx.Error{Status: http.StatusBadGateway, Code: "ai_unavailable", Message: "The AI service does not answer right now."}
+
+// errSilent is the same for clients, but the chat can ask once more.
+var errSilent = fmt.Errorf("%w: %w", app.ErrAISilent, errProvider)
 
 // failure is a failed request to a provider. Its text says what happened, but
 // never what the provider wrote, because that may quote the document.

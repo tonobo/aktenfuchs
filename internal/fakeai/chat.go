@@ -175,6 +175,9 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, body []byte, f Fai
 	default:
 		answer, calls = s.converse(&c)
 	}
+	if f.Silent {
+		answer, calls = "", nil
+	}
 	if f.Garbage {
 		answer, calls = "Hier ist das Ergebnis: {\"title\": ", nil
 	}
@@ -193,6 +196,9 @@ func (s *Server) chat(w http.ResponseWriter, r *http.Request, body []byte, f Fai
 	}
 	if c.MaxTokens > 0 && out > c.MaxTokens {
 		answer, calls, finish, out = string([]rune(answer)[:min(len([]rune(answer)), c.MaxTokens*4)]), nil, "length", c.MaxTokens
+	}
+	if f.Endless {
+		answer, calls, finish, out = "{\"title\": \""+strings.Repeat("1 ", 100), nil, "length", c.MaxTokens
 	}
 	usage := map[string]any{"prompt_tokens": in, "completion_tokens": out, "total_tokens": in + out,
 		"prompt_tokens_details": map[string]int{"cached_tokens": 0}}

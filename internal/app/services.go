@@ -42,6 +42,8 @@ var (
 	// ErrAIUseless means that the model has answered, but twice not as asked. The
 	// next answer to the same text would cost as much and hardly be better.
 	ErrAIUseless = errors.New("the AI has given no usable answer")
+	// ErrAISilent means that the model has ended a chat turn without a word.
+	ErrAISilent = errors.New("the AI has said nothing")
 	// ErrAIBusy means that there is room below the limit, but requests on their
 	// way may need it. It passes within seconds.
 	ErrAIBusy error = &httpx.Error{Status: http.StatusTooManyRequests, Code: "ai_busy", Message: "Other requests to the AI have to end first."}

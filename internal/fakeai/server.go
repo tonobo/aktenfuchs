@@ -99,6 +99,8 @@ type Failure struct {
 	Delay      time.Duration `json:"delay"`      // wait before the answer, nanoseconds in JSON
 	Garbage    bool          `json:"garbage"`    // the model's answer is not the JSON that was asked for
 	Cut        bool          `json:"cut"`        // the answer breaks off
+	Silent     bool          `json:"silent"`     // the model says nothing and calls no tool
+	Endless    bool          `json:"endless"`    // the model loses itself and ends at the limit
 }
 
 // Server is the fake. It is an http.Handler and can also listen by itself.

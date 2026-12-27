@@ -246,7 +246,7 @@ func (st *stream) read(r io.Reader) error {
 		return broken("the answer broke off")
 	case st.text.Len() == 0 && len(st.calls) == 0:
 		// Thinking has used up all tokens; the same would happen again.
-		return &failure{reason: "the answer is empty (" + known(st.finish) + ")", why: whyAnswer, kind: errProvider}
+		return &failure{reason: "the answer is empty (" + known(st.finish) + ")", why: whyAnswer, kind: errSilent}
 	}
 	return nil
 }

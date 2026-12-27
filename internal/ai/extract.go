@@ -20,6 +20,8 @@ import (
 const (
 	extractMaxTokens = 8192
 	retryHeat        = 0.5 // temperature after an answer of no use
+	effortNone       = "none"
+	effortLow        = "low"
 )
 
 // Extract asks for an answer that follows a schema and checks it. A wrong
@@ -77,6 +79,9 @@ func (s *service) Extract(ctx context.Context, r model.ExtractRequest, out any) 
 		if finish == "length" {
 			problem = "the answer is too long"
 			limit *= 2
+			if req.Effort == effortNone { // it has lost itself in a loop, and a thought or two gets it out
+				req.Effort = effortLow
+			}
 			continue
 		}
 		req.Messages = append(req.Messages,
