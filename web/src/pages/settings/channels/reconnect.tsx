@@ -89,7 +89,7 @@ export function PickFolder({ channel, value, onChange }: { channel: Channel; val
     <>
       <Button size="sm" onClick={() => setOpen(true)}>{t('mailbox.fromList')}</Button>
       <Dialog open={open} onOpenChange={setOpen} title={t(provider === 'gmail' ? 'mailbox.whichLabel' : 'mailbox.whichFolder')}>
-        <FolderPicker mailbox={{ of: 'channels', id: channel.id }} provider={provider} value={value} onChange={(f) => { onChange(f); setOpen(false) }} />
+        <FolderPicker mailbox={{ of: 'channels', id: channel.id }} provider={provider} value={value} everything={channel.kind === 'jmap' && channel.config.choose === true} onChange={(f) => { onChange(f); setOpen(false) }} />
       </Dialog>
     </>
   )

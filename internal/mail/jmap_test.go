@@ -43,6 +43,7 @@ type fakeJMAP struct {
 
 	broken   string // no answer that has this mail
 	searched int
+	junk     bool // more folders
 }
 
 func (f *fakeJMAP) add(box, body string, at time.Time) *fakeMail {
@@ -107,9 +108,12 @@ func (f *fakeJMAP) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (f *fakeJMAP) call(name string, args obj) (out obj, problem string) {
 	switch name {
 	case "Mailbox/get":
-		return obj{"list": []obj{{"id": "in", "name": "Posteingang", "role": "inbox"}, {"id": "up", "name": "Belege"}, {"id": "done", "name": "Fertig", "parentId": "up"}}}, ""
+		list := []obj{{"id": "in", "name": "Posteingang", "role": "inbox"}, {"id": "up", "name": "Belege"}, {"id": "done", "name": "Fertig", "parentId": "up"}}
+		if f.junk {
+			list = append(list, obj{"id": "junk", "name": "Spam", "role": "junk"}, obj{"id": "old", "name": "Alt", "parentId": "junk"}, obj{"id": "shut", "name": "Zu", "myRights": obj{"mayReadItems": false}})
+		}
+		return obj{"list": list}, ""
 	case "Email/query":
-		filter := args["filter"].(obj)
 		ids := []string{}
 		sorted := slices.Clone(f.mails)
 		slices.SortStableFunc(sorted, func(a, b *fakeMail) int { return a.at.Compare(b.at) })
@@ -117,19 +121,7 @@ func (f *fakeJMAP) call(name string, args obj) (out obj, problem string) {
 			slices.Reverse(sorted)
 		}
 		for _, m := range sorted {
-			if all, ok := args["filter"].(obj)["conditions"].([]any); ok { // the search for words
-				f.searched++
-				filter = all[0].(obj)
-				if !slices.ContainsFunc(all[1].(obj)["conditions"].([]any), func(c any) bool { return strings.Contains(m.body, c.(obj)["body"].(string)) }) {
-					continue
-				}
-			}
-			before, _ := time.Parse(time.RFC3339, fmt.Sprint(filter["before"]))
-			after, _ := time.Parse(time.RFC3339, fmt.Sprint(filter["after"]))
-			if filter["hasAttachment"] == true {
-				continue
-			}
-			if m.box == filter["inMailbox"] && (filter["before"] == nil || m.at.Before(before)) && m.at.After(after) {
+			if f.fits(m, args["filter"].(obj)) {
 				ids = append(ids, m.id)
 			}
 		}
@@ -418,4 +410,23 @@ func TestJMAPOtherHosts(t *testing.T) {
 	if n := reached.Load(); n != 0 {
 		t.Errorf("%d requests arrived", n)
 	}
+}
+
+func (f *fakeJMAP) fits(m *fakeMail, filter obj) bool {
+	one := func(c any) bool { return f.fits(m, c.(obj)) }
+	if of, ok := filter["conditions"].([]any); ok {
+		if filter["operator"] == "OR" {
+			return slices.ContainsFunc(of, one)
+		}
+		return !slices.ContainsFunc(of, func(c any) bool { return !one(c) })
+	}
+	at := func(name string) time.Time {
+		t, _ := time.Parse(time.RFC3339, fmt.Sprint(filter[name]))
+		return t
+	}
+	if word, ok := filter["body"].(string); ok {
+		f.searched++
+		return strings.Contains(m.body, word)
+	}
+	return filter["hasAttachment"] != true && (filter["inMailbox"] == nil || filter["inMailbox"] == m.box) && (filter["before"] == nil || m.at.Before(at("before"))) && (filter["after"] == nil || m.at.After(at("after")))
 }

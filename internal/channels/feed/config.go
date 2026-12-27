@@ -20,8 +20,10 @@ import (
 
 const (
 	// DefaultKeyword marks fetched mails in the mailbox.
-	DefaultKeyword   = "aktenfuchs"
-	defaultFolder    = "INBOX"
+	DefaultKeyword = "aktenfuchs"
+	defaultFolder  = "INBOX"
+	// AllFolders stands for all folders of a mailbox but drafts, sent mails, junk and trash.
+	AllFolders       = "*"
 	defaultIMAPPort  = 993
 	defaultSinceDays = 30
 
@@ -141,11 +143,17 @@ func (c *Config) normalize(kind model.ChannelKind, wrong map[string]string) {
 			wrong["port"] = invalid
 		}
 		c.normalizeMailbox(wrong)
+		if c.Folder == AllFolders { // each folder would need a state of its own
+			wrong["folder"] = invalid
+		}
 	case model.ChannelJMAP:
 		// The password goes over this connection, so http is only for a server that
 		// an instance admin has allowed.
 		check("url", c.URL, isURL(c.URL) && (c.AllowLocal || strings.HasPrefix(c.URL, "https:")))
 		c.normalizeMailbox(wrong)
+		if c.Folder == AllFolders && (!c.Choose || c.MoveTo != "") {
+			wrong["folder"] = invalid
+		}
 	case model.ChannelWatch:
 		p := path.Clean(strings.ReplaceAll(c.Path, `\`, "/"))
 		check("path", c.Path, p != "." && fs.ValidPath(p))

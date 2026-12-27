@@ -13,6 +13,7 @@ import (
 	"aktenfuchs/internal/channels/feed"
 	"aktenfuchs/internal/channels/feed/feedtest"
 	"aktenfuchs/internal/dbtest"
+	"aktenfuchs/internal/model"
 )
 
 // head is what a server says of a mail in Email/get.
@@ -298,6 +299,46 @@ func TestJMAPNeverKnows(t *testing.T) {
 	for range 5 {
 		if x.once(t).More {
 			t.Fatal("polled without a pause")
+		}
+	}
+}
+
+// All folders but junk with what is in it, and one without the right to read.
+func TestJMAPAllFolders(t *testing.T) {
+	t.Parallel()
+	x := startJMAP(t, func(c *feed.Config) { c.Choose, c.Keyword, c.SinceDays, c.Folder = true, "", new(int), feed.AllFolders })
+	x.srv.junk = true
+	at := time.Now().Add(-time.Hour)
+	mails := map[string]*fakeMail{}
+	for _, box := range []string{"in", "up", "done", "junk", "old", "shut"} {
+		mails[box] = x.srv.add(box, withFile(box, "Rechnung "+box, "Hallo", "application/pdf", "r.pdf"), at)
+	}
+	x.drain(t)
+	subjects := func() string {
+		return dbtest.Get[string](x.Env, `select string_agg(subject, ', ' order by subject) from mailbox_mails where not away`)
+	}
+	if got := subjects(); got != "Rechnung done, Rechnung in, Rechnung up" {
+		t.Errorf("listed: %s", got)
+	}
+	// Moved around, it is the same mail; out of junk, it is a new one.
+	x.srv.change(mails["in"], func() { mails["in"].box = "up" })
+	x.srv.change(mails["junk"], func() { mails["junk"].box = "in" })
+	x.drain(t)
+	if got := subjects(); got != "Rechnung done, Rechnung in, Rechnung junk, Rechnung up" {
+		t.Errorf("after the moves: %s", got)
+	}
+	x.Exec(`update mailbox_mails set decision = 'take', batch = gen_random_uuid() where subject = 'Rechnung done'`)
+	x.drain(t)
+	if n := len(x.ing.Taken()); n != 1 {
+		t.Errorf("%d taken", n)
+	}
+	if p, err := Look(t.Context(), x.App, feedtest.Reload(t, x.Server, x.c.ID)); err != nil || p.Mails != 4 {
+		t.Errorf("preview: %+v %v", p, err)
+	}
+	for kind, c := range map[model.ChannelKind]obj{model.ChannelIMAP: {"host": "a.example.org", "choose": true}, model.ChannelJMAP: {"url": "https://a.example.org"}} {
+		c["username"], c["folder"] = "a", feed.AllFolders
+		if _, wrong := feed.ParseConfig(kind, c); wrong["folder"] == "" {
+			t.Errorf("%s takes all folders", kind)
 		}
 	}
 }

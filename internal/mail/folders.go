@@ -203,7 +203,7 @@ func Look(ctx context.Context, a *app.App, c feed.Channel) (p Preview, err error
 		}
 		return err
 	}, func(ctx context.Context, j *jmapClient) (err error) {
-		if j.folder, err = j.mailbox(ctx, c.Config.Folder); err != nil {
+		if err = j.enter(ctx, c.Config.Folder); err != nil {
 			return err
 		}
 		if p.Mails, err = j.count(ctx, since, false); err != nil {
@@ -234,7 +234,7 @@ func hasAttachment(s imap.BodyStructure) (found bool) {
 
 // count asks for the number of mails in the folder since then.
 func (j *jmapClient) count(ctx context.Context, since time.Time, attachment bool) (int, error) {
-	filter := map[string]any{"inMailbox": j.folder}
+	filter := map[string]any{}
 	if !since.IsZero() {
 		filter["after"] = since.UTC().Format(time.RFC3339)
 	}
@@ -244,6 +244,6 @@ func (j *jmapClient) count(ctx context.Context, since time.Time, attachment bool
 	var out struct {
 		Total int `json:"total"`
 	}
-	err := j.call(ctx, "Email/query", map[string]any{"filter": filter, "limit": 1, "calculateTotal": true}, &out)
+	err := j.call(ctx, "Email/query", map[string]any{"filter": j.where(filter), "limit": 1, "calculateTotal": true}, &out)
 	return out.Total, err
 }

@@ -55,8 +55,67 @@ type jmapClient struct {
 	apiURL      string
 	downloadURL string
 	account     string
-	folder      string // id
-	moveTo      string // id
+	folder      string   // id, or feed.AllFolders
+	folders     []string // ids
+	moveTo      string   // id
+}
+
+// enter chooses the folder that the other methods work on, or all of them.
+func (j *jmapClient) enter(ctx context.Context, path string) error {
+	if path != feed.AllFolders {
+		id, err := j.mailbox(ctx, path)
+		j.folder, j.folders = id, []string{id}
+		return err
+	}
+	list, err := j.mailboxes(ctx)
+	if err != nil {
+		return err
+	}
+	byID := map[string]jmapFolder{}
+	for _, b := range list {
+		byID[b.ID] = b
+	}
+	j.folder, j.folders = path, nil
+	for _, b := range list {
+		if b.MyRights.MayReadItems != nil && !*b.MyRights.MayReadItems {
+			continue
+		}
+		wanted, at := true, b
+		for range list { // no loop is longer than the list
+			if wanted = wanted && !slices.Contains([]string{"drafts", "sent", "junk", "trash"}, at.Role); !wanted || at.ParentID == nil {
+				break
+			}
+			at = byID[*at.ParentID]
+		}
+		if wanted {
+			j.folders = append(j.folders, b.ID)
+		}
+	}
+	if len(j.folders) == 0 {
+		return feed.Coded{Code: feed.CodeFolder, Text: feed.Problem("The mailbox has no folder that can be read.")}
+	}
+	return nil
+}
+
+func (j *jmapClient) has(m map[string]bool) bool {
+	return slices.ContainsFunc(j.folders, func(id string) bool { return m[id] })
+}
+
+// where is the filter for the mails of the folders that meet the condition, which may be empty.
+func (j *jmapClient) where(condition map[string]any) map[string]any {
+	if len(j.folders) == 1 {
+		condition["inMailbox"] = j.folders[0]
+		return condition
+	}
+	in := make([]any, len(j.folders))
+	for i, id := range j.folders {
+		in[i] = map[string]any{"inMailbox": id}
+	}
+	all := []any{map[string]any{"operator": "OR", "conditions": in}}
+	if len(condition) > 0 {
+		all = append(all, condition)
+	}
+	return map[string]any{"operator": "AND", "conditions": all}
 }
 
 type jmapSession struct {
@@ -80,7 +139,7 @@ func openJMAP(ctx context.Context, a *app.App, c feed.Channel) (*jmapClient, err
 	if err != nil {
 		return nil, err
 	}
-	if j.folder, err = j.mailbox(ctx, c.Config.Folder); err == nil && c.Config.MoveTo != "" {
+	if err = j.enter(ctx, c.Config.Folder); err == nil && c.Config.MoveTo != "" {
 		j.moveTo, err = j.mailbox(ctx, c.Config.MoveTo)
 	}
 	if err != nil {
@@ -312,6 +371,9 @@ type jmapFolder struct {
 	ParentID *string `json:"parentId"`
 	Role     string  `json:"role"`
 	Mails    uint32  `json:"totalEmails"`
+	MyRights struct {
+		MayReadItems *bool `json:"mayReadItems"`
+	} `json:"myRights"`
 
 	path string // with "/" between the names
 }
@@ -320,7 +382,7 @@ func (j *jmapClient) mailboxes(ctx context.Context) ([]jmapFolder, error) {
 	var out struct {
 		List []jmapFolder `json:"list"`
 	}
-	if err := j.call(ctx, "Mailbox/get", map[string]any{"ids": nil, "properties": []string{"id", "name", "parentId", "role", "totalEmails"}}, &out); err != nil {
+	if err := j.call(ctx, "Mailbox/get", map[string]any{"ids": nil, "properties": []string{"id", "name", "parentId", "role", "totalEmails", "myRights"}}, &out); err != nil {
 		return nil, err
 	}
 	byID := map[string]jmapFolder{}
@@ -366,10 +428,11 @@ func (j *jmapClient) currentState(ctx context.Context) (string, error) {
 
 // pages goes through the folder, oldest first. Before limits it to old mails.
 func (j *jmapClient) pages(ctx context.Context, before time.Time, page func(ids []string) error) error {
-	filter := map[string]any{"inMailbox": j.folder}
+	filter := map[string]any{}
 	if !before.IsZero() {
 		filter["before"] = before.UTC().Format(time.RFC3339)
 	}
+	filter = j.where(filter)
 	seen := 0
 	for range jmapMaxPages {
 		var out struct {
@@ -412,7 +475,7 @@ func (j *jmapClient) emails(ctx context.Context, ids []string) (list []jmapEmail
 			return nil, err
 		}
 		for _, m := range out.List {
-			if m.MailboxIDs[j.folder] {
+			if j.has(m.MailboxIDs) {
 				list = append(list, m)
 			}
 		}

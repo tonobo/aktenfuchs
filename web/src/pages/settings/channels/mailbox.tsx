@@ -10,7 +10,7 @@ import type { SettingsSearch } from '@/router'
 import { Banner, Button, EmptyState, errorText, Field, Input, Section, Segmented, Spinner } from '@/ui'
 import { Area, Loaded, refusal, useAct } from '../parts'
 import { checkDraft, emptyDraft, FETCHING, PLACE, serverErrors, toConfig, type Draft } from './config'
-import { FolderPicker, suggestFolder } from './folders'
+import { ALL_FOLDERS, FolderPicker, suggestFolder } from './folders'
 import { ConfigFields, PasswordInput } from './form'
 import { ServerSignIn, Accounts } from './accounts'
 import { AUTH_NAME, hostOf, isAuth, isProvider, problemOf, PROVIDER_KEYS, providerOf, PROVIDERS, reasonOf } from './providers'
@@ -263,7 +263,7 @@ function Folder({ login, go }: { login: MailboxLogin; go: Steps['go'] }) {
   const folder = picked ?? suggestFolder(folders.data?.items ?? [])
   // An inbox holds everything, a folder made for this only what somebody put there.
   const mixed = ['inbox', 'all', 'archive'].includes(folders.data?.items.find((f) => f.name === folder)?.role ?? '')
-  const choose = listed ?? mixed
+  const choose = folder === ALL_FOLDERS || (listed ?? mixed)
   const provider = login.provider
   const name = PROVIDERS[provider].name || t('way.mailboxName')
   return (
@@ -281,10 +281,10 @@ function Folder({ login, go }: { login: MailboxLogin; go: Steps['go'] }) {
             <Banner icon={<CircleCheckIcon aria-hidden className="text-spruce" />}>{t('mailbox.connected', { address: login.username })}</Banner>
             {refusal(error, 'login') && <Banner tone="warn" title={t('mailbox.lateTitle')} action={<Button size="sm" onClick={() => go({ way: 'mailbox' })}>{t('mailbox.startOver')}</Button>}>{t('mailbox.lateText')}</Banner>}
             <p className="-mt-2 text-sm text-ink-2">{t('mailbox.yours')}</p>
-            <FolderPicker mailbox={mailbox} provider={provider} value={folder} onChange={setPicked} />
+            <FolderPicker mailbox={mailbox} provider={provider} value={folder} everything={login.kind === 'jmap'} onChange={setPicked} />
               <div className="flex flex-col gap-2.5">
                 <p className="text-sm font-semibold">{t('mailbox.which')}</p>
-                <Segmented className="self-start" label={t('mailbox.which')} value={choose ? 'choose' : 'all'} onChange={(v) => setListed(v === 'choose')} options={[{ value: 'choose', label: t('mailbox.choose') }, { value: 'all', label: t('mailbox.all') }]} />
+                {folder !== ALL_FOLDERS && <Segmented className="self-start" label={t('mailbox.which')} value={choose ? 'choose' : 'all'} onChange={(v) => setListed(v === 'choose')} options={[{ value: 'choose', label: t('mailbox.choose') }, { value: 'all', label: t('mailbox.all') }]} />}
                 <p className="text-sm text-ink-2">{t(choose ? 'mailbox.chooseText' : 'mailbox.allText')}</p>
               </div>
             <div className="flex flex-col gap-2.5">

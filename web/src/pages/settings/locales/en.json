@@ -381,7 +381,7 @@
       "allowedSendersExample": "printer@example.org"
     },
     "imap": { "host": "Mail server", "hostExample": "imap.example.org", "port": "Port", "username": "User name", "usernameHint": "Usually your mail address.", "password": "Password", "passwordHint": "Many providers require a separate app password. You find it in the security settings of your mailbox.", "folder": "Folder", "folderHint": "Best a folder of its own such as “Receipts”. INBOX is the whole inbox.", "keyword": "Mark for processed mails", "keywordHint": "This is how the mailbox remembers what has been taken over.", "moveTo": "Then move to", "moveToHint": "A folder in the mailbox. If set, processed mails are moved there instead of being marked.", "sinceDays": "How many days back?", "sinceDaysHint": "Counts for the first time. New mails always arrive.", "certSha256": "Trust this certificate", "certSha256Hint": "Only needed if the server has a self-made certificate. The test then names its fingerprint. Compare it with that of the server and enter it here." },
-    "jmap": { "url": "Server address", "urlExample": "https://mail.example.org", "username": "User name", "password": "Password or token", "folder": "Folder", "folderHint": "Empty means the inbox.", "keyword": "Mark for processed mails", "keywordHint": "This is how the mailbox remembers what has been taken over.", "moveTo": "Then move to", "moveToHint": "A folder in the mailbox. If set, processed mails are moved there instead of being marked.", "sinceDays": "How many days back?", "sinceDaysHint": "Counts for the first time. New mails always arrive.", "certSha256": "Trust this certificate", "certSha256Hint": "Only needed if the server has a self-made certificate. The test then names its fingerprint. Compare it with that of the server and enter it here." },
+    "jmap": { "url": "Server address", "urlExample": "https://mail.example.org", "username": "User name", "password": "Password or token", "folder": "Folder", "folderHint": "Empty means the inbox. * means all folders but trash, junk, drafts and sent mails.", "keyword": "Mark for processed mails", "keywordHint": "This is how the mailbox remembers what has been taken over.", "moveTo": "Then move to", "moveToHint": "A folder in the mailbox. If set, processed mails are moved there instead of being marked.", "sinceDays": "How many days back?", "sinceDaysHint": "Counts for the first time. New mails always arrive.", "certSha256": "Trust this certificate", "certSha256Hint": "Only needed if the server has a self-made certificate. The test then names its fingerprint. Compare it with that of the server and enter it here." },
     "watch": { "path": "Folder on the server", "pathHint": "A folder below the area that the server opens for this, without / at the start. The chosen owner gets everything that lands in it.", "pathExample": "family/scans" },
     "escl": { "url": "Address of the device", "urlHint": "You find the address in the printer's network menu.", "urlExample": "http://printer.example.org/eSCL", "certSha256": "Trust this certificate", "certSha256Hint": "Only needed with https if the device has a certificate of its own. The test then names its fingerprint. Compare it with the one on the device's page and enter it here. While this is empty, no such certificate is accepted." }
   },
@@ -632,6 +632,7 @@
     "label": "Label",
     "folderText": "From a mixed folder such as the inbox you choose. A folder of its own just for documents can come all by itself.",
     "connected": "Connected to {{address}}",
+    "allFolders": "All folders but trash, junk, drafts and sent mails",
     "foldersLoading": "Loading folders",
     "filter": "Search folders",
     "noFolder": "No folder has this name.",
@@ -689,7 +690,7 @@
     "accountsText": "Your sign-in opens these mailboxes. Choose which ones to connect and which archive their documents go to.",
     "accountMain": "Your own mailbox",
     "accountArchive": "Archive for {{name}}",
-    "accountsOff": "Nothing is imported. aktenfuchs only makes a list of the mails, and you choose what comes into the archive.",
+    "accountsOff": "Nothing is imported. aktenfuchs only makes a list of the mails in all folders but trash, junk, drafts and sent mails, and you choose what comes into the archive.",
     "accountsNone": "Choose at least one mailbox.",
     "accountsThere": "You have connected one of these mailboxes already.",
     "accountsConnect": "Connect",

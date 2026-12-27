@@ -264,7 +264,7 @@ func (m *module) connectOne(ctx context.Context, tx pgx.Tx, l login, signIn, ten
 	}
 	name = checkName(name, wrong)
 	conf, bad := feed.ParseConfig(model.ChannelJMAP, map[string]any{"url": l.Config.URL, "username": account.Name,
-		"certSha256": l.Config.CertSHA256, "allowLocal": l.Config.AllowLocal, "choose": true, "sinceDays": 0})
+		"certSha256": l.Config.CertSHA256, "allowLocal": l.Config.AllowLocal, "choose": true, "sinceDays": 0, "folder": feed.AllFolders})
 	if len(bad) > 0 {
 		return c, httpx.Invalid("accounts", "invalid")
 	}

@@ -116,10 +116,11 @@ func (j *jmapClient) listFolder(ctx context.Context, t *taker, st *listState) (m
 			return false, err
 		}
 	}
-	filter := map[string]any{"inMailbox": j.folder}
+	filter := map[string]any{}
 	if !st.Since.IsZero() {
 		filter["after"] = st.Since.UTC().Format(time.RFC3339)
 	}
+	filter = j.where(filter)
 	added := 0
 	for seen, page := 0, 0; ; page++ {
 		if page == jmapMaxPages {
@@ -177,7 +178,7 @@ func (j *jmapClient) listNew(ctx context.Context, t *taker, st *listState, ids [
 		if err != nil {
 			return added, err
 		}
-		heads = slices.DeleteFunc(heads, func(m jmapHead) bool { return !m.MailboxIDs[j.folder] })
+		heads = slices.DeleteFunc(heads, func(m jmapHead) bool { return !j.has(m.MailboxIDs) })
 		if len(heads)+len(broken) == 0 {
 			continue
 		}
@@ -288,7 +289,7 @@ func (j *jmapClient) withWords(ctx context.Context, heads []jmapHead) (found map
 	}
 	filter := map[string]any{"operator": "AND", "conditions": []any{
 		// A mail cannot be asked for by its id.
-		map[string]any{"inMailbox": j.folder, "after": from.UTC().Format(time.RFC3339), "before": to.UTC().Add(time.Second).Format(time.RFC3339)},
+		j.where(map[string]any{"after": from.UTC().Format(time.RFC3339), "before": to.UTC().Add(time.Second).Format(time.RFC3339)}),
 		map[string]any{"operator": "OR", "conditions": words},
 	}}
 	found = map[string]bool{}

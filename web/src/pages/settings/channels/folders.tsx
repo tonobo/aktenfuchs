@@ -11,6 +11,8 @@ import { OWN_FOLDERS, problemOf } from './providers'
 import { useAdvice } from './signin'
 
 const FILTER_FROM = 10
+/** All folders but drafts, sent mails, junk and trash. */
+export const ALL_FOLDERS = '*'
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 /** Where to start: a folder made for this, otherwise the inbox. */
@@ -18,7 +20,7 @@ export const suggestFolder = (folders: readonly MailFolder[]) =>
   OWN_FOLDERS.map((own) => folders.find((f) => same(f.name, own))).find(Boolean)?.name ?? folders.find((f) => f.role === 'inbox')?.name ?? folders[0]?.name
 
 /** The folders of a mailbox, or labels at Gmail, and a quick way to a new one. */
-export function FolderPicker({ mailbox, provider, value, onChange }: { mailbox: MailboxRef; provider?: MailProvider; value?: string; onChange: (folder: string) => void }) {
+export function FolderPicker({ mailbox, provider, value, everything, onChange }: { mailbox: MailboxRef; provider?: MailProvider; value?: string; /** offers all folders at once */ everything?: boolean; onChange: (folder: string) => void }) {
   const { t } = useTranslation('settings')
   const fmt = useFormat()
   const advice = useAdvice()
@@ -39,7 +41,7 @@ export function FolderPicker({ mailbox, provider, value, onChange }: { mailbox: 
   }
   if (!folders.data) return <div role="status" aria-label={t('mailbox.foldersLoading')} className="flex flex-col gap-2"><Skeleton className="h-12" /><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
   const all = folders.data.items
-  const shown = all.filter((f) => f.name.toLowerCase().includes(filter.trim().toLowerCase()))
+  const shown = [...(everything ? [{ name: ALL_FOLDERS, mails: null, role: undefined }] : []), ...all].filter((f) => f.name === ALL_FOLDERS || f.name.toLowerCase().includes(filter.trim().toLowerCase()))
   const missing = [t('mailbox.ownFolder'), t('mailbox.receipts')].filter((n) => !all.some((f) => same(f.name, n)))
   const add = () => { if (name.trim() && !create.isPending) create.mutate(name.trim()) }
   return (
@@ -51,7 +53,7 @@ export function FolderPicker({ mailbox, provider, value, onChange }: { mailbox: 
           {shown.map((f) => (
             <label key={f.name} className={cn('flex min-h-12 shrink-0 cursor-pointer items-center gap-3 px-3.5 py-2.5 text-sm transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-fox', f.name === value ? 'bg-fox-soft' : 'hover:bg-hover')}>
               <input type="radio" name={group} className="size-4.5 shrink-0 accent-fox" checked={f.name === value} onChange={() => onChange(f.name)} />
-              <span className="min-w-0 flex-1 font-semibold break-words">{f.role === 'inbox' ? t('mailbox.inbox') : f.name}</span>
+              <span className="min-w-0 flex-1 font-semibold break-words">{f.name === ALL_FOLDERS ? t('mailbox.allFolders') : f.role === 'inbox' ? t('mailbox.inbox') : f.name}</span>
               {f.mails !== null && <span className="num shrink-0 text-ink-2">{t('mailbox.mails', { count: f.mails, number: fmt.number(f.mails) })}</span>}
             </label>
           ))}

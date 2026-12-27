@@ -381,7 +381,7 @@
       "allowedSendersExample": "drucker@example.org"
     },
     "imap": { "host": "Mailserver", "hostExample": "imap.example.org", "port": "Port", "username": "Benutzername", "usernameHint": "Meist deine Mailadresse.", "password": "Passwort", "passwordHint": "Viele Anbieter verlangen ein eigenes App-Passwort. Du findest es in den Sicherheitseinstellungen deines Postfachs.", "folder": "Ordner", "folderHint": "Am besten ein eigener Ordner wie „Belege“. INBOX ist der ganze Posteingang.", "keyword": "Markierung für erledigte Mails", "keywordHint": "So merkt sich das Postfach, was schon übernommen wurde.", "moveTo": "Danach verschieben nach", "moveToHint": "Ein Ordner im Postfach. Ist er angegeben, werden erledigte Mails dorthin verschoben statt markiert.", "sinceDays": "Wie viele Tage zurück?", "sinceDaysHint": "Gilt für den ersten Abruf. Neue Mails kommen immer.", "certSha256": "Diesem Zertifikat vertrauen", "certSha256Hint": "Nur nötig, wenn der Server ein selbst erstelltes Zertifikat hat. Der Test nennt dann den Fingerabdruck. Vergleich ihn mit dem des Servers und trag ihn hier ein." },
-    "jmap": { "url": "Adresse des Servers", "urlExample": "https://mail.example.org", "username": "Benutzername", "password": "Passwort oder Token", "folder": "Ordner", "folderHint": "Leer heißt: Posteingang.", "keyword": "Markierung für erledigte Mails", "keywordHint": "So merkt sich das Postfach, was schon übernommen wurde.", "moveTo": "Danach verschieben nach", "moveToHint": "Ein Ordner im Postfach. Ist er angegeben, werden erledigte Mails dorthin verschoben statt markiert.", "sinceDays": "Wie viele Tage zurück?", "sinceDaysHint": "Gilt für den ersten Abruf. Neue Mails kommen immer.", "certSha256": "Diesem Zertifikat vertrauen", "certSha256Hint": "Nur nötig, wenn der Server ein selbst erstelltes Zertifikat hat. Der Test nennt dann den Fingerabdruck. Vergleich ihn mit dem des Servers und trag ihn hier ein." },
+    "jmap": { "url": "Adresse des Servers", "urlExample": "https://mail.example.org", "username": "Benutzername", "password": "Passwort oder Token", "folder": "Ordner", "folderHint": "Leer heißt: Posteingang. * heißt: alle Ordner, außer Papierkorb, Spam, Entwürfen und Gesendetem.", "keyword": "Markierung für erledigte Mails", "keywordHint": "So merkt sich das Postfach, was schon übernommen wurde.", "moveTo": "Danach verschieben nach", "moveToHint": "Ein Ordner im Postfach. Ist er angegeben, werden erledigte Mails dorthin verschoben statt markiert.", "sinceDays": "Wie viele Tage zurück?", "sinceDaysHint": "Gilt für den ersten Abruf. Neue Mails kommen immer.", "certSha256": "Diesem Zertifikat vertrauen", "certSha256Hint": "Nur nötig, wenn der Server ein selbst erstelltes Zertifikat hat. Der Test nennt dann den Fingerabdruck. Vergleich ihn mit dem des Servers und trag ihn hier ein." },
     "watch": { "path": "Ordner auf dem Server", "pathHint": "Ein Ordner unterhalb des Bereichs, den der Server dafür freigibt, ohne / am Anfang. Alles, was darin landet, bekommt der gewählte Besitzer.", "pathExample": "familie/scans" },
     "escl": { "url": "Adresse des Geräts", "urlHint": "Die Adresse steht im Netzwerkmenü des Druckers.", "urlExample": "http://drucker.example.org/eSCL", "certSha256": "Diesem Zertifikat vertrauen", "certSha256Hint": "Nur bei https nötig, wenn das Gerät ein eigenes Zertifikat hat. Der Test nennt dann den Fingerabdruck. Vergleich ihn mit dem auf der Seite des Geräts und trag ihn hier ein. Ist das Feld leer, wird kein eigenes Zertifikat angenommen." }
   },
@@ -632,6 +632,7 @@
     "label": "Label",
     "folderText": "Aus einem gemischten Ordner wie dem Posteingang wählst du aus. Ein eigener Ordner nur für Dokumente kann ganz von selbst kommen.",
     "connected": "Verbunden mit {{address}}",
+    "allFolders": "Alle Ordner, außer Papierkorb, Spam, Entwürfen und Gesendetem",
     "foldersLoading": "Ordner werden geladen",
     "filter": "Ordner suchen",
     "noFolder": "Kein Ordner heißt so.",
@@ -689,7 +690,7 @@
     "accountsText": "Deine Anmeldung öffnet diese Postfächer. Wähle, welche du verbinden willst und in welches Archiv ihre Dokumente kommen.",
     "accountMain": "Dein eigenes Postfach",
     "accountArchive": "Archiv für {{name}}",
-    "accountsOff": "Dabei wird nichts importiert. aktenfuchs macht nur eine Liste der Mails, und du wählst aus, was ins Archiv kommt.",
+    "accountsOff": "Dabei wird nichts importiert. aktenfuchs macht nur eine Liste der Mails aus allen Ordnern, außer Papierkorb, Spam, Entwürfen und Gesendetem, und du wählst aus, was ins Archiv kommt.",
     "accountsNone": "Wähle mindestens ein Postfach.",
     "accountsThere": "Eines dieser Postfächer hast du schon verbunden.",
     "accountsConnect": "Verbinden",
