@@ -255,6 +255,8 @@ export const api = {
     merge: (ids: string[]) => post<{ ids: string[] }>('/documents/merge', { ids }),
     /** Brings back the documents that this one was joined from. */
     apart: (id: string) => post<{ ids: string[] }>(`/documents/${e(id)}/apart`),
+    /** Brings a duplicate back. */
+    separate: (id: string) => post<{ id: string }>(`/documents/${e(id)}/separate`),
     bulk: (body: T.BulkRequest) => soon.post<T.BulkResult>('/documents/bulk', body, MANY_MS),
     text: (id: string) => get<{ pages: T.PageText[] }>(`/documents/${e(id)}/text`),
     addLink: (id: string, body: T.LinkInput) => soon.post<T.Link>(`/documents/${e(id)}/links`, body),
@@ -269,6 +271,12 @@ export const api = {
     /** Takes back `join` of all documents: the question is open again. */
     undo: (id: string) => post<void>(`/stacks/${e(id)}/undo`),
     refuse: (id: string) => post<void>(`/stacks/${e(id)}/refuse`),
+  },
+  duplicates: {
+    list: () => get<{ open: T.DuplicateProposal[] }>('/duplicates'),
+    /** `main` is the document that stays in front. */
+    merge: (id: string, main: string) => post<{ id: string; copyId: string }>(`/duplicates/${e(id)}/merge`, { main }),
+    refuse: (id: string) => post<void>(`/duplicates/${e(id)}/refuse`),
   },
   handovers: {
     list: () => get<T.List<T.Handover>>('/handovers'),

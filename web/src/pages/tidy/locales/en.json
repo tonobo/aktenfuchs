@@ -32,7 +32,28 @@
     "apartNamed": "Take “{{title}}” apart",
     "done": "Taken apart, the single documents are back"
   },
+  "twice": {
+    "title": "Is this here twice?",
+    "text": "These documents look like the same paper twice. Nothing is deleted when you put them together: one is in front, the other one lies behind it. You can undo it at any time.",
+    "choose": "Which one should be in front?",
+    "front": "Is in front",
+    "frontNamed": "“{{title}}” is in front",
+    "came": "{{source}}, {{date}}",
+    "digital": "Digital original",
+    "scan": "Text read from a picture",
+    "same": "The same:",
+    "differs": "Different:",
+    "unknown": "unknown",
+    "words": "Only on one of them",
+    "nothing": "nothing",
+    "field": { "date": "Date", "correspondent": "Sender", "amount": "Amount", "number": "Number", "pages": "Pages" },
+    "mixed": "The two are shared differently. Whoever sees only one goes on seeing only that one.",
+    "merge": "Put together",
+    "refuse": "Keep both",
+    "merged": "Put together",
+    "refused": "All right, I will not ask again"
+  },
   "none": "Nothing to do here",
-  "noneText": "When single pages may belong together, I ask you here.",
+  "noneText": "When pages belong together or something is here twice, I ask you here.",
   "retry": "Try again"
 }

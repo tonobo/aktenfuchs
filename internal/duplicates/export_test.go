@@ -14,6 +14,8 @@ func Scanned(texts []string) []string {
 
 func Swap(texts []string, pairs ...string) []string { return swap(texts, pairs...) }
 
-var Look = look
+func Blurred(texts []string, seed uint64, rate float64) []string {
+	return scan(random(seed), texts, rate)
+}
 
-const PrintVersion = printVersion
+var Step = step

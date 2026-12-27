@@ -97,7 +97,7 @@ var changes = map[string]change{
 	"POST /stacks/{id}/join":              {refused: noSetup},
 	"POST /stacks/{id}/undo":              {refused: noSetup},
 	"POST /stacks/{id}/refuse":            {},
-	"POST /duplicates/{id}/merge":         {bodies: []string{`{"main": "ID"}`}, refused: noSetup},
+	"POST /duplicates/{id}/merge":         {bodies: []string{`{"main": "TWICE"}`}},
 	"POST /duplicates/{id}/refuse":        {},
 	"POST /documents/{id}/separate":       {refused: noSetup},
 	"POST /documents/{id}/apart":          {refused: noSetup},
@@ -298,7 +298,11 @@ func startWalk(t *testing.T) *walker {
 	e.Exec(`insert into mailbox_mails (tenant_id, channel_id, mail_key, uid, sender, subject, sent_at, sign) values ($1, $2, 'k', 1, 'geheim@example.org', 'GEHEIM-betreff', now(), 'likely')`, a, list)
 	ids["list"] = list
 	ids["stack"] = dbtest.Get[model.ID](e, `insert into stack_proposals (tenant_id, documents) values ($1, $2) returning id`, a, []model.ID{secret, shared})
-	ids["duplicate"] = dbtest.Get[model.ID](e, `insert into duplicate_proposals (tenant_id, documents) values ($1, array[least($2::uuid, $3::uuid), greatest($2::uuid, $3::uuid)]) returning id`, a, secret, shared)
+	twice := []model.ID{e.Document(a, "GEHEIM-doppelt"), e.Document(a, "GEHEIM-doppelt")}
+	slices.Sort(twice)
+	e.Exec(`insert into pages (document_id, n, text, source) select x, 1, $2, 'pdf_text' from unnest($1::uuid[]) x`, twice,
+		"GEHEIM-Rechnung R-2026-0815 vom 01.03.2026: Lieferung von Birnen, Quitten, Mispeln und Schlehen aus dem Garten hinter der Scheune, zusammen 12,50 EUR")
+	ids["duplicate"], ids["twice"] = dbtest.Get[model.ID](e, `insert into duplicate_proposals (tenant_id, documents) values ($1, $2) returning id`, a, twice), twice[0]
 	ids["fire"] = dbtest.Get[model.ID](e, `select id from firefly_suggestions limit 1`)
 	ids["deadline"] = dbtest.Get[model.ID](e, `select id from deadlines where note = 'GEHEIM-notiz2'`)
 	ids["reminder"] = dbtest.Get[model.ID](e, `select id from deadlines where note = 'GEHEIM-notiz'`)
@@ -353,7 +357,7 @@ func (w *walker) ask(t *testing.T, who, method, path, query, body string) (out [
 			}
 		}
 	}
-	body = strings.NewReplacer("TAG", string(w.ids["tag"]), "CORR", string(w.ids["corr"]), "CAT", string(w.ids["cat"]), "SHARED", string(w.ids["shared"]),
+	body = strings.NewReplacer("TAG", string(w.ids["tag"]), "CORR", string(w.ids["corr"]), "CAT", string(w.ids["cat"]), "SHARED", string(w.ids["shared"]), "TWICE", string(w.ids["twice"]),
 		"FIRM", string(w.ids["firm"]), "BEN", string(w.people["offered"].Tenant), "OTHER", string(w.people["offered"].ID), "OWN", string(person.Tenant), "ME", string(person.ID)).Replace(body)
 	if q, rest, ok := strings.Cut(body, " "); ok && strings.HasPrefix(q, "?") {
 		query, body = q, rest

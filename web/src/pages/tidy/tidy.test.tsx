@@ -1,15 +1,19 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
-import { api } from '@/api'
+import { api, type DuplicateProposal } from '@/api'
 import { renderPage } from '@/pages/archive/test-router'
 import { useMockServer } from '@/test/mock-server'
 import { TidyPage } from './index'
 
 let requests: string[]
 let stacks: ReturnType<typeof useMockServer>['stacks']
+let duplicates: ReturnType<typeof useMockServer>['duplicates']
+let pair: DuplicateProposal
 beforeEach(() => {
-  ;({ requests, stacks } = useMockServer())
+  ;({ requests, stacks, duplicates } = useMockServer())
+  pair = duplicates()[0]
+  duplicates().length = 0
 })
 const proposed = async () => (await api.stacks.list()).open[0]
 
@@ -60,4 +64,33 @@ it('joins all likely ones at once, and takes them apart again', async () => {
   await waitFor(async () => expect((await api.documents.get(first.documents[0].id)).status).toBe('filed'))
   expect(requests.filter((r) => r.endsWith('/undo'))).toHaveLength(2)
   await waitFor(async () => expect((await api.stacks.list()).open).toHaveLength(2))
+})
+
+it('shows what is equal and what differs, and puts a duplicate behind the other one', async () => {
+  const user = userEvent.setup()
+  stacks().open.length = 0
+  duplicates().push({ ...pair, documents: [pair.documents[0], { ...pair.documents[1], date: null }] })
+  await renderPage(['/tidy'], TidyPage, '/tidy')
+  expect(await screen.findByText(/Betrag 214,37/)).toBeTruthy()
+  expect(screen.getByText(/^Datum: .* \/ unbekannt$/)).toBeTruthy()
+  expect(screen.getByText('Eingegangen')).toBeTruthy()
+  await user.click(screen.getByRole('radio', { name: '„Scan Nebenkosten“ steht vorne' }))
+  await user.click(screen.getByRole('button', { name: 'Zusammenlegen' }))
+  expect(await screen.findByText('Hier ist nichts zu tun')).toBeTruthy()
+  const [behind, front] = pair.documents
+  expect(await api.documents.get(behind.id)).toMatchObject({ status: 'part', duplicateOf: front.id })
+  expect((await api.documents.get(front.id)).duplicates.map((d) => d.id)).toEqual([behind.id])
+  await user.click(await screen.findByRole('button', { name: 'Rückgängig' }))
+  expect(await screen.findByRole('button', { name: 'Beide behalten' })).toBeTruthy()
+  expect((await api.documents.get(behind.id)).status).toBe('filed')
+})
+
+it('keeps both and does not ask again', async () => {
+  const user = userEvent.setup()
+  stacks().open.length = 0
+  duplicates().push(pair)
+  await renderPage(['/tidy'], TidyPage, '/tidy')
+  await user.click(await screen.findByRole('button', { name: 'Beide behalten' }))
+  expect(await screen.findByText('Hier ist nichts zu tun')).toBeTruthy()
+  expect(requests).toContain(`POST /api/v1/duplicates/${pair.id}/refuse`)
 })

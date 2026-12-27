@@ -144,7 +144,8 @@
       "low_confidence": "Einige Angaben sind unsicher.",
       "new_owner": "Ein Tag oder Eingang von dir ist geteilt.",
       "tag_shares": "Ein vorgeschlagener Tag würde das Dokument teilen.",
-      "other_channel": "Es kam noch einmal über einen geteilten Eingang."
+      "other_channel": "Es kam noch einmal über einen geteilten Eingang.",
+      "duplicate": "Das Duplikat ist schon geteilt."
     }
   },
   "share": {
@@ -205,8 +206,13 @@
   "missingText": "In der Mail war nur ein Link. Lade das Dokument beim Absender herunter und füge es hier hinzu.",
   "onlyRead": "{{name}} teilt dieses Dokument mit dir zum Lesen. Kategorie und Tags, die du hier wählst, siehst nur du.",
   "duplicate": {
-    "text": "Dieses Dokument gibt es schon.",
-    "open": "Das andere öffnen"
+    "text": "Das ist ein Duplikat. Vorne steht ein anderes Dokument.",
+    "open": "Das andere öffnen",
+    "title": "Dasselbe noch einmal",
+    "separate": "Wieder trennen",
+    "separateNamed": "„{{title}}“ wieder trennen",
+    "separateText": "Dann ist es wieder ein eigenes Dokument, mit allem, was es hatte.",
+    "separated": "Getrennt, beide sind wieder da"
   },
   "menu": {
     "pages": "Seiten drehen oder löschen",
@@ -343,6 +349,9 @@
     },
     "joined": "Mit anderen zusammengefügt",
     "made_of": "Aus mehreren Dokumenten zusammengefügt",
+    "duplicate_of": "Als Duplikat hinter ein anderes Dokument gelegt",
+    "has_duplicate": "Mit einem Duplikat zusammengelegt",
+    "no_duplicate": "Vom Duplikat wieder getrennt",
     "others": "Nur noch bei den einzelnen Teilen: {{others}}",
     "other": "{{name}} „{{value}}“",
     "apart": "Wieder getrennt"
@@ -395,7 +404,9 @@
     "askTitle": "Endgültig löschen?",
     "askText": "„{{title}}“ wird mit Datei, Text und Freigaben gelöscht. Das lässt sich nicht rückgängig machen.",
     "askParts_one": "Das Dokument, aus dem es besteht, kommt in den Papierkorb.",
-    "askParts_other": "Die {{count}} Dokumente, aus denen es besteht, kommen einzeln in den Papierkorb."
+    "askParts_other": "Die {{count}} Dokumente, aus denen es besteht, kommen einzeln in den Papierkorb.",
+    "askCopies_one": "Sein Duplikat kommt in den Papierkorb.",
+    "askCopies_other": "Seine {{count}} Duplikate kommen in den Papierkorb."
   },
   "stack": {
     "byItself": "Von aktenfuchs zusammengefügt.",

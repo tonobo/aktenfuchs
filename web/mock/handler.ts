@@ -205,6 +205,19 @@ export function createMock(options: MockOptions = {}) {
     trash(whole)
     return { ids }
   }
+  const separate = (id: string) => {
+    const copy = owned(id)
+    const main = db.documents.find((d) => d.id === copy.duplicateOf)
+    if (!main) throw new Fail(409, 'conflict')
+    Object.assign(copy, { status: behind.get(id) ?? 'inbox', partOf: null, duplicateOf: undefined })
+    main.duplicates = main.duplicates.filter((d) => d.id !== id)
+    const found = merged.get(id)
+    if (found) db.duplicates.push(found)
+    publishDoc(copy)
+    publishDoc(main)
+    return { id: main.id }
+  }
+  const merged = new Map<string, T.DuplicateProposal>()
   const join = (ids: string[]) => {
     const docs = ids.map((id) => editable(id))
     const [first] = docs
@@ -268,7 +281,7 @@ export function createMock(options: MockOptions = {}) {
     const id = newId()
     const d: T.DocumentDetail = {
       ...structuredClone(template), id, tenantId, tenantName: tenantName(tenantId), title, docDate: null, addedAt: new Date().toISOString(),
-      status: 'processing', aiPolicy: 'standard', correspondent: null, category: null, tags: [], suggestedTags: [], facts: [], suggestions: [], shares: [], links: [], madeOf: [], partOf: null,
+      status: 'processing', aiPolicy: 'standard', correspondent: null, category: null, tags: [], suggestedTags: [], facts: [], suggestions: [], shares: [], links: [], madeOf: [], partOf: null, duplicates: [],
       hasEInvoice: false, missingAttachment: false, pageCount: 1, source: { kind: 'upload' }, access: { owner: true, canEdit: true, sharedVia: [] },
       processing: { step: 'ocr' }, history: [{ at: new Date().toISOString(), actor: db.user.name, action: 'created', detail: {} }], ...more,
     }
@@ -643,6 +656,7 @@ export function createMock(options: MockOptions = {}) {
     }],
     ['POST /documents/merge', async ({ body }) => ({ ids: [join((await body<{ ids: string[] }>()).ids)] })],
     ['POST /documents/:id/apart', ({ p }) => apart(p.id)],
+    ['POST /documents/:id/separate', ({ p }) => separate(p.id)],
     ['POST /documents/bulk', async ({ body }) => {
       const b = await body<T.BulkRequest>()
       const result: T.BulkResult = { ok: [], failed: [], ...(b.action === 'share' ? { shareIds: [] } : {}) }
@@ -1070,6 +1084,28 @@ export function createMock(options: MockOptions = {}) {
       if (!db.stacks.open.some((s) => s.id === p.id)) throw new Fail(404, 'not_found')
       db.stacks.open = db.stacks.open.filter((s) => s.id !== p.id)
     }],
+    ['GET /duplicates', () => ({ open: db.duplicates.filter((p) => p.documents.every(({ id }) => db.documents.some((d) => d.id === id && (d.status === 'inbox' || d.status === 'filed')))) })],
+    ['POST /duplicates/:id/merge', async ({ p, body }) => {
+      const { main: id } = await body<{ main: string }>()
+      const found = by(db.duplicates, p.id)
+      const second = found.documents.find((d) => d.id !== id)
+      if (!second || !found.documents.some((d) => d.id === id)) throw new Fail(422, 'unprocessable', { main: 'invalid' })
+      const main = owned(id)
+      const copy = owned(second.id)
+      const part = (d: T.DocumentDetail) => ({ id: d.id, title: d.title, pageCount: d.pageCount })
+      behind.set(copy.id, copy.status)
+      merged.set(copy.id, found)
+      main.duplicates.push(part(copy))
+      Object.assign(copy, { status: 'part', partOf: part(main), duplicateOf: main.id })
+      db.duplicates = db.duplicates.filter((x) => x !== found)
+      publishDoc(main)
+      publishDoc(copy)
+      return { id: main.id, copyId: copy.id }
+    }],
+    ['POST /duplicates/:id/refuse', ({ p }) => {
+      const found = by(db.duplicates, p.id)
+      db.duplicates = db.duplicates.filter((x) => x !== found)
+    }],
     ['GET /tips', () => ({ items: db.tips })],
     ['POST /tips/:key/dismiss', ({ p }) => void (db.tips = db.tips.filter((t) => t.key !== p.key))],
     ['GET /jobs', ({ url }) => list(db.jobs.filter((j) => !url.searchParams.get('state') || j.state === url.searchParams.get('state')))],
@@ -1383,8 +1419,9 @@ export function createMock(options: MockOptions = {}) {
 
   /** For tests that need more found stacks than the one of the seed. */
   const stacks = () => db.stacks
+  const duplicates = () => db.duplicates
   const backup = () => db.backup
-  return { handle, reset, stacks, backup }
+  return { handle, reset, stacks, duplicates, backup }
 }
 
 function stream(signal: AbortSignal, start: (send: (event: string, data: unknown) => void, close: () => void) => () => void): Response {
@@ -1419,7 +1456,7 @@ function bytes(req: Request, data: Uint8Array<ArrayBuffer>, type: string): Respo
 }
 
 /** Lists carry less than the detail route, as on the server. */
-function summary({ suggestions: _s, files: _f, links: _l, shares: _h, history: _y, madeOf: _m, partOf: _p, ...d }: T.DocumentDetail): T.Document {
+function summary({ suggestions: _s, files: _f, links: _l, shares: _h, history: _y, madeOf: _m, partOf: _p, duplicates: _c, ...d }: T.DocumentDetail): T.Document {
   return sent(d)
 }
 

@@ -16,7 +16,7 @@ export function useMockServer() {
     return mock.handle(new Request(url, init))
   })
   queryClient.clear()
-  return { requests, reset: mock.reset, stacks: mock.stacks, backup: mock.backup }
+  return { requests, reset: mock.reset, stacks: mock.stacks, duplicates: mock.duplicates, backup: mock.backup }
 }
 
 /** Renders with the app's query client and a signed-in user. */

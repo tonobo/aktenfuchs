@@ -22,7 +22,7 @@ import { Banner, Button, ConfirmDialog, Field, IconButton, Menu, MenuItem, MenuS
 import { AccessSection } from './access'
 import { BackgroundTabs } from './background'
 import { FactsSection } from './facts'
-import { MadeOf, PartNotice } from './stack'
+import { Duplicates, MadeOf, PartNotice } from './stack'
 
 // Rarely needed, and the page tools bring pdf.js with them.
 const PagesDialog = lazy(() => import('./pages-dialog').then((m) => ({ default: m.PagesDialog })))
@@ -85,6 +85,7 @@ function Loaded({ doc }: { doc: DocumentDetail }) {
           <FactsSection doc={editable ? doc : { ...doc, access: { ...doc.access, canEdit: false } }} />
           <AccessSection doc={editable ? doc : { ...doc, access: { ...doc.access, canEdit: false } }} onShare={() => setOpen('share')} onGive={() => setOpen('give')} />
           <MadeOf doc={doc} />
+          <Duplicates doc={doc} />
           <BackgroundTabs doc={editable ? doc : { ...doc, access: { ...doc.access, canEdit: false } }} />
         </div>
       </div>
@@ -237,7 +238,7 @@ function DeleteDialog({ doc, open, onOpenChange }: { doc: DocumentDetail; open: 
     },
     onError: toastError,
   })
-  return <ConfirmDialog open={open} onOpenChange={onOpenChange} title={t('trashed.askTitle')} description={`${t('trashed.askText', { title: doc.title })}${doc.madeOf.length ? ` ${t('trashed.askParts', { count: doc.madeOf.length })}` : ''}`} confirmLabel={t('trashed.delete')} busy={remove.isPending} onConfirm={() => remove.mutate()} />
+  return <ConfirmDialog open={open} onOpenChange={onOpenChange} title={t('trashed.askTitle')} description={`${t('trashed.askText', { title: doc.title })}${doc.madeOf.length ? ` ${t('trashed.askParts', { count: doc.madeOf.length })}` : ''}${doc.duplicates.length ? ` ${t('trashed.askCopies', { count: doc.duplicates.length })}` : ''}`} confirmLabel={t('trashed.delete')} busy={remove.isPending} onConfirm={() => remove.mutate()} />
 }
 
 function FullScreen({ title, open, onOpenChange, children }: { title: string; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {

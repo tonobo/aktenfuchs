@@ -144,7 +144,8 @@
       "low_confidence": "Some details are uncertain.",
       "new_owner": "One of your tags or ways in is shared.",
       "tag_shares": "A suggested tag would share the document.",
-      "other_channel": "It arrived again through a shared channel."
+      "other_channel": "It arrived again through a shared channel.",
+      "duplicate": "The duplicate is shared already."
     }
   },
   "share": {
@@ -205,8 +206,13 @@
   "missingText": "The mail only contained a link. Download the document from the sender and add it here.",
   "onlyRead": "{{name}} shares this document with you for reading. Only you see the category and tags you choose here.",
   "duplicate": {
-    "text": "This document already exists.",
-    "open": "Open the other one"
+    "text": "This is a duplicate. Another document is in front.",
+    "open": "Open the other one",
+    "title": "The same once more",
+    "separate": "Separate again",
+    "separateNamed": "Separate “{{title}}” again",
+    "separateText": "Then it is a document of its own again, with everything it had.",
+    "separated": "Separated, both are back"
   },
   "menu": {
     "pages": "Rotate or delete pages",
@@ -343,6 +349,9 @@
     },
     "joined": "Joined with others",
     "made_of": "Joined from several documents",
+    "duplicate_of": "Put behind another document as its duplicate",
+    "has_duplicate": "Put together with a duplicate",
+    "no_duplicate": "Separated from the duplicate again",
     "others": "Left with the single parts: {{others}}",
     "other": "{{name}} “{{value}}”",
     "apart": "Taken apart"
@@ -395,7 +404,9 @@
     "askTitle": "Delete forever?",
     "askText": "“{{title}}” will be deleted with its file, text and shares. This cannot be undone.",
     "askParts_one": "The document it is made of goes to the trash.",
-    "askParts_other": "The {{count}} documents it is made of go to the trash one by one."
+    "askParts_other": "The {{count}} documents it is made of go to the trash one by one.",
+    "askCopies_one": "Its duplicate goes to the trash.",
+    "askCopies_other": "Its {{count}} duplicates go to the trash."
   },
   "stack": {
     "byItself": "Joined by aktenfuchs.",

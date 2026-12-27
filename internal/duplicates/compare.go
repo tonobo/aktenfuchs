@@ -482,19 +482,19 @@ func Compare(a, b Doc) Verdict {
 	}
 	rejoin(x, y, la, lb)
 	rejoin(y, x, lb, la)
-	if !forgive(x, y, la, lb) || !forgive(y, x, lb, la) {
-		return no("a name")
-	}
-
-	if len(x.of(la, telling))+len(y.of(lb, telling)) > 0 {
-		return no("a word that counts")
-	}
 	if n, m := x.of(la, ibanPart), y.of(lb, ibanPart); len(n) > 1 || len(m) > 1 || len(n) == 1 && len(m) == 1 && digitsApart(x.tokens[n[0]].key, y.tokens[m[0]].key) > 1 {
 		return no("iban")
 	}
 	n, m := x.of(la, number), y.of(lb, number)
 	if len(n) > 0 && len(m) > 0 && !(certain(a, b) && blurredNumbers(x, y, n, m)) {
 		return no("a number")
+	}
+	if !forgive(x, y, la, lb) || !forgive(y, x, lb, la) {
+		return no("a name")
+	}
+
+	if len(x.of(la, telling))+len(y.of(lb, telling)) > 0 {
+		return no("a word that counts")
 	}
 	numbers := 0
 	for _, t := range x.tokens {

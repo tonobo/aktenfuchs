@@ -56,6 +56,8 @@
     "handover_waiting_other": "{{count}} documents are waiting for you to take them over.",
     "stacks_found_one": "I found pages that may belong together. Would you have a look?",
     "stacks_found_other": "I found {{count}} stacks that may belong together. Would you have a look?",
+    "duplicates_found_one": "One document may be here twice. Would you have a look?",
+    "duplicates_found_other": "{{count}} documents may be here twice. Would you have a look?",
     "inbox_waiting_one": "One document is waiting in your inbox.",
     "inbox_waiting_other": "{{count}} documents are waiting in your inbox.",
     "share_suggested": "Should {{name}} see “{{title}}” too?",

@@ -136,6 +136,8 @@ export type DocumentDetail = Document & {
   madeOf: Part[]
   /** The stack that it is a part of, if the reader sees that. */
   partOf: Part | null
+  /** The same paper once more. These stand behind this document. */
+  duplicates: Part[]
   shares: Share[]
   history: { at: string; actor: string; action: string; detail: Record<string, unknown> }[]
 }
@@ -439,6 +441,13 @@ export type StackProposal = { id: string; tenantId: string; documents: StackPart
 /** What aktenfuchs has joined by itself. */
 export type JoinedStack = { id: string; tenantId: string; document: StackPart; parts: number; at: string }
 export type Stacks = { open: StackProposal[]; joined: JoinedStack[] }
+/** `only` are words that the other one does not have, `digital` means that it has a text of its own. */
+export type DuplicatePaper = StackPart & {
+  status: DocStatus; date: string | null; correspondent: string; amount: string; currency: string; number: string
+  source: Document['source']['kind']; addedAt: string; hasEInvoice: boolean; digital: boolean; only: string[]
+}
+/** Two documents that seem to be the same paper, first the one that is better to read. */
+export type DuplicateProposal = { id: string; tenantId: string; documents: [DuplicatePaper, DuplicatePaper]; /** Others see them differently. */ mixed: boolean }
 export type List<T> = { items: T[]; nextCursor: string | null; total: number }
 export type AuthConfig = { oidc: boolean; local: boolean; demo: boolean }
 export type Directory = {

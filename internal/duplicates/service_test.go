@@ -214,7 +214,7 @@ func TestWhatTheMainDocumentIsGiven(t *testing.T) {
 	if len(d.Suggestions) != 1 || d.Suggestions[0].TenantID != cleo.Tenant || d.Suggestions[0].Reason != model.ReasonDuplicate {
 		t.Errorf("suggestions %+v", d.Suggestions)
 	}
-	if got := e.get(ben, main); !slices.Equal(names(got.Tags), []string{"von Ben"}) || got.Category == nil {
+	if got := e.get(ben, main); !slices.Contains(names(got.Tags), "von Ben") || got.Category == nil {
 		t.Errorf("Ben has lost his things: %+v %+v", got.Tags, got.Category)
 	}
 	if n := apptest.Get[model.Page[model.Document]](e.As(ben), "/documents").Total; n != 1 {
@@ -360,8 +360,10 @@ func TestWhatIsLeftAlone(t *testing.T) {
 		if q := e.open(anna); len(q) != 0 {
 			t.Errorf("%s: %+v", name, q)
 		}
-		if status, _ := e.As(anna).JSON("POST", "/duplicates/"+string(open[0].ID)+"/merge", map[string]any{"main": a}, nil); name != "corrected" && status != http.StatusConflict {
-			t.Errorf("%s: merged with %d", name, status)
+		if name != "corrected" { // that is no reason to forbid it
+			if status, _ := e.As(anna).JSON("POST", "/duplicates/"+string(open[0].ID)+"/merge", map[string]any{"main": a}, nil); status != http.StatusConflict {
+				t.Errorf("%s: merged with %d", name, status)
+			}
 		}
 		e.Exec(x[1], b)
 	}

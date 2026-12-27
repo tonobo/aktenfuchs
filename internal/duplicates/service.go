@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"aktenfuchs/internal/app"
+	"aktenfuchs/internal/db"
 	"aktenfuchs/internal/documents/lock"
 	"aktenfuchs/internal/events"
 	"aktenfuchs/internal/httpx"
@@ -23,7 +24,7 @@ const (
 	settle     = time.Minute     // what is new often comes together
 	rest       = 5 * time.Second // between two steps through an archive
 	stepSize   = 50              // documents of one step
-	candidates = 20              // that are read for one document
+	candidates = 8               // that are read for one document: its copy has the same numbers and comes first
 	maxShown   = 100
 
 	// free is the condition for documents "d" that may become a main document or a
@@ -102,11 +103,19 @@ func load(ctx context.Context, tx pgx.Tx, ids []model.ID) (map[model.ID]Doc, err
 // run takes one step and leaves the rest for later, so that an old archive does
 // not hold up what is new.
 func (s *service) run(ctx context.Context, j jobs.Job) error {
+	more, err := step(ctx, s.app.DB, j.Tenant)
+	if err != nil || !more {
+		return err
+	}
+	return s.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error { return enqueue(ctx, tx, j.Tenant, rest) })
+}
+
+func step(ctx context.Context, d *db.DB, tenant model.ID) (more bool, err error) {
 	var ids []model.ID
 	var docs map[model.ID]Doc
-	if err := s.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	if err := d.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `select d.id from documents d where d.tenant_id = $1 and `+ready+`
-			and not exists (select 1 from document_prints p where p.document_id = d.id and p.version = $2) order by d.id desc limit $3`, j.Tenant, printVersion, stepSize)
+			and not exists (select 1 from document_prints p where p.document_id = d.id and p.version = $2) order by d.id desc limit $3`, tenant, printVersion, stepSize)
 		if err != nil {
 			return err
 		}
@@ -116,19 +125,15 @@ func (s *service) run(ctx context.Context, j jobs.Job) error {
 		docs, err = load(ctx, tx, ids)
 		return err
 	}); err != nil {
-		return err
+		return false, err
 	}
 	for _, id := range ids {
-		d := docs[id]
-		p := Fingerprint(d.Texts)
-		if err := s.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error { return look(ctx, tx, j.Tenant, d, p) }); err != nil {
-			return err
+		p := Fingerprint(docs[id].Texts)
+		if err := d.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error { return look(ctx, tx, tenant, docs[id], p) }); err != nil {
+			return false, err
 		}
 	}
-	if len(ids) < stepSize {
-		return nil
-	}
-	return s.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error { return enqueue(ctx, tx, j.Tenant, rest) })
+	return len(ids) == stepSize, nil
 }
 
 // look finds the duplicates of one document and asks about them.
