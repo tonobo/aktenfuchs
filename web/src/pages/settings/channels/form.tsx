@@ -74,7 +74,7 @@ export function PasswordInput(props: { id?: string; value: string; onChange: (e:
 export type Rules = Pick<Channel, 'aiPolicy' | 'defaultTagIds' | 'autoFile'>
 
 /** What happens to documents that come in this way. */
-export function RuleFields({ tenantId, value, onChange }: { tenantId: string; value: Rules; onChange: (change: Partial<Rules>) => void }) {
+export function RuleFields({ tenantId, value, chosen, onChange }: { tenantId: string; value: Rules; /** Only mails that fit come in. */ chosen?: boolean; onChange: (change: Partial<Rules>) => void }) {
   const { t } = useTranslation('settings')
   const tags = useQuery(queries.tags(tenantId))
   const ai = value.aiPolicy === 'standard'
@@ -85,7 +85,7 @@ export function RuleFields({ tenantId, value, onChange }: { tenantId: string; va
         label={t('autoFile.label')}
         value={value.autoFile}
         onChange={(autoFile) => onChange({ autoFile })}
-        options={(['off', 'confident', 'always'] as const).map((v) => ({ value: v, title: t(`autoFile.${v}`), hint: t(!ai && v === 'confident' ? 'autoFile.confidentNoAi' : `autoFile.${v}Hint`) }))}
+        options={(['off', 'confident', 'always'] as const).map((v) => ({ value: v, title: t(`autoFile.${v}`), hint: t(!ai && v === 'confident' ? 'autoFile.confidentNoAi' : chosen && v === 'always' ? 'autoFile.alwaysChosen' : `autoFile.${v}Hint`) }))}
       />
       <Field label={t('rules.tags')} hint={t('rules.tagsHint')}>
         <MultiCombobox

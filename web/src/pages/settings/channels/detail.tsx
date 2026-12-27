@@ -85,7 +85,7 @@ function Detail({ channel, owner }: { channel: Channel; owner?: Tenant }) {
       {channel.kind === 'smtp' && manage && !deaf && <GuideSection channel={channel} />}
       {manage && (
         <Section title={t('rules.title')} description={t('rules.textNew')}>
-          <RuleFields tenantId={channel.tenantId} value={channel} onChange={(c) => { patch.mutate(c); if (c.aiPolicy) setClosed(c.aiPolicy === 'none') }} />
+          <RuleFields tenantId={channel.tenantId} value={channel} chosen={channel.config.choose === true} onChange={(c) => { patch.mutate(c); if (c.aiPolicy) setClosed(c.aiPolicy === 'none') }} />
           {closed && channel.aiPolicy === 'none' && (
             <Banner action={<Button size="sm" onClick={() => patch.mutate({ aiPolicy: 'none', aiExisting: true }, { onSuccess: () => { setClosed(false); toast({ title: t('ai.existingDone'), tone: 'success' }) } })}>{t('ai.existingDo')}</Button>}>{t('ai.existingChannel')}</Banner>
           )}

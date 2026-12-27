@@ -408,6 +408,7 @@
     "confidentBadge": "Files by itself if clear",
     "always": "Always file at once",
     "alwaysHint": "Nothing goes to the inbox. You will only notice mistakes later.",
+    "alwaysChosen": "Every new mail is still checked first, also by the AI if you have switched it on where you choose mails. Only what fits comes into the archive. If there is a problem with a document, it waits in the inbox.",
     "alwaysBadge": "Always files at once"
   },
   "health": { "ok": "Last active {{ago}}", "new": "Nothing has arrived yet", "off": "Switched off", "error": "Not working right now", "errorTitle": "Not working right now" },

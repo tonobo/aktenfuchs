@@ -408,6 +408,7 @@
     "confidentBadge": "Legt selbst ab, wenn klar",
     "always": "Immer sofort ablegen",
     "alwaysHint": "Nichts landet im Eingang. Fehler fallen dir dann erst später auf.",
+    "alwaysChosen": "Jede neue Mail wird trotzdem erst geprüft, auch von der KI, wenn du sie in der Mail-Auswahl eingeschaltet hast. Nur was passt, kommt ins Archiv. Gibt es mit einem Dokument ein Problem, wartet es im Eingang.",
     "alwaysBadge": "Legt immer sofort ab"
   },
   "health": { "ok": "Zuletzt aktiv {{ago}}", "new": "Noch nichts angekommen", "off": "Ausgeschaltet", "error": "Funktioniert gerade nicht", "errorTitle": "Funktioniert gerade nicht" },
