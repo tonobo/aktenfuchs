@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/net/publicsuffix"
+
 	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/channels/feed"
 	"aktenfuchs/internal/channels/signin"
@@ -74,16 +76,7 @@ func SignInServer(ctx context.Context, r Resolver, cfg *config.Config, c feed.Co
 			return ""
 		}
 		domain := strings.TrimSpace(address[strings.LastIndexByte(address, '@')+1:])
-		hosts = nil
-		lookup, done := context.WithTimeout(ctx, findTimeout)
-		_, srv, _ := r.LookupSRV(lookup, "jmap", "tcp", domain+".")
-		done()
-		for _, x := range srv[:min(len(srv), 2)] {
-			if name := strings.TrimSuffix(x.Target, "."); name != "" {
-				hosts = append(hosts, net.JoinHostPort(name, strconv.Itoa(int(x.Port))))
-			}
-		}
-		hosts = append(hosts, f.Host, domain, "mail."+domain)
+		hosts = usualHosts(ctx, r, f.Host, domain)
 	}
 	var origins []string
 	for _, h := range hosts {
@@ -106,4 +99,29 @@ func SignInServer(ctx context.Context, r Resolver, cfg *config.Config, c feed.Co
 		return origins[i]
 	}
 	return ""
+}
+
+// usualHosts lists where the sign-in for a domain may be, the most likely first.
+// known is the mail server found so far, if any.
+func usualHosts(ctx context.Context, r Resolver, known, domain string) (hosts []string) {
+	ctx, cancel := context.WithTimeout(ctx, findTimeout)
+	defer cancel()
+	_, srv, _ := r.LookupSRV(ctx, "jmap", "tcp", domain+".")
+	for _, x := range srv[:min(len(srv), 2)] {
+		if name := strings.TrimSuffix(x.Target, "."); name != "" {
+			hosts = append(hosts, net.JoinHostPort(name, strconv.Itoa(int(x.Port))))
+		}
+	}
+	hosts = append(hosts, known, domain, "mail."+domain)
+	// The server may belong to another domain, and what takes its mail may be a
+	// machine of its own: mx1.example.org next to mail.example.org.
+	list, _ := r.LookupMX(ctx, domain+".")
+	for _, mx := range list[:min(len(list), 2)] {
+		name := strings.ToLower(strings.TrimSuffix(mx.Host, "."))
+		hosts = append(hosts, name)
+		if own, err := publicsuffix.EffectiveTLDPlusOne(name); err == nil {
+			hosts = append(hosts, "mail."+own)
+		}
+	}
+	return hosts
 }

@@ -79,7 +79,7 @@ The server needs, all at the same address (`https://`, host and port):
 - PKCE with `S256`, refresh tokens, and `urn:ietf:params:oauth:scope:mail` among `scopes_supported`,
 - JMAP at `/.well-known/jmap` or `/jmap/session`, with `apiUrl` and `downloadUrl` on the same host.
 
-aktenfuchs looks at the server the person names. Otherwise it follows `_jmap._tcp` of the domain (RFC 8620), then tries the mail server it found, the domain itself and `mail.` in front of it.
+aktenfuchs looks at the server the person names. Otherwise it follows `_jmap._tcp` of the domain (RFC 8620), then tries the mail server it found, the domain itself and `mail.` in front of it, and last the server that takes the mail of the domain (MX) and `mail.` in front of the domain of that server.
 
 One sign-in can open several mailboxes, for example one's own and that of a club. The person chooses which to connect, and an archive for each. Each becomes a way in of its own. **Their mails are only listed, nothing is taken until the person chooses.** The list has the mails of all folders but drafts, sent mails, junk and trash; the settings of the way in can limit it to one folder. They share the sign-in: signing in again for one repairs the others too, and when the last one is deleted, the server forgets the tokens. aktenfuchs does not withdraw the sign-in at the mail server, as with Google; people do that in their account there.
 
