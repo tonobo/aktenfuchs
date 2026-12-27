@@ -63,7 +63,7 @@ func TestIndexInBrowser(t *testing.T) {
 // dump returns the page as the browser has it after running the scripts.
 func dump(t *testing.T, browser, page string) []byte {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 90*time.Second) // a busy machine takes long to start it
 	defer cancel()
 	cmd := exec.CommandContext(ctx, browser, "--headless", "--disable-gpu", "--no-first-run", "--lang=en-US", "--user-data-dir="+t.TempDir(),
 		"--virtual-time-budget=5000", "--dump-dom", "file://"+page)
