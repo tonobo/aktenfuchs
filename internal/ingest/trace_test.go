@@ -58,7 +58,8 @@ func TestEveryPartOfAMailLeavesATrace(t *testing.T) {
 		"signed":                  {part("application/pkcs7-signature; name=smime.p7s", "Content-Disposition: attachment; filename=smime.p7s\r\n", []byte("0\x80")), "Rechnung.pdf", "smime.p7s"},
 		"nothing in it":           {part("application/pdf", "Content-Disposition: attachment; filename=Leer.pdf\r\n", nil), "Rechnung.pdf", "Leer.pdf"},
 		"broken picture":          {inline("kaputt.png", []byte("\x89PNG\r\n\x1a\nabc")), "Rechnung.pdf", "kaputt.png"},
-		"card":                    {part("text/calendar", "Content-Disposition: attachment; filename=Termin.ics\r\n", []byte("BEGIN:VCALENDAR")), "Post.eml|Rechnung.pdf", "Termin.ics"},
+		"appointment":             {part("text/calendar", "Content-Disposition: attachment; filename=Termin.ics\r\n", []byte("BEGIN:VCALENDAR")), "Post.eml|Rechnung.pdf", "Termin.ics"},
+		"contact":                 {part("text/vcard", "Content-Disposition: attachment; filename=Laden.vcf\r\n", []byte("BEGIN:VCARD")), "Post.eml|Rechnung.pdf", "Laden.vcf"},
 		"text after it":           {"Content-Type: text/plain\r\n\r\nBitte bis Freitag ueberweisen", "Rechnung.pdf", "bis Freitag"},
 		"logo in a zip": {part("application/zip", "Content-Disposition: attachment; filename=a.zip\r\n",
 			zipped(t, [][2]string{{"logo.png", string(pngOf(t, 300, 80))}})), "logo.png|Rechnung.pdf", ""},
@@ -76,8 +77,8 @@ func TestEveryPartOfAMailLeavesATrace(t *testing.T) {
 			if n := e.count(`select count(distinct document_id) from pages where text like '%' || $1 || '%'`, c.says); n == 0 {
 				t.Errorf("%s is nowhere: %s", c.says, dbtest.Get[string](e.Env, `select string_agg(text, '|') from pages`))
 			}
-			// To keep the mail because of a picture is no problem that somebody has to look at.
-			if n := e.count(`select count(*) from documents where processing_error is not null`); n != 0 && name != "card" {
+			// To keep the mail because of a picture or an appointment is no problem that somebody has to look at.
+			if n := e.count(`select count(*) from documents where processing_error is not null`); n != 0 && name != "contact" {
 				t.Errorf("%d documents have a problem", n)
 			}
 			if res := e.mail(anna.Tenant, raw); res.DuplicateOf == "" {

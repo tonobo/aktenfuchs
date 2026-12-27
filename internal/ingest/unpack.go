@@ -24,7 +24,9 @@ const (
 	leftUnsupported = "unsupported"
 	leftOffice      = "office" // with a password, which nothing here can remove
 
-	leftPicture = "picture" // shown within a mail and too small for a document, but no logo for sure
+	// These two are no problem that somebody has to look at.
+	leftPicture  = "picture"  // shown within a mail and too small for a document, but no logo for sure
+	leftCalendar = "calendar" // an appointment, which the text of the mail tells as well
 
 	maxNote     = 50_000 // bytes of a mail's text that go along with an attachment
 	maxLeftList = 300
@@ -291,7 +293,9 @@ func (x *unpacking) parts(ctx context.Context, m *mailMessage, parts []mailPart,
 		case kindText:
 			// Calendars, contacts and keys, and what the mail does not call an
 			// attachment.
-			if start := string(it.file.head(40)); strings.HasPrefix(start, "BEGIN:V") || strings.HasPrefix(start, "-----BEGIN") || !p.named {
+			if start := string(it.file.head(40)); strings.HasPrefix(start, "BEGIN:VCALENDAR") {
+				leave(&left, p.name, leftCalendar)
+			} else if strings.HasPrefix(start, "BEGIN:V") || strings.HasPrefix(start, "-----BEGIN") || !p.named {
 				leave(&left, p.name, leftUnsupported)
 			} else {
 				items = append(items, it)
@@ -499,10 +503,10 @@ func (x *unpacking) zip(ctx context.Context, it item, depth int) (items []item, 
 // the document that keeps it.
 func describe(names []string, left []leftOut, lang string) string {
 	words := map[string]string{"head": "Nicht übernommen:", leftEncrypted: "mit Passwort geschützt", leftLimit: "zu groß, zu viele oder zu tief verschachtelt",
-		leftBroken: "beschädigt", leftOffice: "Office-Datei mit Passwort", leftPicture: "Bild aus dem Text der Mail", leftUnsupported: "Dateityp nicht unterstützt", "": "ein Teil"}
+		leftBroken: "beschädigt", leftOffice: "Office-Datei mit Passwort", leftPicture: "Bild aus dem Text der Mail", leftCalendar: "Termin für den Kalender", leftUnsupported: "Dateityp nicht unterstützt", "": "ein Teil"}
 	if lang == "en" {
 		words = map[string]string{"head": "Left out:", leftEncrypted: "protected by a password", leftLimit: "too large, too many or nested too deeply",
-			leftBroken: "damaged", leftOffice: "Office file with a password", leftPicture: "picture within the mail", leftUnsupported: "type of file not supported", "": "a part"}
+			leftBroken: "damaged", leftOffice: "Office file with a password", leftPicture: "picture within the mail", leftCalendar: "appointment for the calendar", leftUnsupported: "type of file not supported", "": "a part"}
 	}
 	lines := names[:min(len(names), 10*maxLeftList)]
 	if len(left) > 0 {

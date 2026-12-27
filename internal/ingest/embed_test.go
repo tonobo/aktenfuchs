@@ -89,3 +89,34 @@ func TestAmountsAreReadAgain(t *testing.T) {
 		t.Errorf("%+v", d.Processing)
 	}
 }
+
+// 0045 takes the warning from mails with an appointment, and only from these.
+func TestAppointmentsAreNoProblem(t *testing.T) {
+	t.Parallel()
+	e := start(t)
+	anna := e.User("Anna")
+	const body = "Content-Type: text/plain; charset=utf-8\r\n\r\nIhre Buchung ist bestätigt.\r\n"
+	e.mail(anna.Tenant, mixed(body, part("text/calendar", "Content-Disposition: attachment; filename=Termin.ics\r\n", []byte("BEGIN:VCALENDAR"))))
+	id := e.named("Post.eml")
+	if d := e.get(anna, id); problem(d) != "" {
+		t.Errorf("a new one: %+v", d.Processing)
+	}
+	sql, err := fs.ReadFile(migrations.Files, "0045_appointments.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := func(left string) {
+		e.Exec(`update documents set processing_error = 'left_unsupported' where id = $1`, id)
+		e.Exec(`update document_ingest set left_out = $2::jsonb where document_id = $1`, id, left)
+		e.Exec(string(sql))
+		e.WaitForJobs()
+	}
+	old(`[{"name": "Termin.ics", "reason": "unsupported"}, {"name": "Plan.dwg", "reason": "unsupported"}]`)
+	if d := e.get(anna, id); problem(d) != "left_unsupported" {
+		t.Errorf("with a plan: %+v", d.Processing)
+	}
+	old(`[{"name": "a.png", "reason": "picture"}, {"name": "Termin.ics", "reason": "unsupported"}]`)
+	if d := e.get(anna, id); problem(d) != "" || e.count(`select count(*) from document_ingest where classified_at is not null and arrived_at is not null and left_out @> '[{"name": "Termin.ics", "reason": "calendar"}]'`) != 1 {
+		t.Errorf("only an appointment: %s %+v", d.Status, d.Processing)
+	}
+}
