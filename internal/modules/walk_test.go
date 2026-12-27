@@ -97,8 +97,8 @@ var changes = map[string]change{
 	"POST /stacks/{id}/join":              {refused: noSetup},
 	"POST /stacks/{id}/undo":              {refused: noSetup},
 	"POST /stacks/{id}/refuse":            {},
-	"POST /duplicates/{id}/merge":         {bodies: []string{`{"main": "TWICE"}`}},
-	"POST /duplicates/{id}/refuse":        {},
+	"POST /duplicates/{id}/merge":         {bodies: []string{`{"main": "TWICE"}`}, setup: askAboutTwice},
+	"POST /duplicates/{id}/refuse":        {setup: askAboutTwice},
 	"POST /documents/{id}/separate":       {refused: noSetup},
 	"POST /documents/{id}/apart":          {refused: noSetup},
 	"POST /documents/{id}/move":           {bodies: []string{`{"tenantId": "OWN"}`, `{"tenantId": "FIRM", "withMail": true}`}},
@@ -194,6 +194,16 @@ type walker struct {
 	// twins stand for a person on one route of asksOutside each, because its low
 	// limit counts per person.
 	twins map[string]dbtest.Person
+	// twice are two documents that are proposed as duplicates.
+	twice []model.ID
+}
+
+// askAboutTwice puts the question again, whatever other routes have done to the two.
+func askAboutTwice(w *walker) {
+	w.Exec(`update documents set status = 'filed', filed_at = now(), trashed_at = null, trashed_from = null, part_of = null, part_no = null, part_from = null, ai_policy = 'standard' where id = any ($1::uuid[])`, w.twice)
+	w.Exec(`delete from handovers where document_id = any ($1::uuid[])`, w.twice)
+	w.Exec(`delete from jobs where document_id = any ($1::uuid[])`, w.twice)
+	w.Exec(`insert into duplicate_proposals (id, tenant_id, documents) select $1, tenant_id, $2 from documents where id = $3 on conflict do nothing`, w.ids["duplicate"], w.twice, w.twice[0])
 }
 
 // Four who have no right to more than one thing each, and Dora, who left.
@@ -313,7 +323,7 @@ func startWalk(t *testing.T) *walker {
 			t.Fatal("no id for " + k)
 		}
 	}
-	w := &walker{Server: s, twins: map[string]dbtest.Person{}, ids: ids, link: dbtest.Get[model.ID](e, `select id from links where title = 'offen-link'`),
+	w := &walker{Server: s, twins: map[string]dbtest.Person{}, ids: ids, twice: twice, link: dbtest.Get[model.ID](e, `select id from links where title = 'offen-link'`),
 		people: map[string]dbtest.Person{"Anna": anna, "offered": ben, "reader": cleo, "editor": frida, "invited": emil, "former": dora},
 		knows:  map[string][]string{"offered": {"offer", "hand"}, "reader": {"shared", "share"}, "editor": {"shared", "reminder"}, "invited": {"firm"}},
 	}

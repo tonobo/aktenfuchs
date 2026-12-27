@@ -486,7 +486,7 @@ func Compare(a, b Doc) Verdict {
 		return no("iban")
 	}
 	n, m := x.of(la, number), y.of(lb, number)
-	if len(n) > 0 && len(m) > 0 && !(certain(a, b) && blurredNumbers(x, y, n, m)) {
+	if len(n) > 0 && len(m) > 0 && (!certain(a, b) || !blurredNumbers(x, y, n, m)) {
 		return no("a number")
 	}
 	if !forgive(x, y, la, lb) || !forgive(y, x, lb, la) {

@@ -82,3 +82,39 @@ func TestPartsAreExportedWhenTheirStackIsBack(t *testing.T) {
 		t.Errorf("%d of 2 documents", len(hs))
 	}
 }
+
+// A duplicate stands behind its document again, and a pair that somebody wants
+// to keep is not asked about again.
+func TestDuplicatesComeBack(t *testing.T) {
+	t.Parallel()
+	s := start(t, nil, false)
+	anna := s.User("Anna")
+	var ids []model.ID
+	for i, title := range []string{"Rechnung", "Scan der Rechnung", "Vertrag", "Vertrag, anderer"} {
+		id := s.Document(anna.Tenant, title)
+		addFile(t, s, anna.Tenant, id, "original", title+".pdf", pdf, 1, random(100, uint64(30+i)))
+		ids = append(ids, id)
+	}
+	s.Exec(`update documents set part_from = status, status = 'part', part_of = $2, part_no = 1, part_copy = true where id = $1`, ids[1], ids[0])
+	s.Exec(`insert into duplicate_refusals (refusal, document_id) select x.r, unnest($1::uuid[]) from (select gen_random_uuid() as r) x`, ids[2:])
+	dir := mustExport(t, s, "--tenant", "Anna")
+
+	other := start(t, nil, false)
+	clara := other.User("Clara")
+	back := func(want string) {
+		t.Helper()
+		if out, _, err := runCLI(t, other, restore, "--tenant", "Clara", dir); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		if got := dbtest.Get[string](other.Env, `select concat_ws(' ', d.status, d.part_copy, w.title) from documents d left join documents w on w.id = d.part_of where d.tenant_id = $1 and d.title = 'Scan der Rechnung'`, clara.Tenant); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+	back("part t Rechnung")
+	if n := dbtest.Get[int](other.Env, `select count(*) from duplicate_refusals group by refusal`); n != 2 {
+		t.Errorf("the refusal came back for %d of 2 documents", n)
+	}
+	other.Exec(`insert into audit_log (tenant_id, document_id, action) select tenant_id, id, 'no_duplicate' from documents where part_of is not null`)
+	other.Exec(`update documents set status = part_from, part_of = null, part_no = null, part_from = null, part_copy = false where part_of is not null`)
+	back("filed f")
+}
