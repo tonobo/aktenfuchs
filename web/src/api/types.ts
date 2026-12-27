@@ -177,12 +177,17 @@ export type Channel = {
   mine?: boolean
 }
 export type ChannelProblem = 'login_expired' | 'login_refused' | 'mailbox_refused' | 'operator' | 'folder'
-export type MailAuth = 'google' | 'microsoft'
+/** `server`: at the mail server itself. */
+export type MailAuth = 'google' | 'microsoft' | 'server'
 export type MailProvider = 'gmail' | 'outlook' | 'icloud' | 'gmx' | 'webde' | 'tonline' | 'yahoo' | 'mailboxorg' | 'posteo' | 'fastmail' | 'other'
 /** An empty provider: nothing is known. `own`: the address has a domain of its own. */
 export type FoundMailbox = { provider: MailProvider | ''; host?: string; port?: number; own: boolean }
 /** A mailbox somebody has signed in to and that is no channel yet. */
 export type MailboxLogin = { id: string; kind: 'imap' | 'jmap'; provider: MailProvider; username: string; auth?: MailAuth }
+/** A mailbox that a sign-in at a mail server opens. `main`: of the person who signed in. */
+export type MailAccount = { id: string; name: string; main: boolean }
+/** Which mail server, by name, and how to connect to it. */
+export type MailServer = { host?: string; certSha256?: string; allowLocal?: boolean }
 export type MailFolder = { name: string; mails: number | null; role?: 'inbox' | 'all' | 'archive' | 'sent' | 'drafts' | 'junk' | 'trash' }
 /** Kinds of mails that a mailbox can be limited to. */
 export type MailPreview = { mails: number; withAttachments: number; more: boolean }

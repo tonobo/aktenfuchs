@@ -212,7 +212,7 @@ The permission and the caps count in euros, with prices in dollars converted at 
 | `aktenfuchs_channel_polls_total` | C | `kind`, `result`: `ok`, `error` | fetches | |
 | `aktenfuchs_channel_poll_duration_seconds` | H | `kind` | | Which kind of server is slow? |
 | `aktenfuchs_mails_total` | C | `via`: `imap`, `jmap`, `smtp`; `result`: `taken`, `known`, `refused`, `failed` | mails seen; a `failed` one is tried again | |
-| `aktenfuchs_mailbox_token_refreshes_total` | C | `provider`: `google`, `microsoft`; `result`: `ok`, `ended`, `operator`, `error` | renewals of sign-ins. `ended`: only the owner can fix it; `operator`: the registration of this server is no longer accepted | |
+| `aktenfuchs_mailbox_token_refreshes_total` | C | `provider`: `google`, `microsoft`, `server` (the mail server itself, whichever it is); `result`: `ok`, `ended`, `operator`, `error` | renewals of sign-ins. `ended`: only the owner can fix it; `operator`: the registration of this server is no longer accepted | |
 | `aktenfuchs_smtp_connections` | G | | open connections to the mail receiver | |
 | `aktenfuchs_smtp_logins_total` | C | `result`: `ok`, `refused`, `limited`, `error` | sign-ins of printers | Is somebody guessing? |
 | `aktenfuchs_smtp_recipients_refused_total` | C | `reason`: `unknown`, `not_ready`, `login`, `sender` | recipients not accepted: no such address, a channel without password and senders, no sign-in, sender not on the list | Why does the printer not get through? |

@@ -12,7 +12,8 @@ import { Area, Loaded, refusal, useAct } from '../parts'
 import { checkDraft, emptyDraft, FETCHING, PLACE, serverErrors, toConfig, type Draft } from './config'
 import { FolderPicker, suggestFolder } from './folders'
 import { ConfigFields, PasswordInput } from './form'
-import { AUTH_NAME, isAuth, isProvider, problemOf, PROVIDER_KEYS, providerOf, PROVIDERS, reasonOf } from './providers'
+import { ServerSignIn, Accounts } from './accounts'
+import { AUTH_NAME, hostOf, isAuth, isProvider, problemOf, PROVIDER_KEYS, providerOf, PROVIDERS, reasonOf } from './providers'
 import { SetupForm } from './setup'
 import { OutLink, ProviderGuide, SignInButton, useAdvice } from './signin'
 
@@ -113,7 +114,7 @@ function Login({ provider, found, address, setAddress, go, reason }: AddressProp
   const passwords = provider !== 'outlook'
   return (
     <Area back="channels" title={t('mailbox.connect', { name })} description={p.auth ? undefined : t(provider === 'other' ? 'mailbox.otherText' : 'mailbox.guideText')}>
-      {reason && <Banner tone="warn" title={t('mailbox.notConnected')}>{t(`mailbox.signin.${reasonOf(reason)}`, { name: p.auth ? AUTH_NAME[p.auth] : name })}{reason === 'mailbox' && provider === 'outlook' && <> {t('mailbox.outlookImap')}</>}</Banner>}
+      {reason && <Banner tone="warn" title={t('mailbox.notConnected')}>{t(`mailbox.signin.${reasonOf(reason)}`, { name: p.auth ? AUTH_NAME[p.auth] : provider === 'other' ? t('mailbox.server') : name })}{reason === 'mailbox' && provider === 'outlook' && <> {t('mailbox.outlookImap')}</>}</Banner>}
       {p.auth ? (
         <Loaded query={ways} rows={2}>
           {() => (
@@ -170,15 +171,23 @@ function PasswordLogin({ provider, found, address, field, setMissing, go, back }
     fields: ['host', 'port', 'url', 'username', 'password', 'certSha256'],
     onDone: (r) => { if (r.id) go({ way: 'mailbox', login: r.id }) },
   })
+  // What the person names goes before what the address says.
+  const named = kind === 'jmap' ? hostOf(draft.url) : draft.host !== found?.host ? (draft.host ?? '').trim() : ''
+  const place = { ...(named ? { host: named } : {}), ...(draft.certSha256 ? { certSha256: draft.certSha256 } : {}), ...(draft.allowLocal ? { allowLocal: true } : {}) }
+  const ask = () => (named || isAddress(address) ? { ...(isAddress(address) ? { address: address.trim() } : {}), ...place } : null)
+  const [asked, setAsked] = useState(() => (other ? ask() : null))
+  const server = useQuery(queries.mailServer(asked))
   const failed = login.data && 'problem' in login.data ? login.data : null
   const answer = useRef<HTMLDivElement>(null)
   useEffect(() => { if (failed) answer.current?.scrollIntoView?.({ block: 'center' }) }, [failed])
   const change = (d: Draft) => { login.reset(); setDraft(d) }
   const shown = tried ? { ...serverErrors(login.error), ...errors } : {}
+  const direct = other && server.data?.host
   return (
     <form
       noValidate
       className="flex flex-col gap-6"
+      onBlur={() => { if (other) setAsked(ask()) }}
       onSubmit={(e) => {
         e.preventDefault()
         setTried(true)
@@ -188,6 +197,7 @@ function PasswordLogin({ provider, found, address, field, setMissing, go, back }
       }}
     >
       <ProviderGuide provider={provider} />
+      {other && <ServerSignIn looking={server.isLoading} host={server.data?.host} server={asked ?? {}} onLeave={() => keep(address)} />}
       <div className="flex flex-col gap-5">
         {field}
         {other ? (
@@ -222,7 +232,7 @@ function PasswordLogin({ provider, found, address, field, setMissing, go, back }
         </Banner></div>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" busy={login.isPending}>{t('mailbox.signIn')}</Button>
+        <Button type="submit" variant={direct ? 'secondary' : 'primary'} busy={login.isPending}>{t('mailbox.signIn')}</Button>
         {back}
       </div>
     </form>
@@ -238,6 +248,7 @@ function Finish({ id, go }: { id: string; go: Steps['go'] }) {
   if (login.error instanceof ApiError && login.error.code === 'not_found')
     return <Area back="channels" title={t('way.mailbox')}><EmptyState title={t('mailbox.lateTitle')} action={again}>{t('mailbox.lateText')}</EmptyState></Area>
   if (!login.data) return <Area back="channels" title={t('way.mailbox')}><Loaded query={login}>{() => null}</Loaded></Area>
+  if (login.data.auth === 'server') return <Accounts login={login.data} go={go} />
   return <Folder login={login.data} go={go} />
 }
 

@@ -350,7 +350,7 @@ func claim(ctx context.Context, a *app.App, c feed.Channel, renew bool) (t feed.
 		if t.Client.Issuer != c.Config.URL {
 			return feed.Problem("This sign-in is not for this mail server.")
 		}
-		if time.Until(t.Expires) > early && !(renew && t.Access == c.Token.Access) {
+		if time.Until(t.Expires) > early && (!renew || t.Access != c.Token.Access) {
 			sealed = nil
 			return nil
 		}

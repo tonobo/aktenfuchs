@@ -333,12 +333,17 @@ export const api = {
     create: (of: MailboxRef, name: string) => post<void>(`/${of.of}/${e(of.id)}/folders`, { name }),
   },
   mailboxes: {
-    ways: () => get<{ signIn: Record<T.MailAuth, boolean> }>('/mailboxes'),
+    ways: () => get<{ signIn: Partial<Record<T.MailAuth, boolean>> }>('/mailboxes'),
     find: (address: string) => post<T.FoundMailbox>('/mailboxes/find', { address }),
+    /** Whether people can sign in at their mail server; empty: no. */
+    server: (body: { address?: string } & T.MailServer) => post<{ host: string }>('/mailboxes/server', body),
     login: (body: { provider: T.MailProvider; kind?: 'imap' | 'jmap'; config: T.Channel['config'] }) =>
       post<T.MailboxLogin | { id?: undefined; problem: T.ChannelProblem | ''; detail: string }>('/mailboxes/login', body),
-    signIn: (body: { auth: T.MailAuth; address?: string; channelId?: string }) => post<{ url: string }>('/mailboxes/sign-in', body),
+    signIn: (body: { auth: T.MailAuth; address?: string; channelId?: string } & T.MailServer) => post<{ url: string }>('/mailboxes/sign-in', body),
     get: (id: string) => get<T.MailboxLogin>(`/mailboxes/${e(id)}`),
+    accounts: (id: string) => get<T.List<T.MailAccount>>(`/mailboxes/${e(id)}/accounts`),
+    /** Makes a channel of each, switched off. */
+    connect: (id: string, accounts: { id: string; tenantId: string }[]) => post<T.List<T.Channel>>(`/mailboxes/${e(id)}/channels`, { accounts }),
     preview: (id: string, body: { folder: string; sinceDays: number }, signal?: AbortSignal) => json<T.MailPreview>('POST', `/mailboxes/${e(id)}/preview`, { body, signal }),
   },
   pdfPasswords: {

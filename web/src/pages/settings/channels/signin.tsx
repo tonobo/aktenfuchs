@@ -1,7 +1,7 @@
 import { ExternalLinkIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ChannelProblem, type MailAuth, type MailProvider } from '@/api'
+import { api, type ChannelProblem, type MailAuth, type MailProvider, type MailServer } from '@/api'
 import { leaveTo } from '@/lib/leave'
 import { Button } from '@/ui'
 import { useAct } from '../parts'
@@ -14,12 +14,12 @@ export const OutLink = ({ href, children }: { href: string; children: ReactNode 
   </a>
 )
 
-/** Goes to Google or Microsoft. A plain button: "Sign in with" and the logos have rules of their own. */
-export function SignInButton({ auth, address, channelId, disabled, onLeave, children }: { auth: MailAuth; address?: string; channelId?: string; disabled?: () => boolean; onLeave?: () => void; children?: ReactNode }) {
+/** Goes to Google, Microsoft or the mail server. A plain button: "Sign in with" and the logos have rules of their own. */
+export function SignInButton({ auth, address, channelId, server, disabled, onLeave, children }: { auth: MailAuth; address?: string; channelId?: string; server?: MailServer; disabled?: () => boolean; onLeave?: () => void; children?: ReactNode }) {
   const { t } = useTranslation('settings')
-  const go = useAct(() => api.mailboxes.signIn({ auth, address, channelId }), {
+  const go = useAct(() => api.mailboxes.signIn({ auth, address, channelId, ...server }), {
     refresh: [],
-    conflict: t('mailbox.notSetUp', { name: AUTH_NAME[auth] }),
+    conflict: auth === 'server' ? t('mailbox.noServerSignIn') : t('mailbox.notSetUp', { name: AUTH_NAME[auth] }),
     onDone: ({ url }) => { onLeave?.(); leaveTo(url) },
   })
   return (
@@ -55,8 +55,8 @@ export function ProviderGuide({ provider }: { provider: MailProvider }) {
 /** What to do now, instead of what the server said. */
 export function useAdvice() {
   const { t, i18n } = useTranslation('settings')
-  return (problem: ChannelProblem, provider: MailProvider = 'other', auth?: MailAuth) => {
+  return (problem: ChannelProblem, provider: MailProvider = 'other', signer?: string) => {
     const own = `mailbox.advice.${problem}_${provider}`
-    return t(i18n.exists(`settings:${own}`) ? own : `mailbox.advice.${problem}`, { name: auth ? AUTH_NAME[auth] : PROVIDERS[provider].name })
+    return t(i18n.exists(`settings:${own}`) ? own : `mailbox.advice.${problem}`, { name: signer ?? PROVIDERS[provider].name })
   }
 }
