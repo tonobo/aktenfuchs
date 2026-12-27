@@ -147,6 +147,8 @@ Read [ai-and-privacy.md](ai-and-privacy.md) first.
 
 ### Models and effort
 
+For `MODEL_EXTRACT` we recommend `Qwen/Qwen4-35B-A3B`: in our tests it read nearly every amount, while GLM Flash often wrote the name of a field instead, which aktenfuchs drops.
+
 Thinking counts as output, so it costs money and time. aktenfuchs always sends an effort to Hetzner, because GLM thinks a lot without one. The words do not mean the same for every model. As tried at Hetzner on 2026-12-27:
 
 | Model | Accepts | Remark |

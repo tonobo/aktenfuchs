@@ -2,12 +2,14 @@ package ingest_test
 
 import (
 	"fmt"
+	"io/fs"
 	"strings"
 	"sync"
 	"testing"
 
 	"aktenfuchs/internal/fakeai"
 	"aktenfuchs/internal/model"
+	"aktenfuchs/migrations"
 )
 
 // Documents that wait at the same time share a request. One that may not go out
@@ -48,5 +50,42 @@ func TestVectorsOfManyInOneRequest(t *testing.T) {
 	again(func() { e.policy(ids[3], model.AINone) })
 	if n := e.count(`select count(*) from chunks where (embedding is null) <> (document_id = $1)`, ids[3]); n != 0 {
 		t.Errorf("%d passages are wrong", n)
+	}
+}
+
+// 0043 has documents read again whose amount is missing, and only those. What
+// a person has written stays.
+func TestAmountsAreReadAgain(t *testing.T) {
+	t.Parallel()
+	e := start(t)
+	e.fake.Know(letter)
+	anna := e.User("Anna")
+	lost, plain := e.add(anna, "Rechnung.pdf", textPDF(letter)).ID, e.add(anna, "Brief.pdf", textPDF("Liebe Anna, bis bald.")).ID
+	had := facts(e.get(anna, lost))["gross"]
+	if had == "" {
+		t.Fatal("the letter has no amount")
+	}
+	if status, code := e.As(anna).JSON("PATCH", "/documents/"+string(lost), map[string]any{"title": "Mein Titel"}, nil); status != 200 {
+		t.Fatal(status, code)
+	}
+	e.Exec(`delete from facts where document_id = $1`, lost)
+	e.Exec(`update document_ingest set auto = auto - 'facts' where document_id = $1`, lost)
+	before := e.count(`select count(*) from jobs where kind = 'classify'`)
+	sql, err := fs.ReadFile(migrations.Files, "0043_amounts.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // the second time there is nothing left to do
+		e.Exec(string(sql))
+		e.WaitForJobs()
+	}
+	if n := e.count(`select count(*) from jobs where kind = 'classify'`) - before; n != 1 {
+		t.Errorf("%d documents are read again", n)
+	}
+	if d := e.get(anna, lost); facts(d)["gross"] != had || d.Title != "Mein Titel" {
+		t.Errorf("%q %v", d.Title, facts(d))
+	}
+	if d := e.get(anna, plain); d.Processing != nil {
+		t.Errorf("%+v", d.Processing)
 	}
 }

@@ -41,9 +41,7 @@ func (s *service) Extract(ctx context.Context, r model.ExtractRequest, out any) 
 		Model: name, Effort: to.efforts[use],
 		Messages:       []wireMessage{{Role: model.TurnSystem, Content: r.System}, {Role: model.TurnUser, Content: r.Prompt}},
 		ResponseFormat: &wireFormat{"json_schema", wireSchema{cmp.Or(r.SchemaName, "answer"), true, r.Schema}},
-	}
-	if use == model.UseSort {
-		req.Temperature = new(float64) // the same question gets the same answer
+		Temperature:    new(float64), // the same question gets the same answer
 	}
 	if r.System == "" {
 		req.Messages = req.Messages[1:]
