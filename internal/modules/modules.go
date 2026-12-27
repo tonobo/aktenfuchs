@@ -15,6 +15,7 @@ import (
 	"aktenfuchs/internal/deadlines"
 	"aktenfuchs/internal/demo"
 	"aktenfuchs/internal/documents"
+	"aktenfuchs/internal/duplicates"
 	"aktenfuchs/internal/einvoice"
 	"aktenfuchs/internal/escl"
 	"aktenfuchs/internal/export"
@@ -56,6 +57,7 @@ var all = []struct {
 	{"tips", tips.Register},
 	{"ingest", ingest.Register},
 	{"stacks", stacks.Register},
+	{"duplicates", duplicates.Register},
 	{"search", search.Register},
 	{"chat", chat.Register},
 	{"mcp", mcp.Register},

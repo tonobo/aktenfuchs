@@ -34,6 +34,7 @@ const (
 	ReasonLowConfidence = "low_confidence"
 	ReasonTagShares     = "tag_shares"
 	ReasonOtherChannel  = "other_channel"
+	ReasonDuplicate     = "duplicate" // the copy is shared, see app_duplicate_gives
 	ReasonNewOwner      = "new_owner" // whose tag or channel is shared
 
 	TipDeadlinesWeek     = "deadlines_week"
@@ -41,6 +42,7 @@ const (
 	TipShareSuggested    = "share_suggested"    // title, name
 	TipHandoverWaiting   = "handover_waiting"   // count
 	TipStacksFound       = "stacks_found"       // count
+	TipDuplicatesFound   = "duplicates_found"   // count
 	TipInboxWaiting      = "inbox_waiting"      // count
 	TipChannelError      = "channel_error"      // name
 	TipChannelLogin      = "channel_login"      // name
@@ -58,9 +60,12 @@ const (
 	HistoryUnfiled          = "unfiled"
 	HistoryUpdated          = "updated"
 	HistoryTrashed          = "trashed"
-	HistoryJoined           = "joined"  // it became a part of a stack
-	HistoryMadeOf           = "made_of" // the stack itself
-	HistoryApart            = "apart"   // it is no part any more
+	HistoryJoined           = "joined"        // it became a part of a stack
+	HistoryMadeOf           = "made_of"       // the stack itself
+	HistoryApart            = "apart"         // it is no part any more
+	HistoryDuplicateOf      = "duplicate_of"  // it stands behind another one now
+	HistoryHasDuplicate     = "has_duplicate" // the other one
+	HistoryNoDuplicate      = "no_duplicate"  // of both, when that ended
 	HistoryRestored         = "restored"
 	HistoryMoved            = "moved"
 	HistoryShared           = "shared"

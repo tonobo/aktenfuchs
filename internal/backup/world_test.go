@@ -251,6 +251,10 @@ func (w *world) fillRest() {
 		{`insert into mailbox_rules (tenant_id, channel_id, sender, action) select tenant_id, id, 'post@example.org', 'always' from channels where tenant_id = $1`, []any{a}},
 		{`insert into stack_proposals (tenant_id, documents) values ($1, array[$2, gen_random_uuid()])`, []any{a, doc}},
 		{`insert into stack_refusals (refusal, document_id, size) values (gen_random_uuid(), $1, 2)`, []any{doc}},
+		{`insert into document_prints values ($1, 1, '{1}', '{2}')`, []any{doc}},
+		{`insert into duplicate_proposals (tenant_id, documents) values ($1, array[$2, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid])`, []any{a, doc}},
+		{`insert into duplicate_refusals (refusal, document_id) values (gen_random_uuid(), $1)`, []any{doc}},
+		{`insert into duplicate_gifts (copy_id, main_id, gifts) values ($1, $1, '{}')`, []any{doc}},
 		{`insert into periodic (name) values ('sweep') on conflict do nothing`, nil},
 	} {
 		w.Exec(s.sql, s.args...)

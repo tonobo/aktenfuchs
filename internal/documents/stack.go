@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"aktenfuchs/internal/documents/lock"
+	"aktenfuchs/internal/duplicates"
 	"aktenfuchs/internal/httpx"
 	"aktenfuchs/internal/model"
 	"aktenfuchs/internal/stacks"
@@ -36,7 +37,7 @@ func (m *module) Apart(ctx context.Context, tx pgx.Tx, id model.ID) ([]model.ID,
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `select id from documents where part_of = $1 order by part_no`, id)
+	rows, err := tx.Query(ctx, `select id from documents where part_of = $1 and not part_copy order by part_no`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +48,11 @@ func (m *module) Apart(ctx context.Context, tx pgx.Tx, id model.ID) ([]model.ID,
 	if len(ids) == 0 {
 		return nil, httpx.ErrConflict.With("The document is not made of others.")
 	}
-	if _, err := tx.Exec(ctx, `update documents set status = part_from, part_of = null, part_no = null, part_from = null, part_closed = false, updated_at = now() where part_of = $1`, id); err != nil {
+	// The same letter in one piece shall not go into the trash with the stack.
+	if err := duplicates.SeparateAll(ctx, tx, &m.app.Services, id); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `update documents set status = part_from, part_of = null, part_no = null, part_from = null, part_closed = false, updated_at = now() where part_of = $1 and not part_copy`, id); err != nil {
 		return nil, err
 	}
 	// aktenfuchs neither joins them again by itself nor asks.

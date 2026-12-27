@@ -46,6 +46,9 @@ func titled(m *Metadata) string {
 	if m.PartOf == nil {
 		return m.Title
 	}
+	if m.PartOf.Copy {
+		return fmt.Sprintf("%s (Duplikat von „%s“)", cmp.Or(m.Title, "Dokument"), m.PartOf.Title)
+	}
 	return fmt.Sprintf("%s (Teil %d von „%s“)", cmp.Or(m.Title, "Dokument"), m.PartOf.Position, m.PartOf.Title)
 }
 

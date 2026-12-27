@@ -340,6 +340,12 @@ func (r *restorer) insert(ctx context.Context, tx pgx.Tx, source fs.FS, dir stri
 			return err
 		}
 	}
+	for _, x := range m.KeepBoth {
+		if _, err := tx.Exec(ctx, `insert into duplicate_refusals (refusal, document_id) values (md5($1::text || $2::text)::uuid, $3) on conflict do nothing`,
+			string(r.tenant), string(x), m.ID); err != nil {
+			return err
+		}
+	}
 	if len(m.History) > 0 {
 		if _, err := tx.Exec(ctx, `select app_restore_history($1, $2::jsonb)`, m.ID, db.JSON(m.History)); err != nil {
 			return err
@@ -421,11 +427,12 @@ func (r *restorer) finish(ctx context.Context) error {
 	for _, p := range r.parts {
 		// Not if somebody has taken the stack apart since, as the history says.
 		if err := r.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
-			_, err := tx.Exec(ctx, `update documents d set part_from = d.status, status = 'part', part_of = w.id, part_no = $4, part_closed = $5 and d.ai_policy = 'none' from documents w
+			_, err := tx.Exec(ctx, `update documents d set part_from = d.status, status = 'part', part_of = w.id, part_no = $4, part_closed = $5 and d.ai_policy = 'none', part_copy = $6 from documents w
 				where d.id = $1 and d.tenant_id = $2 and d.status in ('inbox', 'filed') and w.tenant_id = $2 and w.original_sha256 = $3 and w.id <> d.id and w.status <> 'trashed'
 					and not exists (select 1 from documents o where o.part_of = w.id and o.part_no = $4)
-					and coalesce((select a.action from audit_log a where a.document_id = d.id and a.action in ('joined', 'apart') order by a.at desc, a.id desc limit 1), 'joined') = 'joined'`,
-				p.document, r.tenant, p.SHA256, p.Position, p.Closed)
+					and coalesce((select a.action from audit_log a where a.document_id = d.id and a.action = any (case when $6 then array['duplicate_of', 'no_duplicate'] else array['joined', 'apart'] end)
+						order by a.at desc, a.id desc limit 1), '') not in ('apart', 'no_duplicate')`,
+				p.document, r.tenant, p.SHA256, p.Position, p.Closed, p.Copy)
 			return err
 		}); err != nil {
 			return fmt.Errorf("the stack of document %s: %w", p.document, err)

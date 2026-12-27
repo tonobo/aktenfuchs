@@ -23,6 +23,7 @@ import (
 	"aktenfuchs/internal/dbtest"
 	"aktenfuchs/internal/deadlines"
 	"aktenfuchs/internal/documents"
+	"aktenfuchs/internal/duplicates"
 	"aktenfuchs/internal/einvoice"
 	"aktenfuchs/internal/fakeai"
 	"aktenfuchs/internal/ingest"
@@ -78,7 +79,7 @@ func start(t *testing.T, opts ...option) *env {
 	}
 	t.Cleanup(fake.Close)
 	o := apptest.Options{
-		Modules: []func(*app.App) error{ai.WithRetry(5 * time.Millisecond), einvoice.Register, shares.Register, documents.Register, deadlines.Register, push.Register, stacks.RegisterWith(0), ingest.Register},
+		Modules: []func(*app.App) error{ai.WithRetry(5 * time.Millisecond), einvoice.Register, shares.Register, documents.Register, deadlines.Register, push.Register, stacks.RegisterWith(0), duplicates.Register, ingest.Register},
 		Config:  fake.Configure, Jobs: true,
 	}
 	for _, opt := range opts {

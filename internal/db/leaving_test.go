@@ -51,7 +51,7 @@ var partings = map[string]parting{
 	"chats.tenant_scope":    {leaves: stays, blocked: rests, why: "of the person; every question looks only at what they may see then"},
 	"handovers.from_tenant": content, "handovers.to_tenant": content,
 	"ai_tenants.tenant_id": content, "ai_usage.tenant_id": content, "audit_log.tenant_id": content, "blobs.tenant_id": content, "categories.tenant_id": content,
-	"channels.tenant_id": content, "correspondents.tenant_id": content, "deadlines.tenant_id": content, "document_suggestions.target_tenant": content,
+	"channels.tenant_id": content, "correspondents.tenant_id": content, "deadlines.tenant_id": content, "document_suggestions.target_tenant": content, "duplicate_proposals.tenant_id": content,
 	"documents.tenant_id": content, "export_volumes.tenant_id": content, "exports.tenant_id": content, "firefly_suggestions.tenant_id": content,
 	"import_items.tenant_id": content, "integrations.tenant_id": content, "jobs.tenant_id": content, "left_mails.tenant_id": content, "mail_seen.tenant_id": content,
 	"mailbox_mails.tenant_id": content, "mailbox_rules.tenant_id": content, "mailbox_senders.tenant_id": content, "memberships.tenant_id": content, "pdf_passwords.tenant_id": content,

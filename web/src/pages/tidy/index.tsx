@@ -1,28 +1,31 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, keys, queries, type JoinedStack, type StackPart, type StackProposal } from '@/api'
+import { api, queries, type JoinedStack, type StackProposal } from '@/api'
 import { useScope } from '@/app/scope'
-import { useWritableTenants } from '@/app/session'
-import { DocumentThumb, TenantLabel } from '@/components/document'
 import { useFormat } from '@/lib/format'
 import { MergeDialog } from '@/pages/document/merge-dialog'
 import { Banner, Button, Card, EmptyState, errorText, Page, Section, Skeleton, toast, toastError, toastUndo } from '@/ui'
+import { Duplicate } from './duplicates'
+import { Owner, Sheet, useRefresh } from './parts'
 
 export function TidyPage() {
   const { t } = useTranslation('tidy')
   const scope = useScope()
   const list = useQuery(queries.stacks())
+  const pairs = useQuery(queries.duplicates())
   const mine = <T extends { tenantId: string }>(all: T[] = []) => all.filter((s) => !scope || s.tenantId === scope)
   const open = mine(list.data?.open)
   const joined = mine(list.data?.joined)
+  const twice = mine(pairs.data?.open)
+  const failed = [list, pairs].find((q) => q.isError)
   return (
     <Page title={t('title')}>
       <div className="flex max-w-[52rem] flex-col gap-8">
-        {list.isPending && <Skeleton className="h-64 rounded-md" />}
-        {list.isError && <Banner tone="danger" action={<Button size="sm" onClick={() => void list.refetch()}>{t('retry')}</Button>}>{errorText(list.error)}</Banner>}
-        {list.isSuccess && !open.length && !joined.length && <EmptyState title={t('none')}>{t('noneText')}</EmptyState>}
+        {(list.isPending || pairs.isPending) && <Skeleton className="h-64 rounded-md" />}
+        {failed && <Banner tone="danger" action={<Button size="sm" onClick={() => void failed.refetch()}>{t('retry')}</Button>}>{errorText(failed.error)}</Banner>}
+        {list.isSuccess && pairs.isSuccess && !open.length && !joined.length && !twice.length && <EmptyState title={t('none')}>{t('noneText')}</EmptyState>}
         {joined.length > 0 && (
           <Section title={t('joined.title')}>
             <p className="mb-2 text-sm text-ink-2">{t('joined.text')}</p>
@@ -36,27 +39,15 @@ export function TidyPage() {
             <ul className="flex flex-col gap-3">{open.map((s) => <li key={s.id}><Proposal stack={s} /></li>)}</ul>
           </Section>
         )}
+        {twice.length > 0 && (
+          <Section title={t('twice.title')}>
+            <p className="mb-3 text-sm text-ink-2">{t('twice.text')}</p>
+            <ul className="flex flex-col gap-3">{twice.map((p) => <li key={p.id}><Duplicate pair={p} /></li>)}</ul>
+          </Section>
+        )}
       </div>
     </Page>
   )
-}
-
-function useRefresh() {
-  const client = useQueryClient()
-  return () => {
-    for (const queryKey of [keys.stacks(), keys.documents(), keys.tips(), keys.me()]) void client.invalidateQueries({ queryKey })
-  }
-}
-
-function Sheet({ part, tenantId, size }: { part: StackPart; tenantId: string; size: 'sm' | 'lg' }) {
-  return <DocumentThumb size={size} doc={{ ...part, tenantId, status: 'filed', hasEInvoice: false }} />
-}
-
-/** Whose documents these are, if there can be a doubt. */
-function Owner({ id }: { id: string }) {
-  const tenants = useWritableTenants()
-  const owner = tenants.find((x) => x.id === id)
-  return owner && tenants.length > 1 ? <span className="text-sm text-ink-2"><TenantLabel tenant={owner} /></span> : null
 }
 
 function Joined({ stack }: { stack: JoinedStack }) {

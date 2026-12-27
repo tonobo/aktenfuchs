@@ -29,6 +29,7 @@ export type Db = {
   deadlines: T.Deadline[]
   tips: T.Tip[]
   stacks: T.Stacks
+  duplicates: T.DuplicateProposal[]
   jobs: T.Job[]
   webhooks: T.Webhook[]
   pushEndpoints: string[]
@@ -223,6 +224,7 @@ export function createDb(): Db {
       links: [],
       madeOf: [],
       partOf: null,
+      duplicates: [],
       shares: [],
       history: [{ at: at(added), actor: kind === 'upload' || kind === 'camera' ? mara.name : 'aktenfuchs', action: 'created', detail: { source: kind } }],
       ...d.more,
@@ -298,6 +300,11 @@ export function createDb(): Db {
     facts: [['gross', 'money', '214.37'], ['due_date', 'date', isoDay(-60)]],
     body: ['Sehr geehrte Familie Winterfeld,', 'die Abrechnung der Betriebskosten für 2025 ergibt eine Nachzahlung von 214,37 EUR.'],
     rows: [['Heizung und Warmwasser', '1.102,18 EUR'], ['Hausreinigung', '288,00 EUR'], ['Vorauszahlungen', '-1.175,81 EUR']],
+  })
+  const again = add({
+    title: 'Scan Nebenkosten', from: 'Hausverwaltung Reuter', day: -96, added: 70, cat: 'housing', via: 'camera', pages: 5,
+    facts: [['gross', 'money', '214.37']],
+    body: ['Sehr geehrte Familie Winterfeld,', 'die Abrechnung der Betriebskosten für 2025 ergibt eine Nachzahlung von 214,37 EUR.'],
   })
   add({
     title: 'Steuerbescheid 2025', from: 'Finanzamt Falkenbrück', day: -41, cat: 'tax', tags: ['Steuer 2026'], via: 'camera', pages: 6,
@@ -415,7 +422,6 @@ export function createDb(): Db {
     { id: newId(), kind: 'url', title: 'Kundenportal', url: 'https://portal.example.org/abrechnung' },
   )
   const dup = add({ title: 'Kfz-Versicherung (Kopie)', from: 'Kranich Versicherung', day: -18, added: 33, status: 'inbox', via: 'camera', pages: 3, cat: 'insurance', body: ['Ihr Beitrag für das Versicherungsjahr 2027.'] })
-  dup.duplicateOf = kfz.id
 
   const deadlines: T.Deadline[] = documents
     .filter((d) => d.status === 'filed' || d.status === 'inbox')
@@ -515,6 +521,12 @@ export function createDb(): Db {
       }],
       joined: [],
     },
+    duplicates: [{
+      id: newId(), tenantId: costs.tenantId, mixed: false,
+      documents: [paper(costs, true, []), paper(again, false, ['Eingegangen'])],
+    }, {
+      id: newId(), tenantId: kfz.tenantId, mixed: true, documents: [paper(kfz, true, []), paper(dup, false, [])],
+    }],
     tips: [
       { key: 'deadlines_week', params: { count: 3 }, href: '/deadlines' },
       { key: 'missing_attachment', params: { count: 1 }, href: '/inbox' },
@@ -596,3 +608,8 @@ function monthName(monthsAgo: number): string {
   d.setMonth(d.getMonth() - monthsAgo)
   return d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
 }
+
+const paper = (d: T.DocumentDetail, digital: boolean, only: string[]): T.DuplicatePaper => ({
+  id: d.id, title: d.title, pageCount: d.pageCount, mime: d.mime, status: d.status, date: d.docDate, correspondent: d.correspondent?.name ?? '',
+  amount: d.facts.find((f) => f.key === 'gross')?.value ?? '', currency: 'EUR', number: '', source: d.source.kind, addedAt: d.addedAt, hasEInvoice: d.hasEInvoice, digital, only,
+})

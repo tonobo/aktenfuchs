@@ -44,7 +44,7 @@ func TestTogether(t *testing.T) {
 	if got := dbtest.Get[string](h.Env, `select string_agg(kind || ' ' || date || ' ' || (done_at is not null), ',') from deadlines`); got != "due 2025-02-01 true" {
 		t.Errorf("deadlines: %s", got)
 	}
-	if got := dbtest.Get[string](h.Env, `select coalesce(string_agg(distinct kind, ','), '') from jobs where kind not in ('process', 'classify', 'embed', 'stacks.find')`); got != "" {
+	if got := dbtest.Get[string](h.Env, `select coalesce(string_agg(distinct kind, ','), '') from jobs where kind not in ('process', 'classify', 'embed', 'stacks.find', 'duplicates.find')`); got != "" {
 		t.Errorf("the import caused jobs: %s", got)
 	}
 	if n := dbtest.Get[int](h.Env, `select count(*) from document_grants g join tenants t on t.id = g.target_tenant where t.name = 'Eltern'`); n != 1 {

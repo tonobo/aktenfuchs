@@ -97,6 +97,9 @@ var changes = map[string]change{
 	"POST /stacks/{id}/join":              {refused: noSetup},
 	"POST /stacks/{id}/undo":              {refused: noSetup},
 	"POST /stacks/{id}/refuse":            {},
+	"POST /duplicates/{id}/merge":         {bodies: []string{`{"main": "TWICE"}`}, setup: askAboutTwice},
+	"POST /duplicates/{id}/refuse":        {setup: askAboutTwice},
+	"POST /documents/{id}/separate":       {refused: noSetup},
 	"POST /documents/{id}/apart":          {refused: noSetup},
 	"POST /documents/{id}/move":           {bodies: []string{`{"tenantId": "OWN"}`, `{"tenantId": "FIRM", "withMail": true}`}},
 	"PUT /documents/{id}/facts":           {bodies: []string{`{"facts": [{"key": "gross", "type": "money", "value": "1.00", "currency": "EUR"}]}`}, by: "editor"},
@@ -194,6 +197,16 @@ type walker struct {
 	// twins stand for a person on one route of asksOutside each, because its low
 	// limit counts per person.
 	twins map[string]dbtest.Person
+	// twice are two documents that are proposed as duplicates.
+	twice []model.ID
+}
+
+// askAboutTwice puts the question again, whatever other routes have done to the two.
+func askAboutTwice(w *walker) {
+	w.Exec(`update documents set status = 'filed', filed_at = now(), trashed_at = null, trashed_from = null, part_of = null, part_no = null, part_from = null, ai_policy = 'standard' where id = any ($1::uuid[])`, w.twice)
+	w.Exec(`delete from handovers where document_id = any ($1::uuid[])`, w.twice)
+	w.Exec(`delete from jobs where document_id = any ($1::uuid[])`, w.twice)
+	w.Exec(`insert into duplicate_proposals (id, tenant_id, documents) select $1, tenant_id, $2 from documents where id = $3 on conflict do nothing`, w.ids["duplicate"], w.twice, w.twice[0])
 }
 
 // Four who have no right to more than one thing each, and Dora, who left.
@@ -298,6 +311,11 @@ func startWalk(t *testing.T) *walker {
 	e.Exec(`insert into mailbox_mails (tenant_id, channel_id, mail_key, uid, sender, subject, sent_at, sign) values ($1, $2, 'k', 1, 'geheim@example.org', 'GEHEIM-betreff', now(), 'likely')`, a, list)
 	ids["list"] = list
 	ids["stack"] = dbtest.Get[model.ID](e, `insert into stack_proposals (tenant_id, documents) values ($1, $2) returning id`, a, []model.ID{secret, shared})
+	twice := []model.ID{e.Document(a, "GEHEIM-doppelt"), e.Document(a, "GEHEIM-doppelt")}
+	slices.Sort(twice)
+	e.Exec(`insert into pages (document_id, n, text, source) select x, 1, $2, 'pdf_text' from unnest($1::uuid[]) x`, twice,
+		"GEHEIM-Rechnung R-2026-0815 vom 01.03.2026: Lieferung von Birnen, Quitten, Mispeln und Schlehen aus dem Garten hinter der Scheune, zusammen 12,50 EUR")
+	ids["duplicate"], ids["twice"] = dbtest.Get[model.ID](e, `insert into duplicate_proposals (tenant_id, documents) values ($1, $2) returning id`, a, twice), twice[0]
 	ids["fire"] = dbtest.Get[model.ID](e, `select id from firefly_suggestions limit 1`)
 	ids["deadline"] = dbtest.Get[model.ID](e, `select id from deadlines where note = 'GEHEIM-notiz2'`)
 	ids["reminder"] = dbtest.Get[model.ID](e, `select id from deadlines where note = 'GEHEIM-notiz'`)
@@ -308,7 +326,7 @@ func startWalk(t *testing.T) *walker {
 			t.Fatal("no id for " + k)
 		}
 	}
-	w := &walker{Server: s, twins: map[string]dbtest.Person{}, ids: ids, link: dbtest.Get[model.ID](e, `select id from links where title = 'offen-link'`),
+	w := &walker{Server: s, twins: map[string]dbtest.Person{}, ids: ids, twice: twice, link: dbtest.Get[model.ID](e, `select id from links where title = 'offen-link'`),
 		people: map[string]dbtest.Person{"Anna": anna, "offered": ben, "reader": cleo, "editor": frida, "invited": emil, "former": dora},
 		knows:  map[string][]string{"offered": {"offer", "hand"}, "reader": {"shared", "share"}, "editor": {"shared", "reminder"}, "invited": {"firm"}},
 	}
@@ -352,7 +370,7 @@ func (w *walker) ask(t *testing.T, who, method, path, query, body string) (out [
 			}
 		}
 	}
-	body = strings.NewReplacer("TAG", string(w.ids["tag"]), "CORR", string(w.ids["corr"]), "CAT", string(w.ids["cat"]), "SHARED", string(w.ids["shared"]),
+	body = strings.NewReplacer("TAG", string(w.ids["tag"]), "CORR", string(w.ids["corr"]), "CAT", string(w.ids["cat"]), "SHARED", string(w.ids["shared"]), "TWICE", string(w.ids["twice"]),
 		"FIRM", string(w.ids["firm"]), "BEN", string(w.people["offered"].Tenant), "OTHER", string(w.people["offered"].ID), "OWN", string(person.Tenant), "ME", string(person.ID)).Replace(body)
 	if q, rest, ok := strings.Cut(body, " "); ok && strings.HasPrefix(q, "?") {
 		query, body = q, rest

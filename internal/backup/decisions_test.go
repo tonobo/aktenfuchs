@@ -59,7 +59,7 @@ var restored = map[string]decision{
 	"documents": {what: back}, "facts": {what: back}, "firefly_suggestions": {what: back}, "import_items": {what: back},
 	"ingest_mails": {what: back}, "jobs": {what: back}, "left_mails": {what: back}, "links": {what: back}, "mail_seen": {what: back},
 	"mailbox_mails": {what: back, why: "with the channel, paused until resume"}, "mailbox_rules": {what: back}, "mailbox_senders": {what: back}, "document_mails": {what: back}, "pages": {what: back},
-	"search_usage": {what: back}, "sent": {what: back}, "stack_proposals": {what: back}, "stack_refusals": {what: back}, "tags": {what: back}, "tenants": {what: back},
+	"search_usage": {what: back}, "sent": {what: back}, "stack_proposals": {what: back}, "stack_refusals": {what: back}, "document_prints": {what: back}, "duplicate_gifts": {what: back}, "duplicate_proposals": {what: back}, "duplicate_refusals": {what: back}, "tags": {what: back}, "tenants": {what: back},
 }
 
 // letsIn finds the tables that need a reason to come back: somebody gets in with

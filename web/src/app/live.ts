@@ -94,7 +94,7 @@ export function connectEvents(client: QueryClient, url = '/api/v1/events'): () =
     }
     listen<DocumentEvent>('document', onDocument)
     listen<{ count: number }>('inbox', ({ count }) => client.setQueryData<Me>(keys.me(), (me) => me && { ...me, inboxCount: count }))
-    listen('job', () => invalidate(keys.jobs(), keys.stacks(), keys.exports(), keys.adminStatus(), keys.fireflySuggestions()))
+    listen('job', () => invalidate(keys.jobs(), keys.stacks(), keys.duplicates(), keys.exports(), keys.adminStatus(), keys.fireflySuggestions()))
     listen<{ id: string }>('channel', ({ id }) => invalidate(keys.channels(), keys.tips(), keys.mails(id)))
     listen('deadline', () => invalidate(keys.deadlines(), keys.tips()))
     // Joining, leaving and sharing change what the user may see anywhere. Several shares at once come as several events.

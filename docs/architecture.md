@@ -143,6 +143,17 @@ Tests need Postgres 18 with pgvector and pg_trgm; `AKTENFUCHS_TEST_DSN` names a 
 gofmt -l cmd internal && go vet ./... && golangci-lint run ./... && go test -race ./...
 ```
 
+## Duplicates
+
+`internal/duplicates` finds the same paper twice and asks on `/tidy`. No AI is involved, and nothing is ever put together without a person.
+
+- `print.go` makes a fingerprint of a text (minhash over pairs of words without digits), stored in `document_prints`. `app_like_document` finds the few documents with a similar one. Raise `printVersion` when the fingerprint changes, and all are made again in small steps.
+- `compare.go` decides, from the text and the facts alone. What counts is what speaks against it: a number, date, amount, period or name that only one of them has. Misread letters are forgiven, but only where the rest proves that it is the same paper. When in doubt, the answer is no. `TestQuality` measures it.
+- A duplicate is a part (`status = 'part'`, `part_of`, `part_copy`), so everything that hides, locks, moves and deletes parts applies to it as well. It keeps all that it had.
+- `app_duplicate_gives` copies to the main document what it lacks, and writes that down in `duplicate_gifts`; `app_duplicate_takes_back` removes just that, unless somebody has changed it since. Nobody may see more afterwards: shares and tags that share only become suggestions.
+- `free` in `service.go` says which documents may be touched at all. A new reason to leave one alone belongs there.
+- `AKTENFUCHS_TEST_DUPLICATES=20000 go test ./internal/duplicates -run TestLarge -v -timeout 1h` measures a large archive.
+
 ## Backups
 
 `internal/backup` runs in the worker and has these packages, which know nothing about the server: `keys` (recovery keys, key pairs), `format` (objects, manifests, lists), `gfs` (which snapshots stay), `target` (what a place must be able to do, and the test that finds out whether it lies), `s3`, `dir` (a local copy), `reader` (finds and checks snapshots with a recovery key) and `cli`. `keys`, `format`, `target`, `s3` and `reader` also build for WebAssembly, and `cmd/aktenfuchs-backup` for Windows and macOS: `make check-builds`. Keep files, the database and Unix calls out of them.

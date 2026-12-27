@@ -2,11 +2,14 @@ package documents
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
 
 	"aktenfuchs/internal/db"
+	"aktenfuchs/internal/documents/lock"
+	"aktenfuchs/internal/duplicates"
 	"aktenfuchs/internal/events"
 	"aktenfuchs/internal/httpx"
 	"aktenfuchs/internal/model"
@@ -208,25 +211,28 @@ func (m *module) move(ctx context.Context, tx pgx.Tx, id model.ID, in newOwner) 
 
 // Trash implements app.Documents.
 func (m *module) Trash(ctx context.Context, tx pgx.Tx, id model.ID) error {
-	for { // a stack can be a part itself
-		var whole model.ID
-		if err := tx.QueryRow(ctx, `select coalesce((select part_of from documents where id = $1)::text, '')`, id).Scan(&whole); err != nil {
-			return err
-		}
-		if whole == "" {
+	for { // a stack can be a part itself, and a duplicate have another one
+		// The outermost document, and what of it leads to this one.
+		var whole, below model.ID
+		var second bool
+		err := tx.QueryRow(ctx, `with recursive up as (select id, part_of, part_copy from documents where id = $1
+				union all select d.id, d.part_of, d.part_copy from up join documents d on d.id = up.part_of)
+			select w.id, up.id, up.part_copy from up join up w on w.id = up.part_of where w.part_of is null`, id).Scan(&whole, &below, &second)
+		if errors.Is(err, pgx.ErrNoRows) {
 			return m.trash(ctx, tx, id)
 		}
-		for {
-			var outer model.ID
-			if err := tx.QueryRow(ctx, `select coalesce((select part_of from documents where id = $1)::text, '')`, whole).Scan(&outer); err != nil {
-				return err
-			}
-			if outer == "" {
-				break
-			}
-			whole = outer
+		if err != nil {
+			return err
 		}
-		if _, err := m.Apart(ctx, tx, whole); err != nil {
+		if err := lock.Stacks(ctx, tx, false, id); err != nil {
+			return err
+		}
+		if second {
+			_, err = duplicates.Separate(ctx, tx, &m.app.Services, below)
+		} else {
+			_, err = m.Apart(ctx, tx, whole)
+		}
+		if err != nil {
 			return err
 		}
 	}

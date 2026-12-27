@@ -21,7 +21,7 @@ var update = flag.Bool("update", false, "write "+answersFile)
 // answered are the routes whose answers the mock of the web app has to copy.
 // Its tests read the file as well, see web/mock/answers.test.ts.
 var answered = []string{
-	"/me", "/tenants", "/tenants/{id}", "/directory", "/documents", "/documents/{id}", "/documents/{id}/text", "/stacks", "/shares", "/handovers", "/channels",
+	"/me", "/tenants", "/tenants/{id}", "/directory", "/documents", "/documents/{id}", "/documents/{id}/text", "/stacks", "/duplicates", "/shares", "/handovers", "/channels",
 	"/tags", "/correspondents", "/categories", "/pdf-passwords", "/search", "/search/quick", "/chats", "/chats/{id}", "/deadlines", "/stats", "/jobs", "/webhooks", "/exports",
 	"/api-tokens", "/connected-apps", "/me/ai", "/admin/users", "/admin/access", "/admin/ai", "/admin/backup",
 }
@@ -35,8 +35,10 @@ func TestAnswersForTheMock(t *testing.T) {
 	w.Exec(`update users set is_admin = true where id = $1`, anna.ID)
 	// What is not always there, once with and once without.
 	w.Member(w.Tenant("business", "Verein"), anna.ID, "viewer", "active")
-	w.Exec(`update documents set channel_id = $2, source = source || '{"channelName": "Post"}', processing_step = 'ocr', processing_error = 'ocr_failed', duplicate_of = $3 where id = $1`,
-		shared, w.ids["channel"], w.ids["secret"])
+	w.Exec(`update documents set channel_id = $2, source = source || '{"channelName": "Post"}', processing_step = 'ocr', processing_error = 'ocr_failed' where id = $1`,
+		shared, w.ids["channel"])
+	w.ids["copy"] = w.Document(anna.Tenant, "Duplikat")
+	w.Exec(`update documents set part_from = status, status = 'part', part_of = $2, part_no = 1, part_copy = true where id = $1`, w.ids["copy"], w.ids["secret"])
 	w.Exec(`update documents set processing_step = 'ocr' where id = $1`, w.ids["secret"])
 	w.Exec(`insert into document_suggestions (document_id, kind, reason) values ($1, 'auto_file_skipped', 'x')`, shared)
 	w.Exec(`insert into document_files (tenant_id, document_id, role, sha256, mime, size) select tenant_id, $1, 'archive', $2, mime, size from document_files where document_id = $1`,

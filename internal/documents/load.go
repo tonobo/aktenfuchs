@@ -28,7 +28,7 @@ func load(ctx context.Context, tx pgx.Tx, ids []model.ID) ([]model.Document, err
 			d.lang, d.page_count, d.mime, d.size, d.correspondent_id, coalesce(d.correspondent_name, ''),
 			d.category_id, coalesce(d.category_name, ''), d.category_key, own.id, coalesce(own.name, ''), own.key,
 			d.source_kind, d.source::text, d.channel_id, coalesce(ch.name, ''),
-			coalesce(d.processing_step, ''), coalesce(d.processing_error, ''), d.has_einvoice, d.missing_attachment, d.duplicate_of,
+			coalesce(d.processing_step, ''), coalesce(d.processing_error, ''), d.has_einvoice, d.missing_attachment, case when d.part_copy then d.part_of end,
 			d.tenant_id = any (app_read_tenants()),
 			d.tenant_id = any (app_edit_tenants()) or d.part_of is null and exists (select 1 from document_grants g where g.document_id = d.id
 				and g.permission = 'edit' and g.target_tenant = any (app_edit_tenants()))
@@ -205,7 +205,7 @@ func detail(ctx context.Context, tx pgx.Tx, id model.ID) (d model.DocumentDetail
 	if d.Links, err = loadLinks(ctx, tx, id); err != nil {
 		return d, err
 	}
-	if d.MadeOf, err = collect[model.Part](ctx, tx, `select id, title, page_count from documents where part_of = $1 order by part_no`, id); err != nil {
+	if d.MadeOf, err = collect[model.Part](ctx, tx, `select id, title, page_count from documents where part_of = $1 and not part_copy order by part_no`, id); err != nil {
 		return d, err
 	}
 	whole, err := collect[model.Part](ctx, tx, `select w.id, w.title, w.page_count from documents d join documents w on w.id = d.part_of where d.id = $1`, id)
@@ -214,6 +214,9 @@ func detail(ctx context.Context, tx pgx.Tx, id model.ID) (d model.DocumentDetail
 	}
 	if len(whole) > 0 {
 		d.PartOf = &whole[0]
+	}
+	if d.Duplicates, err = collect[model.Part](ctx, tx, `select id, title, page_count from documents where part_of = $1 and part_copy order by part_no`, id); err != nil {
+		return d, err
 	}
 	// Shares through tags and channels are in access.sharedVia. A recipient
 	// cannot change any, so the list is only for the owner's side.

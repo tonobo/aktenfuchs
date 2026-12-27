@@ -65,7 +65,7 @@ func TestTogether(t *testing.T) {
 	if before != after || !strings.Contains(before, "due 2025-02-01 t f, cancel_by 2025-03-01 f t") {
 		t.Errorf("before %s\nafter  %s", before, after)
 	}
-	if got := dbtest.Get[string](other.Env, `select coalesce(string_agg(kind, ','), '') from jobs where kind not in ('process', 'stacks.find')`); got != "" {
+	if got := dbtest.Get[string](other.Env, `select coalesce(string_agg(kind, ','), '') from jobs where kind not in ('process', 'stacks.find', 'duplicates.find')`); got != "" {
 		t.Errorf("the restore caused jobs: %s", got)
 	}
 }

@@ -46,3 +46,23 @@ it('lets people put the chosen documents in order first', async () => {
   fireEvent.click(within(list.getAllByRole('listitem')[0]).getAllByRole('button')[2])
   expect(rows()).toHaveLength(2)
 })
+
+it('shows a duplicate behind its document, and separates it', async () => {
+  const [{ id, documents: [main, copy] }] = (await api.duplicates.list()).open
+  await api.duplicates.merge(id, main.id)
+  await renderPage(['/documents/$documentId', '/inbox'], page, `/documents/${main.id}`)
+  const section = within(await screen.findByRole('region', { name: 'Dasselbe noch einmal' }))
+  expect(section.getByRole('link').getAttribute('href')).toBe(`/documents/${copy.id}`)
+  fireEvent.click(section.getByRole('button', { name: `„${copy.title}“ wieder trennen` }))
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Dasselbe noch einmal' })).toBeNull())
+  expect((await api.documents.get(copy.id)).status).toBe('filed')
+})
+
+it('leads from a duplicate to the document in front', async () => {
+  const [{ id, documents: [main, copy] }] = (await api.duplicates.list()).open
+  await api.duplicates.merge(id, main.id)
+  await renderPage(['/documents/$documentId', '/inbox'], page, `/documents/${copy.id}`)
+  expect(await screen.findByText('Das ist ein Duplikat. Vorne steht ein anderes Dokument.')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Das andere öffnen' }).getAttribute('href')).toBe(`/documents/${main.id}`)
+  expect(screen.queryByText(/Das ist ein Teil von/)).toBeNull()
+})

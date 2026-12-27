@@ -32,7 +32,28 @@
     "apartNamed": "„{{title}}“ wieder trennen",
     "done": "Getrennt, die einzelnen Dokumente sind wieder da"
   },
+  "twice": {
+    "title": "Ist das doppelt?",
+    "text": "Diese Dokumente sehen aus wie zweimal dasselbe Papier. Beim Zusammenlegen wird nichts gelöscht: Das eine steht vorne, das andere liegt dahinter. Du kannst es jederzeit rückgängig machen.",
+    "choose": "Welches soll vorne stehen?",
+    "front": "Steht vorne",
+    "frontNamed": "„{{title}}“ steht vorne",
+    "came": "{{source}}, {{date}}",
+    "digital": "Digitales Original",
+    "scan": "Scan oder Foto",
+    "same": "Gleich:",
+    "differs": "Unterschiedlich:",
+    "unknown": "unbekannt",
+    "words": "Steht nur auf einem",
+    "nothing": "nichts",
+    "field": { "date": "Datum", "correspondent": "Absender", "amount": "Betrag", "number": "Nummer", "pages": "Seiten" },
+    "mixed": "Die beiden sind unterschiedlich freigegeben. Wer nur eines sieht, sieht weiter nur dieses.",
+    "merge": "Zusammenlegen",
+    "refuse": "Beide behalten",
+    "merged": "Zusammengelegt",
+    "refused": "Gut, ich frage nicht wieder"
+  },
   "none": "Hier ist nichts zu tun",
-  "noneText": "Wenn einzelne Seiten zusammengehören könnten, frage ich dich hier.",
+  "noneText": "Wenn Seiten zusammengehören oder etwas doppelt da ist, frage ich dich hier.",
   "retry": "Erneut versuchen"
 }

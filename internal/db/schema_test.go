@@ -118,6 +118,10 @@ func seedEverything(e *dbtest.Env) (anna dbtest.Person, doc model.ID) {
 		{`insert into mailbox_rules (tenant_id, channel_id, sender, action) select tenant_id, id, 'post@example.org', 'never' from channels where tenant_id = $1`, []any{a}},
 		{`insert into stack_proposals (tenant_id, documents) values ($1, array[$2, gen_random_uuid()])`, []any{a, doc}},
 		{`insert into stack_refusals (refusal, document_id, size) values (gen_random_uuid(), $1, 2)`, []any{doc}},
+		{`insert into document_prints values ($1, 1, '{1}', '{2}')`, []any{doc}},
+		{`insert into duplicate_proposals (tenant_id, documents) values ($1, array[$2, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid])`, []any{a, doc}},
+		{`insert into duplicate_refusals (refusal, document_id) values (gen_random_uuid(), $1)`, []any{doc}},
+		{`insert into duplicate_gifts (copy_id, main_id, gifts) values ($1, $1, '{}')`, []any{doc}},
 		{`insert into oauth_tokens (token_hash, grant_id, kind, expires_at) select 'h', id, 'access', now() from oauth_grants`, nil},
 	} {
 		e.Exec(s.sql, s.args...)

@@ -11,6 +11,7 @@ import (
 
 	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/db"
+	"aktenfuchs/internal/duplicates"
 	"aktenfuchs/internal/httpx"
 	"aktenfuchs/internal/model"
 	"aktenfuchs/internal/shares/sharing"
@@ -147,6 +148,10 @@ var rules = []rule{
 	{
 		key: model.TipStacksFound, href: "/tidy", scan: count,
 		sql: `select count(*) from ` + stacks.OpenStacks + ` and p.verdict is distinct from 'no' and $1::date is not null`,
+	},
+	{
+		key: model.TipDuplicatesFound, href: "/tidy", scan: count,
+		sql: `select count(*) from ` + duplicates.Open + ` and $1::date is not null`,
 	},
 	{
 		key: model.TipInboxWaiting, href: "/inbox", scan: count,
