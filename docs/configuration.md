@@ -25,7 +25,7 @@ All settings are environment variables with the prefix `AKTENFUCHS_`. For each o
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `LOG_FORMAT` | `json` | or `text` |
 | `MAX_UPLOAD_MB` | `100` | largest file |
-| `JOB_WORKERS` | `4` | jobs at the same time per worker |
+| `JOB_WORKERS` | `4` | jobs at the same time per worker. Two places are kept for reading documents, up to six of the others sort them with the AI, so 8 is good for large imports |
 | `TEMP_DIR` | system | scratch space for whole files |
 | `EXPORT_DIR` | | where exports are written |
 | `WATCH_ROOT` | | watch folders must lie below it |

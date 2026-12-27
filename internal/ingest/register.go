@@ -24,7 +24,7 @@ const (
 	// Questions to the AI and vectors together leave one of 4 workers free, so
 	// that a queue of them never holds up a new document.
 	processAtOnce  = 2
-	classifyAtOnce = 2
+	classifyAtOnce = 6 // some answers of the AI take a minute, and the others must not wait for them
 	embedAtOnce    = 1
 
 	maxLost = 2 // runs of "process" that ended with the server
