@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"aktenfuchs/internal/app"
+	"aktenfuchs/internal/duplicates"
 	"aktenfuchs/internal/events"
 	"aktenfuchs/internal/ingest/clean"
 	"aktenfuchs/internal/jobs"
@@ -322,6 +323,9 @@ func (s *service) finish(ctx context.Context, id model.ID, a *answer, v vocabula
 			return err
 		}
 		if err := stacks.Later(ctx, tx, d.tenant); err != nil { // only now it can be a part
+			return err
+		}
+		if err := duplicates.Later(ctx, tx, d.tenant, id); err != nil {
 			return err
 		}
 		return events.PublishDocument(ctx, tx, id)

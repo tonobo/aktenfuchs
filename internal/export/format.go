@@ -116,11 +116,13 @@ type Metadata struct {
 	// Deadlines says which deadlines are done or were reminded of. Their dates
 	// come from the facts.
 	Deadlines []Deadline `json:"deadlines,omitempty"`
-	// PartOf is set if the document was joined to another one with others. Then
-	// its status is "part".
+	// PartOf is set if the document was joined to another one with others, or is a
+	// duplicate of it. Then its status is "part".
 	PartOf *PartOf `json:"partOf,omitempty"`
 	// Refusals: documents with the same one do not belong together, as somebody has said.
-	Refusals []Refusal      `json:"refusals,omitempty"`
+	Refusals []Refusal `json:"refusals,omitempty"`
+	// KeepBoth: two documents with the same id are no duplicates, as somebody has said.
+	KeepBoth []model.ID     `json:"keepBoth,omitempty"`
 	History  []HistoryEntry `json:"history"`
 	Pages    []Page         `json:"pages"`
 	// Machine is missing in exports from before it was written.
@@ -199,6 +201,8 @@ type PartOf struct {
 	Status     model.DocStatus `json:"status"`   // if it is taken apart
 	// Closed: it is without AI only because the whole is.
 	Closed bool `json:"closed,omitempty"`
+	// Copy: it is the same paper as that document, not a part of it.
+	Copy bool `json:"copy,omitempty"`
 }
 
 type Origin struct {

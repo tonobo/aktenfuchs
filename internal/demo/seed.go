@@ -264,7 +264,7 @@ func (s *seeder) settle(ctx context.Context) error {
 				}
 				open += jobs.Total
 				for _, j := range jobs.Items {
-					if j.Kind == "stacks.find" { // waits for more documents
+					if j.Kind == "stacks.find" || j.Kind == "duplicates.find" { // waits for more documents
 						open--
 					}
 				}

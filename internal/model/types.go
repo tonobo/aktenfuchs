@@ -372,6 +372,7 @@ type DocumentDetail struct {
 	Links       []Link         `json:"links"`
 	MadeOf      []Part         `json:"madeOf"`
 	PartOf      *Part          `json:"partOf"`
+	Duplicates  []Part         `json:"duplicates"` // the same paper once more, behind this one
 	Shares      []Share        `json:"shares"`
 	History     []HistoryEntry `json:"history"`
 }

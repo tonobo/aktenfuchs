@@ -21,7 +21,7 @@ var update = flag.Bool("update", false, "write "+answersFile)
 // answered are the routes whose answers the mock of the web app has to copy.
 // Its tests read the file as well, see web/mock/answers.test.ts.
 var answered = []string{
-	"/me", "/tenants", "/tenants/{id}", "/directory", "/documents", "/documents/{id}", "/documents/{id}/text", "/stacks", "/shares", "/handovers", "/channels",
+	"/me", "/tenants", "/tenants/{id}", "/directory", "/documents", "/documents/{id}", "/documents/{id}/text", "/stacks", "/duplicates", "/shares", "/handovers", "/channels",
 	"/tags", "/correspondents", "/categories", "/pdf-passwords", "/search", "/search/quick", "/chats", "/chats/{id}", "/deadlines", "/stats", "/jobs", "/webhooks", "/exports",
 	"/api-tokens", "/connected-apps", "/me/ai", "/admin/users", "/admin/access", "/admin/ai", "/admin/backup",
 }

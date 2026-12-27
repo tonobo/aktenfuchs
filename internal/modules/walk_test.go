@@ -97,6 +97,9 @@ var changes = map[string]change{
 	"POST /stacks/{id}/join":              {refused: noSetup},
 	"POST /stacks/{id}/undo":              {refused: noSetup},
 	"POST /stacks/{id}/refuse":            {},
+	"POST /duplicates/{id}/merge":         {bodies: []string{`{"main": "ID"}`}, refused: noSetup},
+	"POST /duplicates/{id}/refuse":        {},
+	"POST /documents/{id}/separate":       {refused: noSetup},
 	"POST /documents/{id}/apart":          {refused: noSetup},
 	"POST /documents/{id}/move":           {bodies: []string{`{"tenantId": "OWN"}`, `{"tenantId": "FIRM", "withMail": true}`}},
 	"PUT /documents/{id}/facts":           {bodies: []string{`{"facts": [{"key": "gross", "type": "money", "value": "1.00", "currency": "EUR"}]}`}, by: "editor"},
@@ -295,6 +298,7 @@ func startWalk(t *testing.T) *walker {
 	e.Exec(`insert into mailbox_mails (tenant_id, channel_id, mail_key, uid, sender, subject, sent_at, sign) values ($1, $2, 'k', 1, 'geheim@example.org', 'GEHEIM-betreff', now(), 'likely')`, a, list)
 	ids["list"] = list
 	ids["stack"] = dbtest.Get[model.ID](e, `insert into stack_proposals (tenant_id, documents) values ($1, $2) returning id`, a, []model.ID{secret, shared})
+	ids["duplicate"] = dbtest.Get[model.ID](e, `insert into duplicate_proposals (tenant_id, documents) values ($1, array[least($2::uuid, $3::uuid), greatest($2::uuid, $3::uuid)]) returning id`, a, secret, shared)
 	ids["fire"] = dbtest.Get[model.ID](e, `select id from firefly_suggestions limit 1`)
 	ids["deadline"] = dbtest.Get[model.ID](e, `select id from deadlines where note = 'GEHEIM-notiz2'`)
 	ids["reminder"] = dbtest.Get[model.ID](e, `select id from deadlines where note = 'GEHEIM-notiz'`)

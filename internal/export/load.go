@@ -182,14 +182,19 @@ func (l *loader) parts(ctx context.Context, tx pgx.Tx, ids []model.ID, byID map[
 		return err
 	}
 	var whole PartOf
-	if err := each("stacks", `select d.id, w.id, coalesce(w.original_sha256, ''), w.title, d.part_no, d.part_from, d.part_closed from documents d join documents w on w.id = d.part_of
+	if err := each("stacks", `select d.id, w.id, coalesce(w.original_sha256, ''), w.title, d.part_no, d.part_from, d.part_closed, d.part_copy from documents d join documents w on w.id = d.part_of
 		where d.id = any ($1::uuid[]) and w.tenant_id = $2`, byOwner,
-		[]any{&whole.DocumentID, &whole.SHA256, &whole.Title, &whole.Position, &whole.Status, &whole.Closed}, func(m *Metadata) { m.PartOf = new(whole) }); err != nil {
+		[]any{&whole.DocumentID, &whole.SHA256, &whole.Title, &whole.Position, &whole.Status, &whole.Closed, &whole.Copy}, func(m *Metadata) { m.PartOf = new(whole) }); err != nil {
 		return err
 	}
 	var refusal Refusal
 	if err := each("refusals", `select document_id, refusal, size from stack_refusals where document_id = any ($1::uuid[]) order by refusal`, byDocument,
 		[]any{&refusal.ID, &refusal.Size}, func(m *Metadata) { m.Refusals = append(m.Refusals, refusal) }); err != nil {
+		return err
+	}
+	var both model.ID
+	if err := each("duplicates", `select document_id, refusal from duplicate_refusals where document_id = any ($1::uuid[]) order by refusal`, byDocument,
+		[]any{&both}, func(m *Metadata) { m.KeepBoth = append(m.KeepBoth, both) }); err != nil {
 		return err
 	}
 	var o Origin

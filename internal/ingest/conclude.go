@@ -12,6 +12,7 @@ import (
 
 	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/db"
+	"aktenfuchs/internal/duplicates"
 	"aktenfuchs/internal/events"
 	"aktenfuchs/internal/ingest/clean"
 	"aktenfuchs/internal/jobs"
@@ -142,6 +143,9 @@ func (s *service) conclude(ctx context.Context, id model.ID, c *content) error {
 			return err
 		}
 		if err := stacks.Later(ctx, tx, d.tenant); err != nil {
+			return err
+		}
+		if err := duplicates.Later(ctx, tx, d.tenant, id); err != nil {
 			return err
 		}
 		step, problem := "", ""
