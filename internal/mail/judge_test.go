@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"strings"
 	"sync"
 	"testing"
@@ -13,6 +14,7 @@ import (
 	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/dbtest"
 	"aktenfuchs/internal/model"
+	"aktenfuchs/migrations"
 )
 
 // judgeAI answers with what a function says and keeps the prompts.
@@ -146,5 +148,29 @@ func TestReadable(t *testing.T) {
 	}
 	if got := readable([]byte(strings.Repeat("ä", 5000)), "", "", false); len([]rune(got)) != judgeText {
 		t.Errorf("%d characters", len([]rune(got)))
+	}
+}
+
+// What only passes on a scan is a document, and 0046 has such mails asked about again.
+func TestPassedOnIsADocument(t *testing.T) {
+	t.Parallel()
+	for kind, want := range map[string]string{"passed": "document", "bill": "bill", "nothing": "nothing", "else": "", "": ""} {
+		if got := (verdict{Kind: kind}).known(); got != want {
+			t.Errorf("%s: %s", kind, got)
+		}
+	}
+	x := startList(t)
+	for _, m := range []string{withFile("1", "Scan", "Hallo", "application/pdf", "1.PDF"), withFile("2", "Mein", "Hallo", "application/pdf", "2.pdf"), plain("3", "Rechnung", "Hallo")} {
+		x.add(t, m, time.Now())
+	}
+	x.all(t)
+	x.Exec(`update mailbox_mails set verdict = 'nothing', asked = 1, decision = case when subject = 'Mein' then 'leave' end`)
+	sql, err := fs.ReadFile(migrations.Files, "0046_scans.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.Exec(string(sql))
+	if got := dbtest.Get[string](x.Env, `select string_agg(subject, ', ') from mailbox_mails where verdict is null and asked = 0`); got != "Scan" {
+		t.Errorf("asked again: %s", got)
 	}
 }
