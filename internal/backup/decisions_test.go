@@ -47,6 +47,8 @@ var restored = map[string]decision{
 	"pdf_passwords":   {what: back, why: "content"},
 	"ai_accounts":     {what: back, why: "the person's own key"},
 	"ai_reservations": {what: back, why: "expire by themselves"},
+	"mail_signins":    {what: back, why: "with the channel, paused until resume"},
+	"mail_clients":    {what: back, why: "only tells mail servers who asks"},
 
 	"access_settings": {what: back}, "ai_settings": {what: back}, "ai_tenants": {what: back}, "ai_usage": {what: back, why: "only counts tokens of a model"}, "ai_user_caps": {what: back},
 	"audit_log": {what: back}, "blob_checks": {what: back}, "blob_chunks": {what: back}, "blobs": {what: back}, "categories": {what: back},

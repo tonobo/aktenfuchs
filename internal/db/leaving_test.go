@@ -34,14 +34,14 @@ var (
 var partings = map[string]parting{
 	"webhooks.created_by":           {leaves: ends, blocked: ends, on: `created_by = $1 and enabled`},
 	"integrations.created_by":       {leaves: ends, blocked: ends, on: `created_by = $1 and (secret is not null or config->>'enabled' = 'true')`},
-	"channels.connected_by":         {leaves: ends, blocked: ends, on: `connected_by = $1 and secret is not null`},
+	"channels.connected_by":         {leaves: ends, blocked: ends, on: `connected_by = $1 and (secret is not null or signin_id is not null)`},
 	"memberships.user_id":           {leaves: ends, blocked: rests, on: `user_id = $1 and tenant_id <> $2 and state = 'active'`},
 	"shares.owner_tenant":           {leaves: ends, blocked: stays, on: `owner_tenant = $2 and revoked_at is null`, why: "somebody who is blocked for a while finds everything as it was; an admin can end it"},
 	"shares.target_tenant":          {leaves: stays, blocked: rests, why: "with an archive, whoever belongs to it"},
 	"document_grants.target_tenant": {leaves: ends, blocked: stays, on: `document_id in (select id from documents where tenant_id = $2) and target_tenant <> $2`, why: "follows shares"},
 
 	"sessions.user_id": private, "api_tokens.user_id": private, "calendar_tokens.user_id": private, "oauth_grants.user_id": private,
-	"push_subscriptions.user_id": private, "mailbox_logins.user_id": private, "ai_accounts.user_id": private, "chats.user_id": private,
+	"push_subscriptions.user_id": private, "mailbox_logins.user_id": private, "mail_signins.user_id": private, "ai_accounts.user_id": private, "chats.user_id": private,
 	"user_identities.user_id": private, "user_passwords.user_id": private, "tenants.user_id": private,
 	"chat_turns.user_id": private, "dismissed_tips.user_id": private, "search_usage.user_id": private, "sent.user_id": private, "ai_user_caps.user_id": private,
 

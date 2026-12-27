@@ -59,7 +59,7 @@ func visit(ctx context.Context, a *app.App, c feed.Channel, withIMAP func(*imapB
 		}
 	}()
 	if c.Kind == model.ChannelJMAP {
-		j, err := enterJMAP(ctx, c)
+		j, err := enterJMAP(ctx, a, c)
 		if err != nil {
 			return err
 		}

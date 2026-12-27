@@ -17,6 +17,7 @@ import (
 
 	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/channels/feed"
+	"aktenfuchs/internal/channels/signin"
 )
 
 const (
@@ -49,11 +50,21 @@ type jmapClient struct {
 	*http.Client
 	c           feed.Channel
 	bearer      bool
+	renew       func(context.Context) (string, error) // gets another token; nil: there is none
+	session     jmapSession
 	apiURL      string
 	downloadURL string
 	account     string
 	folder      string // id
 	moveTo      string // id
+}
+
+type jmapSession struct {
+	Username        string                 `json:"username"`
+	APIURL          string                 `json:"apiUrl"`
+	DownloadURL     string                 `json:"downloadUrl"`
+	PrimaryAccounts map[string]string      `json:"primaryAccounts"`
+	Accounts        map[string]jmapAccount `json:"accounts"`
 }
 
 type jmapEmail struct {
@@ -64,8 +75,8 @@ type jmapEmail struct {
 	MailboxIDs map[string]bool `json:"mailboxIds"`
 }
 
-func openJMAP(ctx context.Context, c feed.Channel) (*jmapClient, error) {
-	j, err := enterJMAP(ctx, c)
+func openJMAP(ctx context.Context, a *app.App, c feed.Channel) (*jmapClient, error) {
+	j, err := enterJMAP(ctx, a, c)
 	if err != nil {
 		return nil, err
 	}
@@ -79,9 +90,25 @@ func openJMAP(ctx context.Context, c feed.Channel) (*jmapClient, error) {
 	return j, nil
 }
 
-// enterJMAP logs in.
-func enterJMAP(ctx context.Context, c feed.Channel) (*jmapClient, error) {
-	j := &jmapClient{Client: c.Config.HTTP(), c: c}
+// enterJMAP logs in, with a password or a token.
+func enterJMAP(ctx context.Context, a *app.App, c feed.Channel) (*jmapClient, error) {
+	j := &jmapClient{c: c}
+	if c.Config.Auth != "" {
+		var err error
+		if j.c.Password, _, err = signin.Access(ctx, a, c, false); err != nil {
+			return nil, err
+		}
+		j.bearer = true
+		if !c.Trial {
+			j.renew = func(ctx context.Context) (string, error) {
+				last := c
+				last.Token.Access = j.c.Password
+				token, _, err := signin.Access(ctx, a, last, true)
+				return token, err
+			}
+		}
+	}
+	j.Client = c.Config.HTTP()
 	if err := j.connect(ctx); err != nil {
 		j.CloseIdleConnections()
 		return nil, err
@@ -101,14 +128,8 @@ func (j *jmapClient) connect(ctx context.Context) error {
 			tries = append(tries, base.JoinPath(p).String())
 		}
 	}
-	var session struct {
-		APIURL          string                     `json:"apiUrl"`
-		DownloadURL     string                     `json:"downloadUrl"`
-		PrimaryAccounts map[string]string          `json:"primaryAccounts"`
-		Accounts        map[string]json.RawMessage `json:"accounts"`
-	}
 	for i, u := range tries {
-		err = j.getSession(ctx, u, &session)
+		err = j.getSession(ctx, u, &j.session)
 		var status httpStatus
 		// Only "not here" leads to the next guess.
 		if err == nil || i == len(tries)-1 || !errors.As(err, &status) || status.code == http.StatusUnauthorized || status.code >= 500 {
@@ -118,22 +139,29 @@ func (j *jmapClient) connect(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if j.account = session.PrimaryAccounts[jmapMail]; j.account == "" {
+	if id := j.c.Config.AccountID; id != "" {
+		if !j.session.Accounts[id].mail() {
+			return feed.Coded{Code: feed.CodeMailboxRefused, Text: "The sign-in is good, but the mail server does not open this mailbox with it."}
+		}
+		j.account = id
+	} else if j.account = j.session.PrimaryAccounts[jmapMail]; j.account == "" {
 		return feed.Problem("This account has no mailbox.")
 	}
-	if j.apiURL, err = j.resolve(base, session.APIURL); err != nil {
+	if j.apiURL, err = j.resolve(base, j.session.APIURL); err != nil {
 		return err
 	}
-	j.downloadURL, err = j.resolve(base, session.DownloadURL)
+	j.downloadURL, err = j.resolve(base, j.session.DownloadURL)
 	return err
 }
 
 // resolve accepts the addresses the server names, on other hosts too, as large
 // providers do. The server has the password anyway, but it must not travel
-// without encryption, and addresses inside this machine stay out of reach.
+// without encryption, and addresses inside this machine stay out of reach. A
+// token of a sign-in goes to no other host.
 func (j *jmapClient) resolve(base *url.URL, s string) (string, error) {
 	u, err := base.Parse(strings.NewReplacer("{", "%7B", "}", "%7D").Replace(s))
-	if err != nil || s == "" || u.User != nil || u.Scheme != "https" && u.Scheme != base.Scheme {
+	if err != nil || s == "" || u.User != nil || u.Scheme != "https" && u.Scheme != base.Scheme ||
+		j.c.Config.Auth != "" && (u.Scheme != base.Scheme || !strings.EqualFold(u.Host, base.Host)) {
 		return "", feed.Problem("The mail server names an address that cannot be used.")
 	}
 	return strings.NewReplacer("%7B", "{", "%7D", "}").Replace(u.String()), nil
@@ -181,6 +209,7 @@ func (j *jmapClient) send(ctx context.Context, method, u string, body []byte) (*
 	if j.c.Password == "" {
 		return nil, errNobody
 	}
+	renewed := false
 	for {
 		r, err := http.NewRequestWithContext(ctx, method, u, bytes.NewReader(body))
 		if err != nil {
@@ -206,7 +235,18 @@ func (j *jmapClient) send(ctx context.Context, method, u string, body []byte) (*
 			j.bearer = true // the password is an API token
 			continue
 		}
+		if resp.StatusCode == http.StatusUnauthorized && j.renew != nil && !renewed {
+			// The token has ended, maybe before its time.
+			if j.c.Password, err = j.renew(ctx); err != nil {
+				return nil, err
+			}
+			renewed = true
+			continue
+		}
 		s := httpStatus{resp.StatusCode, feed.Clean(resp.Header.Get("Location"))}
+		if j.c.Config.Auth != "" && (s.code == http.StatusUnauthorized || s.code == http.StatusForbidden) {
+			return nil, errors.Join(feed.Coded{Code: feed.CodeMailboxRefused, Text: "The mail server does not accept the sign-in."}, s)
+		}
 		return nil, errors.Join(s.problem(), s)
 	}
 }
@@ -385,7 +425,7 @@ func fetchJMAP(ctx context.Context, a *app.App, c feed.Channel) (feed.Result, er
 	if err := readState(c, st); err != nil {
 		return feed.Result{}, err
 	}
-	j, err := openJMAP(ctx, c)
+	j, err := openJMAP(ctx, a, c)
 	if err != nil {
 		return feed.Result{}, err
 	}
@@ -630,10 +670,10 @@ func sortedKeys(m map[string]int) []string {
 	return keys
 }
 
-func checkJMAP(ctx context.Context, c feed.Channel) (string, error) {
+func checkJMAP(ctx context.Context, a *app.App, c feed.Channel) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
-	j, err := openJMAP(ctx, c)
+	j, err := openJMAP(ctx, a, c)
 	if err != nil {
 		return "", err
 	}

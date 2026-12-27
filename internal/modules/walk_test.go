@@ -157,6 +157,8 @@ var changes = map[string]change{
 	"POST /mailboxes/find":                                {bodies: []string{`{"address": "x"}`}, refused: noService},
 	"POST /mailboxes/login":                               {bodies: []string{`{}`}, refused: noService},
 	"POST /mailboxes/sign-in":                             {bodies: []string{`{"channelId": "ID"}`}, refused: noService},
+	"POST /mailboxes/server":                              {bodies: []string{`{}`}, refused: noService},
+	"POST /mailboxes/{id}/channels":                       {bodies: []string{`{"accounts": [{"id": "x", "tenantId": "ID"}]}`}, refused: noService},
 	"POST /mailboxes/{id}/folders":                        {bodies: []string{`{"name": "x"}`}, refused: noService},
 	"POST /mailboxes/{id}/preview":                        {bodies: []string{`{}`}, refused: noService},
 	"POST /exports":                                       {bodies: []string{`{"tenantId": "ID", "format": "zip"}`}},
@@ -177,6 +179,7 @@ var blind = map[string]string{
 	"GET /mailboxes/guide":              "the same for everybody",
 	"GET /channels/guide":               "the same for everybody",
 	"GET /mailboxes/{id}":               "asks the mailbox, see internal/channels",
+	"GET /mailboxes/{id}/accounts":      "asks the mailbox, see internal/channels",
 	"GET /mailboxes/{id}/folders":       "asks the mailbox, see internal/channels",
 	"GET /channels/{id}/folders":        "asks the mailbox, see internal/channels",
 }

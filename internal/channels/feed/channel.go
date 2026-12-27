@@ -19,7 +19,7 @@ import (
 	"aktenfuchs/internal/tenancy"
 )
 
-const columns = `id, tenant_id, kind, name, coalesce(address, ''), enabled, config, secret, token, state, created_at, coalesce(connected_by::text, '')`
+const columns = `id, tenant_id, kind, name, coalesce(address, ''), enabled, config, secret, token, state, created_at, coalesce(connected_by::text, ''), coalesce(signin_id::text, '')`
 
 // ErrNoChannel means that the channel is gone or switched off.
 var ErrNoChannel = errors.New("the channel does not exist or is switched off")
@@ -40,6 +40,7 @@ type Channel struct {
 	State     []byte // JSON, belongs to the kind
 	CreatedAt time.Time
 	Owner     model.ID // of a mailbox: who signed in
+	SignIn    model.ID // at the mail server; it has the tokens, not Token, see package signin
 }
 
 // SecretContext binds a sealed password to its channel, see config.Seal.
@@ -48,7 +49,15 @@ func SecretContext(id model.ID) string { return "channel:" + string(id) }
 // TokenContext is SecretContext for the tokens.
 func TokenContext(id model.ID) string { return "channel-token:" + string(id) }
 
-// Token is what a sign-in at Google or Microsoft gave us.
+// Client is what a mail server has registered this instance as.
+type Client struct {
+	Issuer string `json:"issuer"`
+	ID     string `json:"id"`
+	Secret string `json:"secret,omitempty"`
+	Basic  bool   `json:"basic,omitempty"` // the secret goes into the header
+}
+
+// Token is what a sign-in gave us.
 type Token struct {
 	Access  string    `json:"access"`
 	Refresh string    `json:"refresh"`
@@ -56,6 +65,10 @@ type Token struct {
 	// Ended: the provider no longer accepts Refresh. Only a new sign-in helps, so
 	// nobody asks again.
 	Ended bool `json:"ended,omitzero"`
+	// Of a sign-in at the mail server itself: whom the tokens are for, and the
+	// name of who signed in there.
+	Client Client `json:"client,omitzero"`
+	Login  string `json:"login,omitempty"`
 }
 
 // Seal encrypts the tokens for a channel.
@@ -104,7 +117,7 @@ func Get(ctx context.Context, a *app.App, tx pgx.Tx, id model.ID) (Channel, erro
 
 func scan(a *app.App, row pgx.Row) (c Channel, err error) {
 	var secret, token []byte
-	if err := row.Scan(&c.ID, &c.Tenant, &c.Kind, &c.Name, &c.Address, &c.Enabled, &c.Config, &secret, &token, &c.State, &c.CreatedAt, &c.Owner); err != nil {
+	if err := row.Scan(&c.ID, &c.Tenant, &c.Kind, &c.Name, &c.Address, &c.Enabled, &c.Config, &secret, &token, &c.State, &c.CreatedAt, &c.Owner, &c.SignIn); err != nil {
 		return c, err
 	}
 	c.Config.Address = c.Address

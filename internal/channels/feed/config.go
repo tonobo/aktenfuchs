@@ -47,7 +47,7 @@ var (
 		model.ChannelESCL:  {"url", "certSha256", "allowLocal"},
 	}
 	// Filled in by the server and ignored when they come back.
-	readOnlyKeys = []string{"hasPassword", "smtpHost", "smtpPort", "smtpSecurity", "auth", "provider"}
+	readOnlyKeys = []string{"hasPassword", "smtpHost", "smtpPort", "smtpSecurity", "auth", "accountId", "provider"}
 )
 
 // Config holds the settings of all kinds; each uses its own part.
@@ -61,10 +61,13 @@ type Config struct {
 	Username string `json:"username,omitempty"`
 	// Auth names who signs the user in, package signin; empty: a password. Only
 	// the server sets it, together with Host and Port.
-	Auth    string `json:"auth,omitempty"`
-	Folder  string `json:"folder,omitempty"`
-	Keyword string `json:"keyword,omitempty"` // set on fetched mails
-	MoveTo  string `json:"moveTo,omitempty"`  // folder for fetched mails, instead of the keyword
+	Auth string `json:"auth,omitempty"`
+	// AccountID is the mailbox at a JMAP server; empty: the main one of the user.
+	// Only the server sets it.
+	AccountID string `json:"accountId,omitempty"`
+	Folder    string `json:"folder,omitempty"`
+	Keyword   string `json:"keyword,omitempty"` // set on fetched mails
+	MoveTo    string `json:"moveTo,omitempty"`  // folder for fetched mails, instead of the keyword
 	// SinceDays is how old mails may be that are there at the start; 0 takes
 	// all. Later ones are always taken.
 	SinceDays *int `json:"sinceDays,omitempty"`

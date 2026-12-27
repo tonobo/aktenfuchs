@@ -61,6 +61,6 @@ func Check(ctx context.Context, a *app.App, c feed.Channel) (detail string, err 
 	case model.ChannelIMAP:
 		return checkIMAP(ctx, a, c)
 	default:
-		return checkJMAP(ctx, c)
+		return checkJMAP(ctx, a, c)
 	}
 }
