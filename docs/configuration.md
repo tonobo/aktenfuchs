@@ -135,7 +135,7 @@ Read [ai-and-privacy.md](ai-and-privacy.md) first.
 | `MODEL_SORT` | as `MODEL_EXTRACT` | quick questions: which mails matter, which pages belong together |
 | `MODEL_CHAT_EFFORT`, `MODEL_EXTRACT_EFFORT`, `MODEL_SORT_EFFORT` | `low`, for Qwen `none` | how much the model thinks, see [below](#models-and-effort). `MODEL_SORT_EFFORT` follows `MODEL_EXTRACT_EFFORT` as long as the model is the same |
 | `MODEL_EMBED` | `BAAI/bge-m3` | must return 1024 dimensions |
-| `AI_REQUESTS_PER_MINUTE` | `100` | per model. Lists of mails take four fifths of it at most |
+| `AI_REQUESTS_PER_MINUTE` | `100` | per provider, all models together. Lists of mails take four fifths of it at most |
 | `EUR_PER_USD` | `0.9` | converts prices in dollars for the [caps](ai-and-privacy.md#who-may-use-ai-and-who-pays). An estimate, not a daily rate |
 | `AI_PRICES` | | prices of models that aktenfuchs does not know or that have changed, as JSON by model: `{"some-model":{"in":0.5,"cached":0.1,"out":2}}` per million tokens, `{"some-ocr":{"page":4}}` per 1000 pages, in the currency of the provider |
 | `OCR_PROVIDER` | `tesseract` | or `mistral` |

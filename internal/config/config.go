@@ -85,7 +85,7 @@ type Config struct {
 	// How much the models think: MODEL_CHAT_EFFORT, MODEL_EXTRACT_EFFORT and MODEL_SORT_EFFORT.
 	EffortChat, EffortExtract, EffortSort string
 	ModelEmbed                            string // MODEL_EMBED, must give 1024 dimensions
-	AIRequestsMin                         int    // AI_REQUESTS_PER_MINUTE per model, default 100
+	AIRequestsMin                         int    // AI_REQUESTS_PER_MINUTE per provider, default 100
 	// EURPerUSD (EUR_PER_USD, default 0.9) turns prices in dollars into euros
 	// for the caps and the overview. An estimate.
 	EURPerUSD float64

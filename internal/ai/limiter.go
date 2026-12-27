@@ -10,7 +10,7 @@ import (
 
 const maxQueue = 30 * time.Second // longest time to wait for a free slot
 
-// limiter spreads the requests to each model over the minute, as the providers
+// limiter spreads the requests with each key over the minute, as the providers
 // do. It counts for this process only; with several, the provider's 429 does
 // the rest.
 type limiter struct {
@@ -39,13 +39,13 @@ func (l *limiter) bucket(model string) *bucket {
 
 // wait returns when a request may be sent. Background work leaves some slots
 // free, so that people do not wait behind an import.
-func (l *limiter) wait(ctx context.Context, model string, perMinute int, background bool) error {
+func (l *limiter) wait(ctx context.Context, key, model string, perMinute int, background bool) error {
 	if perMinute <= 0 {
 		perMinute = 1 << 20 // no limit of our own
 	}
 	end := time.Now().Add(maxQueue)
 	for {
-		d := l.take(model, perMinute, background, time.Now())
+		d := l.take(key, model, perMinute, background, time.Now())
 		if d <= 0 {
 			return ctx.Err()
 		}
@@ -58,16 +58,16 @@ func (l *limiter) wait(ctx context.Context, model string, perMinute int, backgro
 	}
 }
 
-// take uses a slot or returns how long to wait for one.
-func (l *limiter) take(model string, perMinute int, background bool, now time.Time) time.Duration {
+// take uses a slot of the key, unless the model is blocked, or returns how long to wait for one.
+func (l *limiter) take(key, model string, perMinute int, background bool, now time.Time) time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	b := l.bucket(model)
+	b := l.bucket(key)
 	burst := min(20, max(1, float64(perMinute)/10))
 	perSecond := float64(perMinute) / 60
 	b.tokens = min(burst, b.tokens+now.Sub(b.at).Seconds()*perSecond)
 	b.at = now
-	if d := b.blocked.Sub(now); d > 0 {
+	if d := l.bucket(model).blocked.Sub(now); d > 0 {
 		return d
 	}
 	need := 1.0

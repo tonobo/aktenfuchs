@@ -100,7 +100,7 @@ func (s *service) send(ctx context.Context, c call) (model.AIUsage, error) {
 	for try := 1; ; try++ {
 		var used tokens
 		start := time.Now()
-		err := s.limits.wait(ctx, c.bucket(), s.cfg.AIRequestsMin, actor.UserID == "")
+		err := s.limits.wait(ctx, c.limit(), c.bucket(), s.cfg.AIRequestsMin, actor.UserID == "")
 		metrics.Since(s.metrics.AIWait.WithLabelValues(name), start)
 		if err == nil {
 			reservation, refused := s.reserve(ctx, c, body)

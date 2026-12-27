@@ -237,6 +237,15 @@ func (c call) labels() (provider, name string) {
 	return c.provider, c.model
 }
 
+// limit is what requests are counted by. The providers count all of one key
+// together, whatever the model. What somebody else's provider does is not known.
+func (c call) limit() string {
+	if c.to.account == "" {
+		return c.provider
+	}
+	return c.bucket()
+}
+
 // bucket keeps the limits of each key apart: what the provider of one person
 // refuses must not stop others, nor that person after a change.
 func (c call) bucket() string {

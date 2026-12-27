@@ -12,7 +12,7 @@ func TestLimiterSpreadsRequestsAndPrefersPeople(t *testing.T) {
 	var l limiter
 	now := time.Now()
 	count := func(background bool, now time.Time) (n int) {
-		for l.take("m", 60, background, now) <= 0 {
+		for l.take("m", "m", 60, background, now) <= 0 {
 			n++
 		}
 		return n
@@ -23,13 +23,16 @@ func TestLimiterSpreadsRequestsAndPrefersPeople(t *testing.T) {
 	if n := count(false, now); n != 2 {
 		t.Errorf("a person got %d slots, want the last two", n)
 	}
-	if d := l.take("m", 60, false, now); d < 900*time.Millisecond || d > 1100*time.Millisecond {
+	if d := l.take("m", "m", 60, false, now); d < 900*time.Millisecond || d > 1100*time.Millisecond {
 		t.Errorf("next slot in %v, want 1s", d)
 	}
 	if n := count(false, now.Add(3*time.Second)); n != 3 {
 		t.Errorf("%d slots after 3 s, want 3", n)
 	}
-	if d := l.take("other", 60, false, now); d > 0 {
+	if d := l.take("m", "another model", 60, false, now); d < 900*time.Millisecond {
+		t.Errorf("the models of a key do not share its slots: %s", d)
+	}
+	if d := l.take("other", "other", 60, false, now); d > 0 {
 		t.Error("models share their slots")
 	}
 }
@@ -39,18 +42,18 @@ func TestLimiterBlocks(t *testing.T) {
 	var l limiter
 	l.block("m", 50*time.Millisecond)
 	start := time.Now()
-	if err := l.wait(t.Context(), "m", 0, false); err != nil || time.Since(start) < 45*time.Millisecond {
+	if err := l.wait(t.Context(), "m", "m", 0, false); err != nil || time.Since(start) < 45*time.Millisecond {
 		t.Errorf("waited %v, %v", time.Since(start), err)
 	}
 	l.block("m", time.Hour)
 	var f *failure
-	if err := l.wait(t.Context(), "m", 0, false); !errors.As(err, &f) || f.wait < 59*time.Minute {
+	if err := l.wait(t.Context(), "m", "m", 0, false); !errors.As(err, &f) || f.wait < 59*time.Minute {
 		t.Errorf("a long block: %v", err)
 	}
 	l.block("n", 10*time.Second)
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
 	defer cancel()
-	if err := l.wait(ctx, "n", 0, false); !errors.Is(err, context.DeadlineExceeded) {
+	if err := l.wait(ctx, "n", "n", 0, false); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("canceled: %v", err)
 	}
 	if a, b := l.outage("m"), l.outage("m"); b <= a {
