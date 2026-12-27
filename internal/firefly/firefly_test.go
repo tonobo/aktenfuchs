@@ -260,12 +260,11 @@ func TestStaleLogin(t *testing.T) {
 	e, f := setup(t, true), newFake(t)
 	anna := e.User("Anna")
 	e.connect(anna, f)
-	e.WaitForJobs() // connecting starts a scan, which must not find the bill below
 	f.mu.Lock()
 	f.bookings = []booking{{"1", "withdrawal", "2026-04-02", "89.90", "Stadtwerke"}}
 	f.mu.Unlock()
+	e.ByGroup(anna, true) // before the bill is there, because the app scans once at its start
 	bill := e.bill(anna, "Strom", "2026-03-20", "89.90", "Stadtwerke")
-	e.ByGroup(anna, true)
 	for range 2 {
 		if err := e.scan(context.Background()); err != nil {
 			t.Fatal(err)
