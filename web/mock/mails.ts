@@ -64,9 +64,9 @@ export function mailList() {
       return { more: Math.max(0, after - before), fewer: Math.max(0, before - after) }
     },
     judge: (on: boolean, senders = false) => { judging = on; sifting = on && (sifting || senders) },
-    take(latest = Infinity) {
+    take() {
       since ??= new Date().toISOString()
-      const fit = new Set(all().filter((m) => m.choice === 'take' && !m.takenAt).sort((a, b) => b.sentAt.localeCompare(a.sentAt)).slice(0, latest).map((m) => m.key))
+      const fit = new Set(all().filter((m) => m.choice === 'take' && !m.takenAt).map((m) => m.key))
       const batch = newId()
       for (const m of mails) if (fit.has(m.key)) Object.assign(m, { batch, takenAt: new Date().toISOString() })
       if (fit.size) batches.unshift({ id: batch, mails: fit.size, last: new Date().toISOString() })

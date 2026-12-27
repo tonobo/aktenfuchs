@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -472,22 +471,13 @@ func (m *module) chooseTake(w http.ResponseWriter, r *http.Request) error {
 		Mails int      `json:"mails"`
 	}
 	out.Batch = model.NewID()
-	latest := 1 << 30
-	if s := r.URL.Query().Get("latest"); s != "" {
-		var err error
-		if latest, err = strconv.Atoi(s); err != nil || latest < 1 || latest > 1<<30 {
-			return httpx.Invalid("latest", "invalid")
-		}
-	}
 	err := m.changing(r, func(ctx context.Context, tx pgx.Tx, c feed.Channel) error {
 		if _, err := tx.Exec(ctx, `update channels set choosing_since = coalesce(choosing_since, now()) where id = $1`, c.ID); err != nil {
 			return err
 		}
 		tag, err := tx.Exec(ctx, `update mailbox_mails m set batch = $2, taken_at = null, undoing = false, restoring = m.documents || m.known <> '{}'
-			from (select o.mail_key from mailbox_list l join mailbox_mails o on o.channel_id = l.channel_id and o.mail_key = l.mail_key
-				where l.channel_id = $1 and l.choice = 'take' and o.problem is null and (o.undoing or o.taken_at is null and o.batch is null)
-				order by o.sent_at desc, o.mail_key limit $3) l
-			where m.channel_id = $1 and m.mail_key = l.mail_key`, c.ID, out.Batch, latest)
+			from mailbox_list l where l.channel_id = $1 and m.channel_id = $1 and l.mail_key = m.mail_key and l.choice = 'take' and m.problem is null
+				and (m.undoing or m.taken_at is null and m.batch is null)`, c.ID, out.Batch)
 		if err != nil {
 			return err
 		}

@@ -728,8 +728,6 @@
     "startTitle": "Collect new mails from now on?",
     "takeText": "Their attachments become documents and are filed right away. Mails without an attachment become a document themselves. You can undo this afterwards.",
     "takeNew": "From now on, new mails that fit come by themselves.",
-    "takeFew": "Only the latest {{number}} first",
-    "takeFewTitle": "Take the latest {{number}} mails into the archive first?",
     "takeIt": "Take them",
     "ordered_one": "{{number}} mail is on its way into the archive",
     "ordered_other": "{{number}} mails are on their way into the archive",

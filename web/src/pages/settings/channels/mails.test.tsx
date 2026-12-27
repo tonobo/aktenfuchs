@@ -81,16 +81,3 @@ it('opens a mail before one decides about it', async () => {
   await user.click(within(dialog).getByRole('button', { name: /weglassen/i }))
   await waitFor(() => expect(decide).toHaveBeenCalledWith(expect.any(String), [expect.any(String)], 'leave'))
 })
-
-it('takes only the latest mails first', async () => {
-  const { user, show } = await open()
-  const now = await api.channelMails.choices((await api.channels.list()).items.find((x) => x.kind === 'imap')!.id)
-  vi.spyOn(api.channelMails, 'choices').mockResolvedValue({ ...now, take: 2000 })
-  const take = vi.spyOn(api.channelMails, 'take')
-  await show()
-  await user.click(await screen.findByRole('button', { name: 'Erst die neuesten 50' }))
-  const dialog = await screen.findByRole('alertdialog').catch(() => screen.findByRole('dialog'))
-  expect(dialog.textContent).toContain('Erst die neuesten 50 Mails')
-  await user.click(within(dialog).getByRole('button', { name: 'Übernehmen' }))
-  await waitFor(() => expect(take).toHaveBeenCalledWith(expect.any(String), 50))
-})

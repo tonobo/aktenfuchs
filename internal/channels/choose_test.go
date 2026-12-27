@@ -217,15 +217,6 @@ func TestChooseMails(t *testing.T) {
 	if got = summary(); got.Taken != 0 || got.Take != 3 || titles("trashed") != 3 {
 		t.Errorf("after undo: %+v", got)
 	}
-	// Only the latest first.
-	if status, _ := a.JSON("POST", base+"/take?latest=0", object{}, nil); status != http.StatusUnprocessableEntity {
-		t.Errorf("latest=0: %d", status)
-	}
-	do("/take?latest=2", object{}, &order)
-	if n := dbtest.Get[int](s.Env, `select count(*) from mailbox_mails where batch is not null and sent_at >= (select sent_at from mailbox_list where choice = 'take' order by sent_at desc offset 1 limit 1)`); order.Mails != 2 || n != 2 {
-		t.Errorf("the latest two: %+v, %d", order, n)
-	}
-	do("/undo", object{"batch": order.Batch}, nil)
 	do("/take", object{}, &order)
 	if got = summary(); got.Taken != 3 || titles("trashed") != 0 || titles("filed") != 3 {
 		t.Errorf("taken again: %+v", got)
