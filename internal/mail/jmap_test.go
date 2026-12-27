@@ -40,6 +40,9 @@ type fakeJMAP struct {
 	state int
 	first int // changes before this state are forgotten
 	calls map[string]int
+
+	broken   string // no answer that has this mail
+	searched int
 }
 
 func (f *fakeJMAP) add(box, body string, at time.Time) *fakeMail {
@@ -114,6 +117,13 @@ func (f *fakeJMAP) call(name string, args obj) (out obj, problem string) {
 			slices.Reverse(sorted)
 		}
 		for _, m := range sorted {
+			if all, ok := args["filter"].(obj)["conditions"].([]any); ok { // the search for words
+				f.searched++
+				filter = all[0].(obj)
+				if !slices.ContainsFunc(all[1].(obj)["conditions"].([]any), func(c any) bool { return strings.Contains(m.body, c.(obj)["body"].(string)) }) {
+					continue
+				}
+			}
 			before, _ := time.Parse(time.RFC3339, fmt.Sprint(filter["before"]))
 			after, _ := time.Parse(time.RFC3339, fmt.Sprint(filter["after"]))
 			if filter["hasAttachment"] == true {
@@ -132,11 +142,15 @@ func (f *fakeJMAP) call(name string, args obj) (out obj, problem string) {
 		return obj{"created": obj{"new": obj{"id": "made"}}}, ""
 	case "Email/get":
 		list := []obj{}
+		if f.broken != "" && slices.Contains(args["ids"].([]any), any(f.broken)) {
+			return nil, "serverFail"
+		}
 		for _, m := range f.mails {
 			if slices.Contains(args["ids"].([]any), any(m.id)) {
 				one := obj{"id": m.id, "blobId": "b-" + m.id, "size": len(m.body), "receivedAt": m.at.UTC(), "mailboxIds": obj{m.box: true}}
 				if len(args["properties"].([]any)) != 5 { // more than to fetch it
-					maps.Copy(one, m.head())
+					limit, _ := args["maxBodyValueBytes"].(float64)
+					maps.Copy(one, m.head(int(limit)))
 				}
 				list = append(list, one)
 			}

@@ -1,9 +1,11 @@
 package mail
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -44,7 +46,10 @@ type jmapHead struct {
 	TextBody   []jmapPart
 	// Attachments are all parts that are not text to read, pictures in it included.
 	Attachments []jmapPart
-	BodyValues  map[string]struct{ Value string }
+	BodyValues  map[string]struct {
+		Value       string
+		IsTruncated bool
+	}
 }
 
 func (j *jmapClient) source() string {
@@ -57,7 +62,11 @@ func (j *jmapClient) choose(ctx context.Context, a *app.App, c feed.Channel) (fe
 	if err := readState(c, st); err != nil {
 		return feed.Result{}, err
 	}
-	if src := j.source(); st.Source != src {
+	// Without After the state is that of a mailbox that took everything.
+	if src := j.source(); st.Source != src || st.After.IsZero() {
+		if err := forgetOld(ctx, a, c); err != nil {
+			return feed.Result{}, err
+		}
 		st = &listState{progress: started(c, src), Down: 2, After: time.Now().UTC()}
 		if err := setAside(ctx, a, c, st); err != nil {
 			return feed.Result{}, err
@@ -69,7 +78,8 @@ func (j *jmapClient) choose(ctx context.Context, a *app.App, c feed.Channel) (fe
 }
 
 func (j *jmapClient) list(ctx context.Context, t *taker, st *listState) (more bool, err error) {
-	if st.State == "" {
+	begun := st.State == ""
+	if begun {
 		if more, err = j.listFolder(ctx, t, st); more || err != nil {
 			return more, err
 		}
@@ -79,7 +89,7 @@ func (j *jmapClient) list(ctx context.Context, t *taker, st *listState) (more bo
 		if errors.Is(err, errStale) {
 			t.app.Log.Warn("the mail server has forgotten our state, listing the folder", "channel", t.c.ID)
 			st.State, st.Next = "", ""
-			return true, nil
+			return !begun, nil // or it never knows, and there is no hurry
 		}
 		if err != nil {
 			return false, err
@@ -163,31 +173,155 @@ func (j *jmapClient) listNew(ctx context.Context, t *taker, st *listState, ids [
 		for i, key := range part {
 			ids[i] = idOf(key)
 		}
-		var heads []jmapHead
-		if err := j.get(ctx, ids, map[string]any{"fetchTextBodyValues": true, "maxBodyValueBytes": judgeBytes, "bodyProperties": []string{"partId", "name", "type"}},
-			[]string{"id", "messageId", "from", "subject", "sentAt", "receivedAt", "size", "mailboxIds", "textBody", "attachments", "bodyValues"}, &heads); err != nil {
+		heads, broken, err := j.heads(ctx, ids, []string{"id", "messageId", "from", "subject", "sentAt", "receivedAt", "size", "mailboxIds", "textBody", "attachments"})
+		if err != nil {
 			return added, err
 		}
-		rows := make([]listed, 0, len(heads))
-		for _, m := range heads {
-			if m.MailboxIDs[j.folder] {
-				rows = append(rows, st.jmapRow(m, own))
-			}
-		}
-		if len(rows) == 0 {
+		heads = slices.DeleteFunc(heads, func(m jmapHead) bool { return !m.MailboxIDs[j.folder] })
+		if len(heads)+len(broken) == 0 {
 			continue
 		}
-		if err := t.keep(ctx, func(ctx context.Context, tx pgx.Tx) error { return t.insert(ctx, tx, rows) }); err != nil {
+		words, searched, err := j.withWords(ctx, heads)
+		if err != nil {
 			return added, err
 		}
-		added += len(rows)
+		rows := make([]listed, len(heads))
+		for i, m := range heads {
+			rows[i] = st.jmapRow(m, own, words[m.ID], !searched && m.cut())
+		}
+		if err := t.keep(ctx, func(ctx context.Context, tx pgx.Tx) error {
+			for _, id := range broken {
+				t.app.Log.Warn("a mail cannot be listed", "channel", t.c.ID, "mail", id)
+				if _, err := tx.Exec(ctx, `insert into mailbox_mails (tenant_id, channel_id, mail_key, uid, sent_at, later, sign, problem) values ($1, $2, $3, 0, now(), false, 'unclear', 'unreadable')
+					on conflict (channel_id, mail_key) do update set away = false`, t.c.Tenant, t.c.ID, jmapKey(st.Source, id)); err != nil {
+					return err
+				}
+			}
+			if len(rows) == 0 {
+				return nil
+			}
+			return t.insert(ctx, tx, rows)
+		}); err != nil {
+			return added, err
+		}
+		added += len(rows) + len(broken)
 	}
 	return added, nil
 }
 
-func (st *listState) jmapRow(m jmapHead, own []string) listed {
-	// The time orders the list, as the number does with IMAP.
-	r := listed{Key: jmapKey(st.Source, m.ID), UID: uint32(min(max(m.ReceivedAt.Unix(), 0), 1<<32-1)), Subject: m.Subject, Size: m.Size, Later: m.ReceivedAt.After(st.After)}
+// heads reads mails with the beginning of their text. The server answers for
+// many at once, and one of them must not hold up the others: if an answer fails
+// because of the mails, it goes on in halves, and one alone is read without its
+// text. broken are those that still fail, once another one could be read.
+func (j *jmapClient) heads(ctx context.Context, ids, properties []string) (heads []jmapHead, broken []string, err error) {
+	read := func(ids []string, text bool) error {
+		args, properties := map[string]any{"bodyProperties": []string{"partId", "name", "type"}}, properties
+		if text {
+			args["fetchTextBodyValues"], args["maxBodyValueBytes"] = true, judgeBytes
+			properties = append(slices.Clone(properties), "bodyValues")
+		}
+		var list []jmapHead
+		if err := j.get(ctx, ids, args, properties, &list); err != nil {
+			return err
+		}
+		heads = append(heads, list...)
+		return nil
+	}
+	var first error
+	var try func(ids []string) error
+	try = func(ids []string) error {
+		err := read(ids, true)
+		if err == nil || !ofMails(err) {
+			return err
+		}
+		if n := len(ids) / 2; n > 0 {
+			if err := try(ids[:n]); err != nil {
+				return err
+			}
+			return try(ids[n:])
+		}
+		if err = read(ids, false); err == nil || !ofMails(err) {
+			return err
+		}
+		broken = append(broken, ids...)
+		first = cmp.Or(first, err)
+		return nil
+	}
+	if err := try(ids); err != nil {
+		return nil, nil, err
+	}
+	if len(broken) == len(ids) {
+		return nil, nil, first // perhaps because of the server
+	}
+	return heads, broken, nil
+}
+
+// ofMails reports whether an answer may have failed because of the mails asked for.
+func ofMails(err error) bool {
+	var call refusedCall
+	var status httpStatus
+	return errors.Is(err, errTooMuch) || errors.As(err, &call) && call != "serverUnavailable" ||
+		errors.As(err, &status) && status.code >= 500 && status.code != http.StatusServiceUnavailable
+}
+
+// withWords asks the server which of those mails have one of the words whose text
+// we have only in part. searched is false if it does not say.
+func (j *jmapClient) withWords(ctx context.Context, heads []jmapHead) (found map[string]bool, searched bool, err error) {
+	var from, to time.Time
+	for _, m := range heads {
+		if !m.cut() {
+			continue
+		}
+		if from.IsZero() || m.ReceivedAt.Before(from) {
+			from = m.ReceivedAt
+		}
+		if m.ReceivedAt.After(to) {
+			to = m.ReceivedAt
+		}
+	}
+	if from.IsZero() {
+		return nil, true, nil
+	}
+	words := make([]any, len(textWords))
+	for i, w := range textWords {
+		words[i] = map[string]any{"body": w}
+	}
+	filter := map[string]any{"operator": "AND", "conditions": []any{
+		// A mail cannot be asked for by its id.
+		map[string]any{"inMailbox": j.folder, "after": from.UTC().Format(time.RFC3339), "before": to.UTC().Add(time.Second).Format(time.RFC3339)},
+		map[string]any{"operator": "OR", "conditions": words},
+	}}
+	found = map[string]bool{}
+	seen := 0
+	for range listSteps {
+		var out struct {
+			IDs []string `json:"ids"`
+		}
+		err := j.call(ctx, "Email/query", map[string]any{"filter": filter, "position": seen, "limit": jmapIDs,
+			"sort": []any{map[string]any{"property": "receivedAt", "isAscending": false}}}, &out)
+		var no refusedCall
+		if errors.As(err, &no) {
+			return found, false, nil // subject and attachments remain
+		}
+		if err != nil {
+			return nil, false, err
+		}
+		if len(out.IDs) == 0 {
+			return found, true, nil
+		}
+		for _, id := range out.IDs {
+			found[id] = true
+		}
+		seen += len(out.IDs)
+	}
+	return found, false, nil
+}
+
+func (st *listState) jmapRow(m jmapHead, own []string, inText, unsearched bool) listed {
+	// The time orders the list, as the number does with IMAP. It says what came
+	// after the mailbox was connected, too, but not while the folder is listed
+	// for the first time: mails may be dated ahead, and the clocks may differ.
+	r := listed{Key: jmapKey(st.Source, m.ID), UID: uint32(min(max(m.ReceivedAt.Unix(), 0), 1<<32-1)), Subject: m.Subject, Size: m.Size, Unsearched: unsearched, Later: st.Down <= 1 && m.ReceivedAt.After(st.After)}
 	r.Sent, _ = time.Parse(time.RFC3339, m.SentAt)
 	if len(m.MessageID) > 0 {
 		r.MessageID = m.MessageID[0]
@@ -199,7 +333,7 @@ func (st *listState) jmapRow(m jmapHead, own []string) listed {
 	for i, p := range m.Attachments {
 		parts[i] = attached{p.Name, p.Type}
 	}
-	return r.complete(m.ReceivedAt, parts, own, inTextWords.MatchString(m.Subject+" "+m.text(judgeBytes)))
+	return r.complete(m.ReceivedAt, parts, own, inText || inTextWords.MatchString(m.Subject+" "+m.text(judgeBytes)))
 }
 
 // text is what a person would see of the first text, up to a number of characters.
@@ -210,6 +344,15 @@ func (m jmapHead) text(limit int) string {
 		}
 	}
 	return ""
+}
+
+// cut reports whether there is more text than we have.
+func (m jmapHead) cut() bool {
+	if len(m.TextBody) != 1 {
+		return len(m.TextBody) > 1
+	}
+	v, ok := m.BodyValues[m.TextBody[0].PartID]
+	return !ok || v.IsTruncated
 }
 
 // get reads mails into a list. Those that are gone are missing there.
@@ -229,8 +372,8 @@ func (j *jmapClient) fetch(ctx context.Context, t *taker, l letter) (bool, error
 }
 
 func (j *jmapClient) beginnings(ctx context.Context, ids []string) (map[string]string, error) {
-	var heads []jmapHead
-	if err := j.get(ctx, ids, map[string]any{"fetchTextBodyValues": true, "maxBodyValueBytes": judgeBytes, "bodyProperties": []string{"partId", "type"}}, []string{"id", "textBody", "bodyValues"}, &heads); err != nil {
+	heads, _, err := j.heads(ctx, ids, []string{"id", "textBody"})
+	if err != nil {
 		return nil, err
 	}
 	texts := map[string]string{}

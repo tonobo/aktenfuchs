@@ -74,14 +74,17 @@ function Choose({ channel, choices }: { channel: Channel; choices: MailChoices }
   )
 }
 
+/** To see what becomes of the mails before all of them come. */
+const FEW = 50
+
 function Take({ channel, choices }: { channel: Channel; choices: MailChoices }) {
   const { t } = useTranslation('settings')
   const fmt = useFormat()
-  const [asking, setAsking] = useState(false)
-  const take = useAct(() => api.channelMails.take(channel.id), {
+  const [asking, setAsking] = useState<'all' | 'few'>()
+  const take = useAct((latest?: number) => api.channelMails.take(channel.id, latest), {
     refresh: [keys.mails(channel.id)],
     done: (_v, { mails }) => t('choose.ordered', { count: mails, number: fmt.number(mails) }),
-    onDone: () => setAsking(false),
+    onDone: () => setAsking(undefined),
   })
   const first = !choices.since
   const mails = { count: choices.take, number: fmt.number(choices.take) }
@@ -91,17 +94,20 @@ function Take({ channel, choices }: { channel: Channel; choices: MailChoices }) 
       <p className="text-sm text-ink-2">{t(first ? 'choose.before' : 'choose.after')}</p>
       {choices.waiting > 0 && <p role="status" className="flex items-center gap-2 text-sm"><Spinner />{t('choose.waiting', { count: choices.waiting, number: fmt.number(choices.waiting) })}</p>}
       {(choices.take > 0 || first) && (
-        <div><Button variant="primary" onClick={() => setAsking(true)}>{choices.take ? t('choose.take', mails) : t('choose.start')}</Button></div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" onClick={() => setAsking('all')}>{choices.take ? t('choose.take', mails) : t('choose.start')}</Button>
+          {first && choices.take > FEW && <Button onClick={() => setAsking('few')}>{t('choose.takeFew', { number: fmt.number(FEW) })}</Button>}
+        </div>
       )}
       <ConfirmDialog
-        open={asking}
-        onOpenChange={setAsking}
+        open={asking !== undefined}
+        onOpenChange={() => setAsking(undefined)}
         danger={false}
         busy={take.isPending}
-        title={choices.take ? t('choose.takeTitle', mails) : t('choose.startTitle')}
+        title={asking === 'few' ? t('choose.takeFewTitle', { number: fmt.number(FEW) }) : choices.take ? t('choose.takeTitle', mails) : t('choose.startTitle')}
         description={`${choices.take ? t('choose.takeText') : ''}${first ? ` ${t('choose.takeNew')}` : ''}`.trim()}
         confirmLabel={t(choices.take ? 'choose.takeIt' : 'choose.start')}
-        onConfirm={() => take.mutate()}
+        onConfirm={() => take.mutate(asking === 'few' ? FEW : undefined)}
       />
     </section>
   )

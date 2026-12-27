@@ -728,6 +728,8 @@
     "startTitle": "Neue Mails von jetzt an abholen?",
     "takeText": "Ihre Anhänge werden zu Dokumenten und gleich abgelegt. Mails ohne Anhang werden selbst zum Dokument. Du kannst das danach rückgängig machen.",
     "takeNew": "Von jetzt an kommen neue Mails, die passen, von selbst.",
+    "takeFew": "Erst die neuesten {{number}}",
+    "takeFewTitle": "Erst die neuesten {{number}} Mails ins Archiv übernehmen?",
     "takeIt": "Übernehmen",
     "ordered_one": "{{number}} Mail kommt ins Archiv",
     "ordered_other": "{{number}} Mails kommen ins Archiv",

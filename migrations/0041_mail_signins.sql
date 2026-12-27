@@ -40,6 +40,17 @@ revoke all on function app_signin_serves(uuid) from public;
 alter function app_signin_serves(uuid) owner to aktenfuchs_internal;
 grant execute on function app_signin_serves(uuid) to aktenfuchs_app;
 
+-- New tokens for the old ones. The channel that renewed them may have gone while
+-- the server was asked, and another one still needs them. Who has the old ones
+-- needs no other right.
+create function app_signin_renewed(p_signin uuid, p_old bytea, p_new bytea) returns boolean language sql security definer set search_path = public, pg_temp as $$
+  with done as (update mail_signins set token = p_new, renewing_until = null where id = p_signin and token = p_old returning 1)
+  select exists (select 1 from done)
+$$;
+revoke all on function app_signin_renewed(uuid, bytea, bytea) from public;
+alter function app_signin_renewed(uuid, bytea, bytea) owner to aktenfuchs_internal;
+grant execute on function app_signin_renewed(uuid, bytea, bytea) to aktenfuchs_app;
+
 select app_protect('mail_signins');
 grant select, insert, delete, update (token, renewing_until) on mail_signins to aktenfuchs_app;
 -- The worker acts for a tenant without a user.
@@ -59,6 +70,8 @@ create trigger signin_forgotten before update of connected_by on channels for ea
 -- Tokens that no channel uses are not kept.
 create function app_signin_unused() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
+  -- Of two channels that go at once, the second one waits here and sees that it was the last.
+  perform 1 from mail_signins where id = old.signin_id for update;
   delete from mail_signins s where s.id = old.signin_id and not exists (select 1 from channels c where c.signin_id = s.id);
   return null;
 end $$;

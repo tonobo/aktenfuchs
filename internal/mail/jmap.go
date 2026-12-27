@@ -256,6 +256,14 @@ func wantsBearer(h http.Header) bool {
 	return strings.Contains(all, "bearer") && !strings.Contains(all, "basic")
 }
 
+// errTooMuch is an answer longer than maxJMAP.
+var errTooMuch = errors.New("the answer is too long")
+
+// refusedCall is the type of the error that a method call ended with.
+type refusedCall string
+
+func (r refusedCall) Error() string { return string(r) }
+
 // call makes one method call and reads its result into out.
 func (j *jmapClient) call(ctx context.Context, method string, args map[string]any, out any) error {
 	ctx, cancel := context.WithTimeout(ctx, jmapTimeout)
@@ -273,7 +281,11 @@ func (j *jmapClient) call(ctx context.Context, method string, args map[string]an
 	var answer struct {
 		MethodResponses [][]json.RawMessage `json:"methodResponses"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, maxJMAP)).Decode(&answer); err != nil {
+	limited := &io.LimitedReader{R: resp.Body, N: maxJMAP}
+	if err := json.NewDecoder(limited).Decode(&answer); err != nil {
+		if limited.N <= 0 {
+			err = errTooMuch
+		}
 		return &transportError{fmt.Errorf("jmap: %s: %w", method, err)}
 	}
 	if len(answer.MethodResponses) == 0 || len(answer.MethodResponses[0]) < 2 {
@@ -289,7 +301,7 @@ func (j *jmapClient) call(ctx context.Context, method string, args map[string]an
 		if e.Type == "cannotCalculateChanges" {
 			return errStale
 		}
-		return feed.Problemf("The mail server refused a request (%s: %s).", method, e.Type)
+		return errors.Join(feed.Problemf("The mail server refused a request (%s: %s).", method, e.Type), refusedCall(e.Type))
 	}
 	return json.Unmarshal(answer.MethodResponses[0][1], out)
 }

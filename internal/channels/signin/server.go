@@ -400,7 +400,11 @@ func renewAtServer(ctx context.Context, a *app.App, c feed.Channel, t feed.Token
 	}
 	err = a.DB.Tx(c.Acting(save), func(ctx context.Context, tx pgx.Tx) error {
 		// A sign-in that happened meanwhile wins.
-		_, err := tx.Exec(ctx, `update mail_signins set token = $2, renewing_until = null where id = $1 and token = $3`, c.SignIn, out, sealed)
+		var kept bool
+		err := tx.QueryRow(ctx, `select app_signin_renewed($1, $2, $3)`, c.SignIn, sealed, out).Scan(&kept)
+		if err == nil && !kept {
+			a.Log.Info("a renewed sign-in was replaced or is gone", "channel", c.ID)
+		}
 		return err
 	})
 	return next.Access, errors.Join(answer, err)
@@ -449,6 +453,8 @@ func RenewSignIn(ctx context.Context, a *app.App, tx pgx.Tx, old model.ID, t fee
 	if _, err := tx.Exec(ctx, `update mail_signins set token = $2, renewing_until = null where id = $1`, old, sealed); err != nil {
 		return "", err
 	}
-	_, err = tx.Exec(ctx, `update channels set last_error = null, last_problem = null where signin_id = $1 and last_problem = 'login_expired'`, old)
+	// One that is signed in again at the same moment does this itself.
+	_, err = tx.Exec(ctx, `update channels set last_error = null, last_problem = null where id in (
+		select id from channels where signin_id = $1 and last_problem = 'login_expired' for update skip locked)`, old)
 	return old, err
 }

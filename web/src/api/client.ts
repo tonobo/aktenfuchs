@@ -324,7 +324,7 @@ export const api = {
     decide: (id: string, keys: string[], decision: 'take' | 'leave' | null) => post<void>(`/channels/${e(id)}/mails/decide`, { keys, decision }),
     rule: (id: string, sender: string, action: T.MailRule | null) => post<{ more: number; fewer: number }>(`/channels/${e(id)}/mails/rule`, { sender, action }),
     judge: (id: string, on: boolean, senders = false) => post<void>(`/channels/${e(id)}/mails/judge`, { on, senders }),
-    take: (id: string) => post<{ batch: string; mails: number }>(`/channels/${e(id)}/mails/take`),
+    take: (id: string, latest?: number) => post<{ batch: string; mails: number }>(`/channels/${e(id)}/mails/take${latest ? `?latest=${latest}` : ''}`),
     undo: (id: string, batch: string) => post<{ documents: number }>(`/channels/${e(id)}/mails/undo`, { batch }),
   },
   /** Folders of a mailbox that is a channel, or of a sign-in that will be one. */

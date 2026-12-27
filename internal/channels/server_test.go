@@ -1,13 +1,17 @@
 package channels_test
 
 import (
+	"aktenfuchs/internal/channels/signin"
+	"context"
 	"crypto/tls"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"aktenfuchs/internal/app/apptest"
 	"aktenfuchs/internal/channels/feed/feedtest"
@@ -307,5 +311,71 @@ func TestSignInAtMailServerGoesWrong(t *testing.T) {
 	ask["host"] = p.Host + "/x?y"
 	if got := host(b, ask); got != "" {
 		t.Errorf("no host: %s", got)
+	}
+}
+
+// A channel that goes while it renews the sign-in leaves the new tokens to the
+// other one, and two that go at once leave none.
+func TestSharedSignInOutlivesAChannel(t *testing.T) {
+	t.Parallel()
+	p, s, anna, a := startServer(t)
+	shop := s.Tenant("business", "Laden")
+	s.Member(shop, anna.ID, "admin", "active")
+	connect := func() (one, two model.Channel) {
+		var made model.Page[model.Channel]
+		id := signInThere(t, a, at(p)).Get("login")
+		if status, code := a.JSON("POST", "/mailboxes/"+id+"/channels", object{"accounts": []object{{"id": "main", "tenantId": anna.Tenant}, {"id": "team", "tenantId": shop}}}, &made); status != http.StatusCreated || len(made.Items) != 2 {
+			t.Fatalf("%d %s", status, code)
+		}
+		return made.Items[0], made.Items[1]
+	}
+	one, two := connect()
+	first, second := feedtest.Reload(t, s, one.ID), feedtest.Reload(t, s, two.ID)
+	stale, _, err := signin.Access(t.Context(), s.App, first, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first.Token.Access = stale
+	p.WhileRenewing(func() { s.Exec(`delete from channels where id = $1`, one.ID) })
+	if _, _, err := signin.Access(t.Context(), s.App, first, true); err != nil {
+		t.Error(err)
+	}
+	p.WhileRenewing(nil)
+	token, _, err := signin.Access(t.Context(), s.App, second, false)
+	if err != nil || token == stale {
+		t.Errorf("the new tokens are lost: %v", err)
+	}
+	second.Token.Access = token
+	if _, _, err := signin.Access(t.Context(), s.App, second, true); err != nil {
+		t.Errorf("the next renewal: %v", err)
+	}
+	s.Exec(`delete from channels where id = $1`, two.ID)
+
+	one, two = connect()
+	tx, err := s.Super.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(context.WithoutCancel(t.Context())) }()
+	if _, err := tx.Exec(t.Context(), `delete from channels where id = $1`, one.ID); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error)
+	go func() {
+		_, err := s.Super.Exec(t.Context(), `delete from channels where id = $1`, two.ID)
+		done <- err
+	}()
+	for range 100 { // until it waits for the first
+		var waits bool
+		if err := tx.QueryRow(t.Context(), `select exists (select 1 from pg_locks l join pg_stat_activity a using (pid) where not l.granted and a.datname = current_database())`).Scan(&waits); err != nil || waits {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err := errors.Join(tx.Commit(t.Context()), <-done); err != nil {
+		t.Fatal(err)
+	}
+	if n := dbtest.Get[int](s.Env, `select count(*) from mail_signins`); n != 0 {
+		t.Errorf("%d sign-ins without a channel", n)
 	}
 }

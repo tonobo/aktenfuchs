@@ -31,6 +31,7 @@ type MailServer struct {
 	refresh  string
 	access   string
 	requests int
+	renewing func()
 	// Change edits the metadata before it is sent.
 	change func(map[string]any)
 	// session edits the JMAP session.
@@ -144,6 +145,9 @@ func (s *MailServer) token(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if s.renewing != nil && r.PostFormValue("grant_type") == "refresh_token" {
+		s.renewing()
+	}
 	s.access, s.refresh = "access-"+rand.Text(), "refresh-"+rand.Text()
 	answer(w, http.StatusOK, map[string]any{"access_token": s.access, "refresh_token": s.refresh, "token_type": "Bearer", "expires_in": 3600})
 }
@@ -229,3 +233,10 @@ func (s *MailServer) Clients() (n int) { s.locked(func() { n = len(s.clients) })
 
 // Requests counts those at the token endpoint.
 func (s *MailServer) Requests() (n int) { s.locked(func() { n = s.requests }); return n }
+
+// WhileRenewing calls f before each answer with new tokens.
+func (s *MailServer) WhileRenewing(f func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.renewing = f
+}

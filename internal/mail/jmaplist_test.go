@@ -16,7 +16,7 @@ import (
 )
 
 // head is what a server says of a mail in Email/get.
-func (m *fakeMail) head() obj {
+func (m *fakeMail) head(limit int) obj {
 	r, err := mail.CreateReader(strings.NewReader(m.body))
 	if err != nil {
 		return obj{}
@@ -55,7 +55,9 @@ func (m *fakeMail) head() obj {
 		var b bytes.Buffer
 		_, _ = b.ReadFrom(p.Body)
 		out["textBody"] = append(out["textBody"].([]obj), obj{"partId": id, "name": nil, "type": kind})
-		out["bodyValues"].(obj)[id] = obj{"value": b.String()}
+		if limit > 0 {
+			out["bodyValues"].(obj)[id] = obj{"value": string(b.Next(limit)), "isTruncated": b.Len() > 0}
+		}
 	}
 }
 
@@ -197,5 +199,105 @@ func TestLookAtJMAP(t *testing.T) {
 	x.srv.change(m, func() { m.box = "up" })
 	if _, err := Read(t.Context(), x.App, x.c, key, 0); !errors.Is(err, ErrGone) {
 		t.Errorf("moved away: %v", err)
+	}
+}
+
+// A mail whose text blows up the answer, and one that the server cannot read,
+// hold up nothing.
+func TestJMAPBrokenMails(t *testing.T) {
+	t.Parallel()
+	x := startJMAPList(t)
+	x.drain(t)
+	var b strings.Builder
+	b.WriteString("From: x@example.net\r\nMessage-ID: <big@example.net>\r\nSubject: Riesig\r\nDate: Mon, 02 Nov 2026 10:00:00 +0100\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n")
+	for range 125 { // each control character becomes six
+		b.WriteString("--b\r\nContent-Type: text/plain\r\n\r\n" + strings.Repeat(strings.Repeat("\x01", 900)+"\r\n", 26) + "\r\n")
+	}
+	b.WriteString("--b--\r\n")
+	now := time.Now().Add(time.Minute)
+	x.srv.add("in", b.String(), now)
+	x.srv.broken = x.srv.add("in", plain("1", "Kaputt", "Hallo"), now).id
+	for i := range 5 {
+		x.srv.add("in", mailNo(i), now)
+	}
+	ai := &judgeAI{say: func(string) (string, error) { return "nothing", nil }, kind: func(string) string { return "mixed" }}
+	x.App.Services.SetAI(ai)
+	x.Exec(`update channels set judging_since = now(), sifting_since = now() where id = $1`, x.c.ID)
+	x.drain(t)
+	if got := dbtest.Get[string](x.Env, `select count(*) filter (where problem is null) || ' ' || count(*) filter (where problem = 'unreadable') || ' ' || count(*) filter (where subject = 'Riesig') from mailbox_mails`); got != "6 1 1" {
+		t.Errorf("listed, unreadable, big: %s", got)
+	}
+
+	// Alone, it may be because of the server.
+	x.srv.broken = x.srv.add("in", plain("2", "Allein", "Hallo"), now).id
+	if _, err := fetch(t.Context(), x.App, feedtest.Reload(t, x.Server, x.c.ID)); err == nil {
+		t.Error("no error")
+	}
+	x.srv.broken = ""
+	x.drain(t)
+	if n := dbtest.Get[int](x.Env, `select count(*) from mailbox_mails where subject = 'Allein' and problem is null`); n != 1 {
+		t.Errorf("%d listed once the server works", n)
+	}
+}
+
+// What was in the folder before is never taken without a choice, whatever its date.
+func TestJMAPDatedAhead(t *testing.T) {
+	t.Parallel()
+	x := startJMAPList(t)
+	x.srv.add("in", withFile("1", "Rechnung 1", "Hallo", "application/pdf", "r.pdf"), time.Now().AddDate(1, 0, 0))
+	x.srv.add("in", withFile("2", "Rechnung 2", "Hallo", "application/pdf", "r.pdf"), time.Now().Add(20*time.Second))
+	x.drain(t)
+	x.Exec(`update channels set choosing_since = now() where id = $1`, x.c.ID)
+	x.drain(t)
+	if n := len(x.ing.Taken()); n != 0 {
+		t.Errorf("%d taken", n)
+	}
+}
+
+// The words may be behind the part of the text that we read.
+func TestJMAPLongText(t *testing.T) {
+	t.Parallel()
+	x := startJMAPList(t)
+	page := func(id, subject, text string) string {
+		return strings.Replace(plain(id, subject, "<html><head><style>"+strings.Repeat(".a{color:#fff}\r\n", 2000)+"</style></head><body>"+text+"</body></html>"), "\r\n\r\n", "\r\nContent-Type: text/html; charset=utf-8\r\n\r\n", 1)
+	}
+	at := time.Now().Add(-time.Hour)
+	x.srv.add("in", page("1", "Bestellung", "Ihre Rechnung vom 3."), at)
+	x.srv.add("in", page("2", "Neuigkeiten", "Alles neu"), at.Add(time.Minute))
+	x.drain(t)
+	if got := x.choices(); got["Bestellung"] != "unsure unclear" || got["Neuigkeiten"] != "leave nothing" {
+		t.Error(got)
+	}
+	if n := dbtest.Get[int](x.Env, `select count(*) from mailbox_mails where unsearched`); n != 0 || x.srv.searched == 0 {
+		t.Errorf("%d not searched, %d searches", n, x.srv.searched)
+	}
+}
+
+// A mailbox that took everything gets a list: it starts anew.
+func TestJMAPBecomesList(t *testing.T) {
+	t.Parallel()
+	x := startJMAP(t, nil)
+	old := time.Now().AddDate(0, -3, 0)
+	x.srv.add("in", withFile("1", "Rechnung 1", "Hallo", "application/pdf", "r.pdf"), old)
+	x.drain(t)
+	x.Exec(`update channels set config = config || '{"choose": true, "keyword": "", "sinceDays": 0}', choosing_since = now() where id = $1`, x.c.ID)
+	x.drain(t)
+	x.srv.add("in", withFile("2", "Rechnung 2", "Hallo", "application/pdf", "r.pdf"), old)
+	x.drain(t)
+	if got := dbtest.Get[string](x.Env, `select count(*) || ' ' || count(*) filter (where later or taken_at is not null) from mailbox_mails`); got != "2 0" || len(x.ing.Taken()) != 0 {
+		t.Errorf("%s, %d taken", got, len(x.ing.Taken()))
+	}
+}
+
+func TestJMAPNeverKnows(t *testing.T) {
+	t.Parallel()
+	x := startJMAPList(t)
+	x.srv.add("in", mailNo(1), time.Now().Add(-time.Hour))
+	x.srv.first = 1 << 30
+	x.once(t)
+	for range 5 {
+		if x.once(t).More {
+			t.Fatal("polled without a pause")
+		}
 	}
 }
