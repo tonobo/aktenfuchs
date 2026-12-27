@@ -13,7 +13,6 @@ import (
 
 	"aktenfuchs/internal/ai"
 	"aktenfuchs/internal/app"
-	"aktenfuchs/internal/app/apptest"
 	"aktenfuchs/internal/auth"
 	"aktenfuchs/internal/chat"
 	"aktenfuchs/internal/chat/tools"
@@ -288,59 +287,6 @@ func TestAnswersHaveNoExternalLinks(t *testing.T) {
 	}
 	if d := open(w, anna, c); strings.Contains(d.Title, "://") || strings.Contains(d.Title, "geheim") || d.Title == "" {
 		t.Errorf("title %q", d.Title)
-	}
-}
-
-func TestTagThatSharesSaysSo(t *testing.T) {
-	t.Parallel()
-	w := start(t)
-	anna, ben, cleo := w.User("Anna"), w.User("Ben"), w.User("Cleo")
-	doc := w.Add(anna.Tenant, searchtest.Doc{Title: "Stromrechnung", Pages: []string{"Strom"}})
-	tag := w.Tag(anna.Tenant, "Haus")
-	share := func(tag, with model.ID) {
-		w.Exec(`insert into shares (owner_tenant, tag_id, target_tenant) values ($1, $2, $3)`, anna.Tenant, tag, with)
-	}
-	propose := func(p dbtest.Person, name string) (string, model.PendingAction) {
-		t.Helper()
-		c := newChat(t, w, p, map[string]any{"documentId": doc})
-		r := read(t, post(w, p, "/chats/"+string(c.ID)+"/messages", question(`Markiere die Stromrechnung mit "`+name+`"`)))
-		if r.action == nil {
-			t.Fatalf("%+v", r)
-		}
-		return "/chats/" + string(c.ID) + "/actions/" + string(r.action.ID), *r.action
-	}
-	confirm := func(p dbtest.Person, path string) int {
-		status, _ := w.As(p).JSON("POST", path, map[string]any{"confirm": true}, nil)
-		return status
-	}
-	sees := func(p dbtest.Person) bool {
-		return len(apptest.Get[model.SearchResult](w.As(p), "/search?q=Strom").Items) > 0
-	}
-
-	early, a := propose(anna, "haus")
-	if strings.Contains(a.Summary, "geteilt") {
-		t.Errorf("%q", a.Summary)
-	}
-	share(tag, ben.Tenant)
-	if status := confirm(anna, early); status != 409 || sees(ben) {
-		t.Errorf("a share since the proposal: %d, Ben sees it: %v", status, sees(ben))
-	}
-	path, a := propose(anna, "haus")
-	name := dbtest.Get[string](w.Env, `select name from tenants where id = $1`, ben.Tenant)
-	if !strings.HasSuffix(a.Summary, "Damit wird das Dokument geteilt mit: "+name) {
-		t.Errorf("%q", a.Summary)
-	}
-	share(tag, cleo.Tenant)
-	if status := confirm(anna, path); status != 409 || sees(ben) || sees(cleo) {
-		t.Errorf("one more share: %d", status)
-	}
-	path, a = propose(anna, "haus")
-	if status := confirm(anna, path); status != 200 || !sees(ben) || !sees(cleo) {
-		t.Errorf("%q: %d", a.Summary, status)
-	}
-	// Ben's tag of that name is his own and shares nothing.
-	if _, a = propose(ben, "haus"); strings.Contains(a.Summary, "geteilt") {
-		t.Errorf("%q", a.Summary)
 	}
 }
 

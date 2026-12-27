@@ -8,6 +8,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -28,13 +29,14 @@ const (
 	searchLimit  = 8      // documents
 	readLimit    = 40_000 // characters of one document at a time
 	citedSources = 10
-	listLimit    = 50 // documents on a page
-	maxTag       = 60 // characters
-	maxNote      = 200
+	listLimit    = 50        // documents on a page
+	maxNote      = 200       // characters
 	lastPage     = 1_000_000 // what comes behind it is not worth a look
+	maxRelated   = 50        // documents named with another one
 
 	noteInvalid     = "The arguments are not valid for this tool."
 	noteDates       = "Dates must be days such as 2025-01-31."
+	noteStatus      = "status must be inbox or filed."
 	noteAmounts     = "Amounts must be numbers such as 50.00."
 	noteGone        = "This document is not available."
 	noteUnavailable = "This tool is not available right now."
@@ -52,6 +54,9 @@ type Box struct {
 	// Archive is for the tools of Vocabulary.Archive: results say what they do
 	// not contain, because sums will be relied on.
 	Archive bool
+	// Act carries out a plan or proposes it. Without it there are no tools that
+	// change something, whatever a program asks for.
+	Act func(ctx context.Context, c Call, p Plan) (Output, error)
 }
 
 // Call is what the model wants.
@@ -82,9 +87,8 @@ type arguments struct {
 	Key           string     `json:"key"`
 	Aggregate     string     `json:"aggregate"`
 	GroupBy       looseTexts `json:"group_by"`
-	Date          string     `json:"date"`
-	Note          string     `json:"note"`
 	Owner         string     `json:"owner"`
+	Status        string     `json:"status"`
 	Missing       string     `json:"missing"`
 	Page          int        `json:"page"`
 }
@@ -97,7 +101,10 @@ var lacks = map[string]string{
 	"category":      "d.category_id is null and not exists (select 1 from document_categories x where x.document_id = d.id)",
 }
 
-var missingValues = slices.Sorted(maps.Keys(lacks))
+var (
+	missingValues = slices.Sorted(maps.Keys(lacks))
+	statusValues  = []string{string(model.StatusInbox), string(model.StatusFiled)}
+)
 
 // invalid tells the model what to change.
 func invalid(note string) Output { return Output{Note: note, Invalid: true} }
@@ -137,7 +144,8 @@ func (t *looseTexts) UnmarshalJSON(b []byte) error {
 // Known returns the name of a tool for the metrics. What is none of ours was
 // made up by a model, or by the program at the other end.
 func Known(name string) string {
-	if slices.Contains([]string{Search, Get, Facts, Tags, Correspondents, List, TagDocument, CreateReminder}, name) {
+	if slices.Contains([]string{Search, Get, Facts, Tags, Correspondents, List}, name) || Changes(name) ||
+		slices.ContainsFunc(lookTools(), func(t lookTool) bool { return t.name == name }) {
 		return name
 	}
 	return metrics.Unknown
@@ -175,10 +183,16 @@ func (b *Box) Run(ctx context.Context, c Call) (Output, error) {
 		out, err = b.names(ctx, c)
 	case List:
 		out, err = b.list(ctx, c, a)
-	case TagDocument, CreateReminder:
-		out, err = b.prepare(ctx, c, a)
 	default:
-		return Output{Note: "There is no such tool."}, nil
+		look := slices.IndexFunc(lookTools(), func(t lookTool) bool { return t.name == c.Name })
+		switch {
+		case b.Act == nil || look < 0 && !Changes(c.Name): // also for a tool that this caller must not use
+			return Output{Note: "There is no such tool."}, nil
+		case look >= 0:
+			out, err = lookTools()[look].run(ctx, b, c)
+		default:
+			return b.change(ctx, c)
+		}
 	}
 	if errors.Is(err, app.ErrUnavailable) {
 		return Output{Note: noteUnavailable}, nil
@@ -206,6 +220,9 @@ func (b *Box) markMails(ctx context.Context, out *Output) error {
 	var ids []model.ID
 	for _, i := range slices.Concat(out.Items, out.Sources) {
 		ids = append(ids, i.ID)
+		for _, r := range i.Related {
+			ids = append(ids, r.ID)
+		}
 	}
 	for _, r := range out.Rows {
 		if r.Document != "" {
@@ -238,6 +255,10 @@ func (b *Box) markMails(ctx context.Context, out *Output) error {
 	for _, items := range [][]Item{out.Items, out.Sources} {
 		for i := range items {
 			mark(items[i].ID, &items[i].Title, &items[i].MailTitle)
+			for n := range items[i].Related {
+				r := &items[i].Related[n]
+				mark(r.ID, &r.Title, &r.MailTitle)
+			}
 		}
 	}
 	for i := range out.Rows {
@@ -257,6 +278,10 @@ func (b *Box) filter(ctx context.Context, s Scope, a arguments) (f model.Documen
 	if f.From.UnmarshalText([]byte(a.From)) != nil || f.To.UnmarshalText([]byte(a.To)) != nil {
 		return f, noteDates, nil
 	}
+	if a.Status != "" && !slices.Contains(statusValues, a.Status) {
+		return f, noteStatus, nil
+	}
+	f.Status = model.DocStatus(a.Status)
 	f.AmountMin, f.AmountMax = string(a.AmountMin), string(a.AmountMax)
 	for _, v := range []string{f.AmountMin, f.AmountMax} {
 		if v != "" && !model.ValidAmount(v) {
@@ -372,6 +397,12 @@ func (b *Box) list(ctx context.Context, c Call, a arguments) (Output, error) {
 	if err != nil || wrong != "" {
 		return invalid(wrong), err
 	}
+	return b.pages(ctx, f, a)
+}
+
+// pages gives the documents of a filter, page by page.
+func (b *Box) pages(ctx context.Context, f model.DocumentFilter, a arguments) (Output, error) {
+	all := f
 	f.AI, f.ForAI = model.AIStandard, true
 	missing := "true"
 	if a.Missing != "" {
@@ -381,7 +412,7 @@ func (b *Box) list(ctx context.Context, c Call, a arguments) (Output, error) {
 	}
 	page := min(max(a.Page, 1), lastPage)
 	var ids []model.ID
-	var total int
+	var total, excluded int
 	if err := b.App.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		var args db.Args
 		from := ` from documents d where ` + db.DocumentWhere(f, &args) + ` and ` + missing
@@ -392,8 +423,11 @@ func (b *Box) list(ctx context.Context, c Call, a arguments) (Output, error) {
 		if err != nil {
 			return err
 		}
-		ids, err = pgx.CollectRows(rows, pgx.RowTo[model.ID])
-		return err
+		if ids, err = pgx.CollectRows(rows, pgx.RowTo[model.ID]); err != nil || b.Archive {
+			return err
+		}
+		args = nil
+		return tx.QueryRow(ctx, `select count(*) from documents d where `+db.DocumentWhere(all, &args)+` and `+db.WithoutAI(all, &args), args...).Scan(&excluded)
 	}); err != nil {
 		return Output{}, err
 	}
@@ -401,10 +435,12 @@ func (b *Box) list(ctx context.Context, c Call, a arguments) (Output, error) {
 	if err != nil {
 		return Output{}, err
 	}
-	out := Output{Summary: a.Missing}
+	out := Output{Summary: a.Missing, Excluded: excluded}
 	for _, d := range found {
 		if d.AIPolicy == model.AIStandard {
-			out.Items = append(out.Items, b.item(ctx, d))
+			i := b.item(ctx, d)
+			i.N = b.number(d.ID, 0, d.Title)
+			out.Items = append(out.Items, i)
 		}
 	}
 	pages := (total + listLimit - 1) / listLimit
@@ -414,6 +450,9 @@ func (b *Box) list(ctx context.Context, c Call, a arguments) (Output, error) {
 		out.Note = "There is no such page. " + count(total) + " fit, on " + strconv.Itoa(pages) + " pages."
 	case page < pages:
 		out.Note = "Page " + strconv.Itoa(page) + " of " + strconv.Itoa(pages) + ", " + count(total) + " in all. Go on with page " + strconv.Itoa(page+1) + "."
+		if !b.Archive && f.Status == model.StatusInbox {
+			out.Note += " If you file these first, ask for page 1 again."
+		}
 	default:
 		out.Note = "This is the end of the list, " + count(total) + " in all."
 	}
@@ -429,7 +468,7 @@ func count(documents int) string {
 
 func (b *Box) item(ctx context.Context, d model.Document) Item {
 	actor, _ := tenancy.For(ctx)
-	i := Item{ID: d.ID, Title: d.Title, Owner: d.TenantName, PageCount: d.PageCount, Shared: !actor.CanRead(d.TenantID)}
+	i := Item{ID: d.ID, Title: d.Title, Owner: d.TenantName, PageCount: d.PageCount, Shared: !actor.CanRead(d.TenantID), Status: statusOf(d.Status)}
 	if d.DocDate != nil {
 		i.Date = string(*d.DocDate)
 	}
@@ -449,6 +488,15 @@ func (b *Box) item(ctx context.Context, d model.Document) Item {
 		i.URL = b.Link(d.ID)
 	}
 	return i
+}
+
+// statusOf leaves out what is told in another way: that a document lies in the
+// trash or behind another one.
+func statusOf(s model.DocStatus) string {
+	if s == model.StatusProcessing || slices.Contains(statusValues, string(s)) {
+		return string(s)
+	}
+	return ""
 }
 
 func (b *Box) number(document model.ID, page int, title string) int {
@@ -530,8 +578,127 @@ func (b *Box) read(ctx context.Context, c Call, a arguments) (Output, error) {
 		item.N = b.number(id, 0, item.Title)
 		out.Note = cmp.Or(out.Note, "There is no text for these pages.")
 	}
+	if err == nil && b.Act != nil && from == 1 {
+		var more bool
+		if more, err = b.around(ctx, c.Scope, d, &item); more {
+			out.Note = strings.TrimSpace(out.Note + " Only the first " + strconv.Itoa(maxRelated) + " related documents are listed.")
+		}
+	}
 	out.Items = []Item{item}
 	return out, err
+}
+
+// around adds what the page of the document shows beside its text, so that the
+// model knows what it can change. more: there are other documents than those.
+func (b *Box) around(ctx context.Context, s Scope, d model.DocumentDetail, i *Item) (more bool, err error) {
+	for _, t := range d.SuggestedTags {
+		i.SuggestedTags = append(i.SuggestedTags, t.Name)
+	}
+	var related []Related
+	add := func(as string, parts ...model.Part) {
+		for _, p := range parts {
+			related = append(related, Related{ID: p.ID, Title: p.Title, As: as})
+		}
+	}
+	add(asPart, d.MadeOf...)
+	add(asDuplicate, d.Duplicates...)
+	if d.PartOf != nil {
+		as := asWhole
+		if d.DuplicateOf == d.PartOf.ID {
+			as = asFront
+		}
+		add(as, *d.PartOf)
+	}
+	for _, l := range d.Links {
+		switch l.Kind {
+		case model.LinkDocument:
+			add(asLinked, model.Part{ID: model.ID(l.TargetID), Title: l.Title})
+		case model.LinkURL: // what follows the path can be a key
+			if u, err := url.Parse(l.URL); err == nil && u.Host != "" {
+				i.Links = append(i.Links, oneLine(u.Host+u.EscapedPath(), maxAddress))
+			}
+		}
+	}
+	if s.OneDocument {
+		related = nil
+	}
+	offers, err := b.reachOffers(ctx, []model.ID{d.ID})
+	if err != nil {
+		return false, err
+	}
+	for _, o := range offers {
+		t := target(o.Target, o.Name)
+		i.OfferedTo = &Target{ID: t.ID, Name: t.Name}
+	}
+	err = b.App.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		if d.Access.Owner {
+			if i.SharedWith, err = sharedWith(ctx, tx, d); err != nil {
+				return err
+			}
+		}
+		rows, err := tx.Query(ctx, `select id, kind, date::text, coalesce(note, '') from deadlines where document_id = $1 and done_at is null order by date, id limit $2`, d.ID, maxReminders)
+		if err != nil {
+			return err
+		}
+		if i.Reminders, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (r Reminder, err error) {
+			return r, row.Scan(&r.ID, &r.Kind, &r.Date, &r.Note)
+		}); err != nil || len(related) == 0 {
+			return err
+		}
+		ids := []model.ID{}
+		for _, r := range related {
+			if r.ID != "" {
+				ids = append(ids, r.ID)
+			}
+		}
+		// Only what this chat may read, as in load.
+		var args db.Args
+		rows, err = tx.Query(ctx, `select d.id, d.tenant_id <> all (app_read_tenants()) from documents d where d.id = any (`+args.Add(ids)+`::uuid[]) and d.status <> 'trashed'
+			and (`+args.Add(s.Tenant)+`::uuid is null or d.tenant_id = `+args.Add(s.Tenant)+`::uuid) and not `+db.WithoutAI(model.DocumentFilter{AIClosed: s.Closed}, &args), args...)
+		if err != nil {
+			return err
+		}
+		foreign := map[model.ID]bool{} // and those that are missing here do not exist
+		var id model.ID
+		var is bool
+		if _, err = pgx.ForEachRow(rows, []any{&id, &is}, func() error { foreign[id] = is; return nil }); err != nil {
+			return err
+		}
+		for _, r := range related {
+			is, ok := foreign[r.ID]
+			if !ok {
+				continue
+			}
+			if len(i.Related) == maxRelated {
+				more = true
+				break
+			}
+			r.Shared = is
+			i.Related = append(i.Related, r)
+		}
+		return nil
+	})
+	return more, err
+}
+
+// sharedWith lists who else sees a document of the person's own side, and why.
+func sharedWith(ctx context.Context, tx pgx.Tx, d model.DocumentDetail) (out []Target, err error) {
+	rights := map[model.ID]model.Permission{}
+	rows, err := tx.Query(ctx, `select share_id, permission from document_grants where document_id = $1`, d.ID)
+	if err != nil {
+		return nil, err
+	}
+	var id model.ID
+	var right model.Permission
+	if _, err = pgx.ForEachRow(rows, []any{&id, &right}, func() error { rights[id] = right; return nil }); err != nil {
+		return nil, err
+	}
+	for _, v := range d.Access.SharedVia {
+		t := target(v.TargetTenantID, v.TargetName)
+		direct := slices.ContainsFunc(d.Shares, func(s model.Share) bool { return s.ID == v.ShareID })
+		out = append(out, Target{ID: t.ID, Name: t.Name, Permission: rights[v.ShareID], Indirect: !direct})
+	}
+	return out, nil
 }
 
 func (b *Box) facts(ctx context.Context, c Call, a arguments) (Output, error) {
@@ -543,20 +710,28 @@ func (b *Box) facts(ctx context.Context, c Call, a arguments) (Output, error) {
 	if _, ok := model.FactTypes[key]; !ok {
 		return invalid("There is no such key."), nil
 	}
-	if a.Aggregate == model.AggregateCount && a.Key == "" {
-		key = "" // all documents, not only those with an amount
+	// All documents, not only those with an amount.
+	every := a.Key == "" && (a.Aggregate == model.AggregateCount || a.Aggregate == model.AggregateList && f.Status != "")
+	if every {
+		key = ""
+	}
+	var summary []string
+	for _, s := range append([]string{key, a.Aggregate, a.Status, a.Category, a.Correspondent, a.Tag, a.From, a.To}, a.GroupBy...) {
+		if s != "" {
+			summary = append(summary, s)
+		}
+	}
+	if every && a.Aggregate == model.AggregateList {
+		a.Missing = ""
+		out, err := b.pages(ctx, f, a)
+		out.Summary = strings.Join(summary, " · ")
+		return out, err
 	}
 	r, err := b.App.Services.Facts().Query(ctx, model.FactsQuery{Filter: f, Key: key, Aggregate: a.Aggregate, GroupBy: a.GroupBy, ExcludeNoAI: true, Limit: 100})
 	if err != nil {
 		return Output{}, err
 	}
 	out := Output{Excluded: r.ExcludedNoAI, Documents: r.Documents}
-	var summary []string
-	for _, s := range append([]string{key, a.Aggregate, a.Category, a.Correspondent, a.Tag, a.From, a.To}, a.GroupBy...) {
-		if s != "" {
-			summary = append(summary, s)
-		}
-	}
 	out.Summary = strings.Join(summary, " · ")
 	for _, row := range r.Rows {
 		o := Row{Group: row.Group, Value: row.Value, Currency: row.Currency, Count: row.Count, Document: row.DocumentID, Title: row.Title}
@@ -621,14 +796,21 @@ func (b *Box) facts(ctx context.Context, c Call, a arguments) (Output, error) {
 		if len(listed) == 0 {
 			return nil
 		}
-		rows, err = tx.Query(ctx, `select id from documents where id = any ($1::uuid[]) and tenant_id <> all (app_read_tenants())`, listed)
+		rows, err = tx.Query(ctx, `select d.id, d.tenant_id <> all (app_read_tenants()), `+db.Status+` from documents d where d.id = any ($1::uuid[])`, listed)
 		if err != nil {
 			return err
 		}
-		shared, err := pgx.CollectRows(rows, pgx.RowTo[model.ID])
-		for i := range out.Rows {
-			out.Rows[i].Shared = slices.Contains(shared, out.Rows[i].Document)
-		}
+		var id model.ID
+		var shared bool
+		var status model.DocStatus
+		_, err = pgx.ForEachRow(rows, []any{&id, &shared, &status}, func() error {
+			for i := range out.Rows {
+				if out.Rows[i].Document == id {
+					out.Rows[i].Shared, out.Rows[i].Status = shared, statusOf(status)
+				}
+			}
+			return nil
+		})
 		return err
 	})
 	for i := range out.Sources {
@@ -676,56 +858,16 @@ func (b *Box) names(ctx context.Context, c Call) (out Output, err error) {
 	return out, err
 }
 
-// prepare checks an action and describes it. Nothing is changed.
-func (b *Box) prepare(ctx context.Context, c Call, a arguments) (Output, error) {
-	id, title, excluded, err := b.allowed(ctx, c.Scope, a.DocumentID)
-	if err != nil || id == "" {
-		return Output{Note: noteGone, Excluded: excluded}, err
+// change hands a plan to the chat, which carries it out or asks the person.
+func (b *Box) change(ctx context.Context, c Call) (Output, error) {
+	p, note, err := b.Plan(ctx, c)
+	if err != nil {
+		return Output{}, err
 	}
-	act := &Action{ID: model.NewID(), Kind: model.ActionKind(c.Name), Document: id}
-	de := c.Locale != "en"
-	if act.Kind == model.ActionTagDocument {
-		act.Tag = oneLine(StripLinks(a.Tag, ""), maxTag)
-		if act.Tag == "" {
-			return invalid(noteInvalid), nil
-		}
-		act.Summary = "Tag “" + act.Tag + "” for “" + title + "”"
-		if de {
-			act.Summary = "Tag „" + act.Tag + "“ für „" + title + "“"
-		}
-		var with []string
-		err = b.App.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
-			act.Shares, with, err = SharesOfTag(ctx, tx, id, act.Tag, false)
-			return err
-		})
-		if err != nil {
-			return Output{}, err
-		}
-		if len(with) > 0 {
-			if de {
-				act.Summary += ". Damit wird das Dokument geteilt mit: " + strings.Join(with, ", ")
-			} else {
-				act.Summary += ". This shares the document with: " + strings.Join(with, ", ")
-			}
-		}
-		return Output{Action: act, Summary: act.Tag}, nil
+	if note != "" {
+		return invalid(note), nil
 	}
-	if act.Date, err = model.ParseDate(a.Date); err != nil {
-		return invalid(noteInvalid), nil
-	}
-	if act.Date < model.DateOf(b.now()) {
-		return Output{Note: "The date lies in the past."}, nil
-	}
-	act.Note = oneLine(StripLinks(a.Note, ""), maxNote)
-	day := act.Date.Time()
-	act.Summary = "Reminder on " + day.Format("2 January 2006") + " for “" + title + "”"
-	if de {
-		act.Summary = "Erinnerung am " + day.Format("02.01.2006") + " für „" + title + "“"
-	}
-	if act.Note != "" {
-		act.Summary += ": " + act.Note
-	}
-	return Output{Action: act, Summary: string(act.Date)}, nil
+	return b.Act(ctx, c, p)
 }
 
 // SharesOfTag returns the tenants that would see the document with this tag, and

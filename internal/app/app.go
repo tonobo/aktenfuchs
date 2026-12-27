@@ -51,6 +51,7 @@ type App struct {
 	Metrics  *metrics.Metrics
 	Auth     *auth.Auth
 	Mux      *http.ServeMux // use Handle, not this
+	inner    *http.ServeMux // the same routes for Call
 	Log      *slog.Logger
 	Services Services
 
@@ -123,6 +124,7 @@ func New(ctx context.Context, cfg *config.Config, log *slog.Logger, o Options) (
 		Metrics:  m,
 		Auth:     auth.New(d, cfg, log, m, o.Auth...),
 		Mux:      http.NewServeMux(),
+		inner:    http.NewServeMux(),
 		Log:      log,
 		commands: map[string]Command{},
 

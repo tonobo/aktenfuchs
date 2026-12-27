@@ -139,6 +139,12 @@ func manual(d model.Deadline) error {
 	return nil
 }
 
+// overtaken reports whether a value is neither what the sender saw nor what it
+// is to become.
+func overtaken[T comparable](now T, was, next *T) bool {
+	return was != nil && next != nil && now != *was && now != *next
+}
+
 func (s *Service) change(w http.ResponseWriter, r *http.Request) error {
 	id, err := httpx.PathID(r, "id")
 	if err != nil {
@@ -148,6 +154,12 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request) error {
 		Done *bool       `json:"done"`
 		Date *model.Date `json:"date"`
 		Note *string     `json:"note"`
+		// Was holds what the sender saw. What somebody else has changed since is not overwritten.
+		Was struct {
+			Done *bool       `json:"done"`
+			Date *model.Date `json:"date"`
+			Note *string     `json:"note"`
+		} `json:"was"`
 	}](r)
 	if err != nil {
 		return err
@@ -169,6 +181,24 @@ func (s *Service) change(w http.ResponseWriter, r *http.Request) error {
 			if err := manual(d); err != nil {
 				return err
 			}
+		}
+		var bad []string
+		for _, f := range []struct {
+			name    string
+			changed bool
+		}{
+			{"done", overtaken(d.Done, in.Was.Done, in.Done)},
+			{"date", overtaken(d.Date, in.Was.Date, in.Date)},
+			{"note", overtaken(d.Note, in.Was.Note, in.Note)},
+		} {
+			if f.changed {
+				bad = append(bad, f.name, "changed")
+			}
+		}
+		if len(bad) > 0 {
+			e := httpx.ErrConflict.With("Somebody else has changed this in the meantime.")
+			e.Fields = httpx.Invalid(bad...).Fields
+			return e
 		}
 		// clock_timestamp differs from created_at, see upsertDerived.
 		tag, err := tx.Exec(ctx, `update deadlines set

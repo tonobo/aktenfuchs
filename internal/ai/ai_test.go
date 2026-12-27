@@ -115,6 +115,13 @@ func TestGuard(t *testing.T) {
 			}
 		}
 	}
+	inTrash := docs(trashed)
+	inTrash.Trash = []model.ID{trashed}
+	for op, err := range w.all(ben, inTrash) {
+		if !errors.Is(err, app.ErrPolicyNone) {
+			t.Errorf("somebody else's trash, %s: %v", op, err)
+		}
+	}
 	if r := w.fake.Requests(""); len(r) != 0 {
 		t.Fatalf("%d requests went out", len(r))
 	}
@@ -624,5 +631,20 @@ func TestModelAndEffortOfEachUse(t *testing.T) {
 				t.Errorf("%s, request %d: %+v, want %v", name, i, got, x)
 			}
 		}
+	}
+}
+
+// A model that does not think can lose itself in a loop. Asked again it thinks.
+func TestAnswerWithoutEnd(t *testing.T) {
+	t.Parallel()
+	w := setup(t, func(c *config.Config) { c.ModelExtract, c.EffortExtract = "Qwen/Qwen4-35B-A3B", "none" })
+	w.fake.Fail(fakeai.Failure{Path: "chat", Endless: true})
+	var a answer
+	if _, err := w.ai.Extract(w.Context(w.anna), model.ExtractRequest{Scope: model.AIScope{NoDocuments: true}, Prompt: secret, Schema: json.RawMessage(schema)}, &a); err != nil {
+		t.Fatal(err)
+	}
+	log := w.fake.Requests("chat")
+	if len(log) != 2 || !strings.Contains(string(log[0].Body), `"reasoning_effort":"none"`) || !strings.Contains(string(log[1].Body), `"reasoning_effort":"low"`) {
+		t.Errorf("%d requests", len(log))
 	}
 }

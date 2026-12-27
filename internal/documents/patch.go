@@ -42,6 +42,7 @@ type patchInput struct {
 		DocDate           optional[model.Date] `json:"docDate"`
 		CorrespondentName optional[string]     `json:"correspondentName"`
 		CategoryID        optional[model.ID]   `json:"categoryId"`
+		Lang              optional[string]     `json:"lang"`
 	} `json:"was"`
 }
 
@@ -209,14 +210,14 @@ func (m *module) update(ctx context.Context, tx pgx.Tx, id model.ID, in patchInp
 // sender looked. What a machine wrote gives way.
 func (in *patchInput) overtaken(ctx context.Context, tx pgx.Tx, t target) error {
 	was := in.Was
-	if !was.Title.Set && !was.DocDate.Set && !was.CorrespondentName.Set && !was.CategoryID.Set {
+	if !was.Title.Set && !was.DocDate.Set && !was.CorrespondentName.Set && !was.CategoryID.Set && !was.Lang.Set {
 		return nil
 	}
-	var title, date, sender, category string
+	var title, date, sender, category, lang string
 	var auto map[string]struct{ Value string }
-	if err := tx.QueryRow(ctx, `select title, coalesce(doc_date::text, ''), coalesce(correspondent_name, ''), coalesce(category_id::text, ''),
+	if err := tx.QueryRow(ctx, `select title, coalesce(doc_date::text, ''), coalesce(correspondent_name, ''), coalesce(category_id::text, ''), coalesce(lang, ''),
 			coalesce((select auto -> 'fields' from document_ingest where document_id = d.id), '{}') from documents d where id = $1`, t.id).
-		Scan(&title, &date, &sender, &category, &auto); err != nil {
+		Scan(&title, &date, &sender, &category, &lang, &auto); err != nil {
 		return err
 	}
 	var bad []string
@@ -229,6 +230,7 @@ func (in *patchInput) overtaken(ctx context.Context, tx pgx.Tx, t target) error 
 		{"correspondentName", "correspondent", sender, text.Line(or(was.CorrespondentName.Value)), or(in.CorrespondentName.Value), in.CorrespondentName.Set && was.CorrespondentName.Set},
 		// People the document is shared with have a category of their own.
 		{"categoryId", "category", category, string(or(was.CategoryID.Value)), string(or(in.CategoryID.Value)), in.CategoryID.Set && was.CategoryID.Set && t.owned},
+		{"lang", "lang", lang, or(was.Lang.Value), or(in.Lang.Value), in.Lang.Set && was.Lang.Set},
 	} {
 		if f.check && f.now != f.was && f.now != f.next && f.now != "" && auto[f.machine].Value != f.now {
 			bad = append(bad, f.name, "changed")

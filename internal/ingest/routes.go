@@ -314,6 +314,8 @@ func (s *service) editPages(w http.ResponseWriter, r *http.Request) error {
 	}
 	in, err := httpx.Decode[struct {
 		Ops []pageOp `json:"ops"`
+		// Version of the file whose pages the sender means. They have other numbers in another one.
+		Version *int `json:"version"`
 	}](r)
 	if err != nil {
 		return err
@@ -323,6 +325,9 @@ func (s *service) editPages(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	defer src.pdf.Close()
+	if in.Version != nil && *in.Version != src.archiveVersion {
+		return httpx.ErrConflict.With("The pages have been changed since then.")
+	}
 	refs, err := plan(in.Ops, src.pdf.Pages)
 	if err != nil {
 		return err

@@ -140,6 +140,7 @@ var changes = map[string]change{
 	"DELETE /chats/{id}":                                  {},
 	"POST /chats/{id}/messages":                           {bodies: []string{`{"content": "Was steht da?"}`}, refused: noService},
 	"POST /chats/{id}/regenerate":                         {refused: noService},
+	"POST /chats/{id}/actions/{actionId}/undo":            {refused: noSetup},
 	"POST /chats/{id}/actions/{actionId}":                 {bodies: []string{`{"confirm": true}`}, refused: noSetup},
 	"DELETE /connected-apps/{id}":                         {},
 	"POST /oauth/consent":                                 {refused: noSetup},

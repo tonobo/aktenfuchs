@@ -53,7 +53,6 @@ type answer struct {
 	message
 	citations []model.Citation
 	calls     []model.ToolCallSummary
-	action    *tools.Action
 	excluded  int
 	stopped   bool
 	code      string // of an error
@@ -64,23 +63,37 @@ const inOrder = `coalesce(q.created_at, m.created_at), coalesce(q.id, m.id), m.r
 
 // showMessages loads the messages of a chat for the user, or only one.
 func showMessages(ctx context.Context, tx pgx.Tx, chat, only model.ID) ([]model.ChatMessage, error) {
-	rows, err := tx.Query(ctx, `select m.id, m.role, m.content, m.citations, m.tool_calls, m.excluded_no_ai, m.stopped, coalesce(m.error, ''), m.created_at,
-			a.id, coalesce(a.kind, ''), coalesce(a.summary, ''), coalesce(a.state, '')
-		from chat_messages m left join chat_actions a on a.message_id = m.id left join chat_messages q on q.id = m.question_id
+	rows, err := tx.Query(ctx, `select m.id, m.role, m.content, m.citations, m.tool_calls, m.excluded_no_ai, m.stopped, coalesce(m.error, ''), m.created_at, m.question_id,
+			exists (select 1 from chat_messages a where a.question_id = m.id)
+		from chat_messages m left join chat_messages q on q.id = m.question_id
 		where m.chat_id = $1 and ($2::uuid is null or m.id = $2::uuid) order by `+inOrder, chat, only)
 	if err != nil {
 		return nil, err
 	}
+	questions := map[model.ID]model.ID{} // by their answers
+	answered := map[model.ID]bool{}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (m model.ChatMessage, err error) {
-		var a model.PendingAction
-		err = r.Scan(&m.ID, &m.Role, &m.Content, &m.Citations, &m.ToolCalls, &m.ExcludedNoAI, &m.Stopped, &m.Error, &m.CreatedAt, &a.ID, &a.Kind, &a.Summary, &a.State)
-		if a.ID != "" {
-			m.PendingAction = &a
-		}
+		var question model.ID
+		var has bool
+		err = r.Scan(&m.ID, &m.Role, &m.Content, &m.Citations, &m.ToolCalls, &m.ExcludedNoAI, &m.Stopped, &m.Error, &m.CreatedAt, &question, &has)
+		questions[m.ID], answered[m.ID] = question, has
 		return m, err
 	})
 	if err != nil {
 		return nil, err
+	}
+	actions, err := loadActions(ctx, tx, chat)
+	if err != nil {
+		return nil, err
+	}
+	for i := range list {
+		m := &list[i]
+		m.Actions = actions[m.ID] // also those from before 0048, which stand at the answer
+		if q := questions[m.ID]; q != "" {
+			m.Actions = append(m.Actions, actions[q]...)
+		} else if answered[m.ID] {
+			m.Actions = nil
+		}
 	}
 	var cited []model.ID
 	for _, m := range list {
@@ -179,14 +192,7 @@ func store(ctx context.Context, tx pgx.Tx, chat, turn, question model.ID, a *ans
 	if _, err := tx.Exec(ctx, `update chats set updated_at = now() where id = $1`, chat); err != nil {
 		return err
 	}
-	if a.action == nil {
-		return nil
-	}
-	// The document may have gone since the proposal; then there is nothing to confirm.
-	_, err = tx.Exec(ctx, `insert into chat_actions (id, chat_id, message_id, document_id, kind, summary, payload)
-		select $1, $2, $3, d.id, $5, $6, $7::jsonb from documents d where d.id = $4 and d.status <> 'trashed'`,
-		a.action.ID, chat, a.id, a.action.Document, string(a.action.Kind), a.action.Summary, db.JSON(a.action))
-	return err
+	return nil
 }
 
 func lastQuestion(messages []message) (int, error) {

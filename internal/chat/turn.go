@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -27,6 +28,7 @@ import (
 const (
 	maxQuestion = 8000    // characters
 	maxSteps    = 8       // requests to the model for one answer
+	maxActSteps = 16      // the same if it may change something
 	maxCalls    = 6       // tools in one step
 	maxOutput   = 200_000 // bytes of tool results in one turn
 	maxPast     = 120_000 // bytes of earlier tool results
@@ -125,7 +127,9 @@ func (s *service) answer(w http.ResponseWriter, r *http.Request, id model.ID, co
 				t.hadAnswer = t.hadAnswer || m.question == messages[at].id && strings.TrimSpace(m.content) != ""
 			}
 			t.past, t.question = messages[:at], messages[at]
-			return nil
+			// What was only proposed goes with the old answer. What was done stays.
+			_, err = tx.Exec(ctx, `delete from chat_actions where question_id = $1 and state = 'open'`, t.question.id)
+			return err
 		}
 		if chat.Title == "" {
 			title = firstTitle(content)
@@ -153,6 +157,7 @@ func (s *service) answer(w http.ResponseWriter, r *http.Request, id model.ID, co
 	t.answer.trace.Mails = true
 	t.sources = newSources(t.past)
 	t.asked = asked
+	t.limit = maxSteps
 	t.live = tools.Live{Base: s.app.Config.BaseURL}
 	t.out = newOutput(w, stop)
 	defer t.out.close()
@@ -201,9 +206,6 @@ func (s *service) answer(w http.ResponseWriter, r *http.Request, id model.ID, co
 		if len(message.Citations) > 0 {
 			_ = t.out.send("citations", map[string]any{"items": message.Citations})
 		}
-		if message.PendingAction != nil {
-			_ = t.out.send("action", map[string]any{"pendingAction": message.PendingAction})
-		}
 		_ = t.out.send("done", map[string]any{"message": message})
 	}
 	return nil // the status has been sent long ago
@@ -226,6 +228,7 @@ type turn struct {
 	asked     time.Time
 	spoke     bool // there was a first word
 	steps     int  // requests to the model
+	limit     int  // of them
 	live      tools.Live
 	out       *output
 }
@@ -234,14 +237,15 @@ type turn struct {
 type prepared struct {
 	ctx     context.Context // with the rights of this moment
 	scope   tools.Scope
+	mode    model.ChatMode
 	request model.ChatRequest
 	docs    []model.ID
 	names   []tools.Name
 }
 
 func (t *turn) run(ctx context.Context) error {
-	for n := range maxSteps {
-		last := n == maxSteps-1
+	for n := 0; ; n++ {
+		last := n >= t.limit-1
 		t.steps++
 		var p prepared
 		var result model.ChatResult
@@ -266,6 +270,10 @@ func (t *turn) run(ctx context.Context) error {
 			if !errors.Is(err, app.ErrPolicyNone) {
 				break
 			}
+		}
+		if errors.Is(err, app.ErrAISilent) && !last {
+			t.limit = 0 // it has looked long enough and only has to say it
+			continue
 		}
 		if err != nil {
 			return err
@@ -293,7 +301,6 @@ func (t *turn) run(ctx context.Context) error {
 		}
 		t.answer.content = "" // words between the steps are not the answer
 	}
-	return nil
 }
 
 func (t *turn) show(text string) error {
@@ -319,7 +326,10 @@ func (t *turn) note(p prepared) {
 }
 
 func (t *turn) call(p prepared, calls []model.ToolCall) error {
-	box := &tools.Box{App: t.app, Number: t.sources.number, Now: t.now}
+	box := &tools.Box{App: t.app, Number: t.sources.number, Now: t.now, Act: t.act}
+	if p.mode == model.ChatRead {
+		box.Act = nil
+	}
 	for i, c := range calls {
 		if err := p.ctx.Err(); err != nil {
 			return err
@@ -332,8 +342,6 @@ func (t *turn) call(p prepared, calls []model.ToolCall) error {
 			out.Note = "Too many calls at once. Call it again if you still need it."
 		case t.size > maxOutput:
 			out.Note = "There is no room for more. Answer with what you have."
-		case t.answer.action != nil && (c.Name == tools.TagDocument || c.Name == tools.CreateReminder):
-			out.Note = "Only one proposal per answer is possible."
 		default:
 			out, err = box.Run(p.ctx, tools.Call{Name: c.Name, Arguments: c.Arguments, Scope: p.scope, Derived: p.docs, Mails: tools.Mails(p.names), Locale: t.locale})
 			metrics.Since(t.app.Metrics.ChatToolDuration.WithLabelValues(name), start)
@@ -341,9 +349,6 @@ func (t *turn) call(p prepared, calls []model.ToolCall) error {
 		t.app.Metrics.ChatToolCalls.WithLabelValues(name, tools.Result(out, err)).Inc()
 		if err != nil {
 			return err
-		}
-		if out.Action != nil {
-			t.answer.action = out.Action
 		}
 		t.answer.excluded = max(t.answer.excluded, out.Excluded)
 		if b, err := json.Marshal(out); err == nil {
@@ -373,28 +378,42 @@ func (t *turn) prepare(ctx context.Context, last bool) (p prepared, err error) {
 	var available bool
 	var known *tools.Vocabulary
 	allowed := map[model.ID]bool{}
+	var docs, trash []model.ID
 	states := map[model.ID]string{}
+	var made, others []string // actions that no step in the messages names
 	err = t.app.DB.Tx(p.ctx, func(ctx context.Context, tx pgx.Tx) error {
-		var tenant, document model.ID
-		if err := tx.QueryRow(ctx, `select tenant_scope, document_id, about_document from chats where id = $1`, t.chat).Scan(&tenant, &document, &p.scope.OneDocument); err != nil {
+		if p.scope, err = loadScope(ctx, tx, t.chat); err != nil {
 			return err
 		}
-		p.scope.Tenant, p.scope.Document = tenant, document
-		if err := tx.QueryRow(ctx, `select app_ai_closed_to_me()`).Scan(&p.scope.Closed); err != nil {
+		if err := tx.QueryRow(ctx, `select mode from chats where id = $1`, t.chat).Scan(&p.mode); err != nil {
 			return err
 		}
-		docs := []model.ID{}
+		document := p.scope.Document
+		docs, trash = []model.ID{}, []model.ID{}
 		if document != "" {
 			docs = append(docs, document)
 		}
 		for _, m := range t.past {
 			docs = append(docs, m.sources...)
 			docs = append(docs, m.trace.documents()...)
+			trash = append(trash, m.trace.trash()...)
 		}
 		docs = append(docs, t.answer.sources...)
+		trash = append(trash, t.answer.trace.trash()...)
 		docs = append(docs, t.answer.trace.documents()...)
-		rows, err := tx.Query(ctx, `select id from documents d where id = any ($1::uuid[]) and not `+db.WithoutAI(model.DocumentFilter{}, nil)+` and status <> 'trashed'
-			and tenant_id <> all ($2::uuid[])`, union(docs, nil), p.scope.Closed)
+		// What this chat has put into the trash itself it may still know.
+		rows, err := tx.Query(ctx, `select distinct unnest(documents) from chat_actions where chat_id = $1 and kind = $2 and state = 'done' and payload #>> '{plan,op}' = 'trash'`,
+			t.chat, tools.RemoveDocuments)
+		if err != nil {
+			return err
+		}
+		thrown, err := pgx.CollectRows(rows, pgx.RowTo[model.ID])
+		if err != nil {
+			return err
+		}
+		trash = append(trash, thrown...)
+		rows, err = tx.Query(ctx, `select id from documents d where id = any ($1::uuid[]) and not `+db.WithoutAI(model.DocumentFilter{}, nil)+` and (status <> 'trashed' or id = any ($3::uuid[]))
+			and tenant_id <> all ($2::uuid[])`, union(docs, nil), p.scope.Closed, trash)
 		if err != nil {
 			return err
 		}
@@ -413,12 +432,19 @@ func (t *turn) prepare(ctx context.Context, last bool) (p prepared, err error) {
 			}
 		}
 		available = allowed[document]
-		var state string
-		if rows, err = tx.Query(ctx, `select id, state from chat_actions where chat_id = $1`, t.chat); err != nil {
+		actions, err := tell(ctx, tx, t.chat)
+		if err != nil {
 			return err
 		}
-		if _, err := pgx.ForEachRow(rows, []any{&id, &state}, func() error { states[id] = state; return nil }); err != nil {
-			return err
+		for _, a := range actions {
+			states[a.id] = a.text
+			switch {
+			case t.answer.trace.made(a.id) || slices.ContainsFunc(t.past, func(m message) bool { return m.trace.made(a.id) }):
+			case a.question == t.question.id && (a.state == model.ActionDone || a.state == model.ActionRunning):
+				made = append(made, a.text)
+			default:
+				others = append(others, a.text)
+			}
 		}
 		known, err = tools.LoadVocabulary(ctx, tx, "", p.scope.Closed)
 		return err
@@ -433,18 +459,21 @@ func (t *turn) prepare(ctx context.Context, last bool) (p prepared, err error) {
 	for _, s := range t.answer.trace.Steps {
 		b.step(s, b.fits(s.docs, s.names))
 	}
-	system := systemPrompt(t.now(), p.scope, available)
+	if p.mode != model.ChatRead {
+		t.limit = maxActSteps
+	}
+	system := systemPrompt(t.now(), p.scope, available, p.mode, made, others)
 	if last {
 		system += lastStep
 	}
 	p.docs, p.names = union(b.docs, nil), b.names
 	p.request = model.ChatRequest{
-		Scope:    model.AIScope{Docs: p.docs, NoDocuments: len(p.docs) == 0, Mails: tools.Mails(p.names)},
+		Scope:    model.AIScope{Docs: p.docs, NoDocuments: len(p.docs) == 0, Mails: tools.Mails(p.names), Trash: trash},
 		Answer:   t.id,
-		Messages: append([]model.ChatTurn{{Role: model.TurnSystem, Content: system}}, b.messages...),
+		Messages: append([]model.ChatTurn{{Role: model.TurnSystem, Content: system}}, complete(b.messages)...),
 	}
 	if !last {
-		p.request.Tools = known.Definitions(p.scope, true)
+		p.request.Tools = known.Definitions(p.scope, p.mode)
 	}
 	return p, nil
 }
@@ -454,7 +483,7 @@ func (t *turn) prepare(ctx context.Context, last bool) (p prepared, err error) {
 type builder struct {
 	allowed  map[model.ID]bool
 	known    *tools.Vocabulary
-	states   map[model.ID]string
+	states   map[model.ID]string // of actions, in words
 	messages []model.ChatTurn
 	docs     []model.ID
 	names    []tools.Name
@@ -501,10 +530,7 @@ func (b *builder) state(o *tools.Output) string {
 	if o.Action == nil {
 		return ""
 	}
-	if s, ok := b.states[o.Action.ID]; ok {
-		return s
-	}
-	return "open"
+	return cmp.Or(b.states[o.Action.ID], "it is not known how it ended")
 }
 
 // history adds the earlier messages, newest first until there is no room.
@@ -556,6 +582,28 @@ func (b *builder) history(past []message) {
 	}
 }
 
+// complete adds a result to every call that has none, because the person or a
+// failure has ended the turn just then. Providers refuse a call without one.
+func complete(messages []model.ChatTurn) (out []model.ChatTurn) {
+	answered := map[string]bool{}
+	for _, m := range messages {
+		answered[m.ToolCallID] = true
+	}
+	var missing []model.ChatTurn
+	for _, m := range messages {
+		if m.Role != model.TurnTool {
+			out, missing = append(out, missing...), nil
+		}
+		out = append(out, m)
+		for _, c := range m.ToolCalls {
+			if !answered[c.ID] {
+				missing = append(missing, model.ChatTurn{Role: model.TurnTool, ToolCallID: c.ID, Content: `{"note":"This was interrupted and has no result."}`})
+			}
+		}
+	}
+	return append(out, missing...)
+}
+
 func bytes(messages []model.ChatTurn) (n int) {
 	for _, m := range messages {
 		n += len(m.Content)
@@ -581,6 +629,21 @@ func (m *message) markMails() {
 			s.Output.Unmarked()
 		}
 	}
+}
+
+// made reports whether the action belongs to a step of this trace.
+func (t *trace) made(action model.ID) bool {
+	return slices.ContainsFunc(t.Steps, func(s step) bool { return s.Output != nil && s.Output.Action != nil && s.Output.Action.ID == action })
+}
+
+// trash returns the documents that were found in the trash.
+func (t *trace) trash() (out []model.ID) {
+	for _, s := range t.Steps {
+		if s.Output != nil && s.Output.Trash {
+			out = append(out, s.Output.Docs()...)
+		}
+	}
+	return out
 }
 
 func (t *trace) documents() (out []model.ID) {

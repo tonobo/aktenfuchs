@@ -58,6 +58,9 @@ type AIScope struct {
 	// Mails are those of Docs of which the text or the subject of the mail that
 	// they came with goes along. A document that is a mail need not be named.
 	Mails []ID
+	// Trash are those of Docs that may lie in the trash: the person has asked to
+	// look there. All others in it count as gone.
+	Trash []ID
 }
 
 // ChatTurn is a message to or from the model.

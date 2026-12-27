@@ -60,6 +60,11 @@ func TestEditPages(t *testing.T) {
 	if status, _ := e.As(ben).JSON("POST", path, change, nil); status != http.StatusForbidden {
 		t.Errorf("Ben with a share: %d", status)
 	}
+	change["version"] = 2
+	if status, _ := e.As(anna).JSON("POST", path, change, nil); status != http.StatusConflict {
+		t.Errorf("the pages of another version: %d", status)
+	}
+	change["version"] = 1
 	asked := len(e.fake.Requests("chat"))
 	var after model.DocumentDetail
 	if status, code := e.As(anna).JSON("POST", path, change, &after); status != http.StatusOK || after.PageCount != 2 {

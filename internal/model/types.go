@@ -89,8 +89,19 @@ const (
 	MatchExact  MatchKind = "exact"
 	MatchVector MatchKind = "vector"
 
-	ActionTagDocument    ActionKind = "tag_document"
-	ActionCreateReminder ActionKind = "create_reminder"
+	// What the assistant may do in a chat.
+	ChatRead ChatMode = "read" // only read
+	ChatAsk  ChatMode = "ask"  // propose every change
+	ChatEdit ChatMode = "edit" // make small changes that can be undone, propose the others
+	ChatAuto ChatMode = "auto" // propose only what nothing brings back or what others get to see
+
+	ActionOpen     ActionState = "open"
+	ActionRunning  ActionState = "running"
+	ActionDone     ActionState = "done"
+	ActionFailed   ActionState = "failed"
+	ActionRejected ActionState = "rejected"
+	ActionUndoing  ActionState = "undoing"
+	ActionUndone   ActionState = "undone"
 
 	JobQueued  JobState = "queued"
 	JobRunning JobState = "running"
@@ -142,7 +153,8 @@ type (
 	Permission     string
 	DeadlineKind   string
 	MatchKind      string
-	ActionKind     string
+	ChatMode       string
+	ActionState    string
 	JobState       string
 )
 
@@ -483,6 +495,7 @@ type Chat struct {
 	Title       string    `json:"title"`
 	TenantScope *ID       `json:"tenantScope"`
 	DocumentID  *ID       `json:"documentId"`
+	Mode        ChatMode  `json:"mode"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
@@ -504,24 +517,39 @@ type ToolCallSummary struct {
 	Summary string `json:"summary"`
 }
 
-type PendingAction struct {
-	ID      ID         `json:"id"`
-	Kind    ActionKind `json:"kind"`
-	Summary string     `json:"summary"`
-	State   string     `json:"state"` // open, done, rejected
+// ChatAction is a change that the assistant proposes or has made.
+type ChatAction struct {
+	ID        ID               `json:"id"`
+	Kind      string           `json:"kind"` // the tool; older ones are tag_document and create_reminder
+	Op        string           `json:"op"`   // what exactly, may be empty
+	Summary   string           `json:"summary"`
+	State     ActionState      `json:"state"`
+	Documents []ActionDocument `json:"documents"` // the first ones that the person can open
+	Count     int              `json:"count"`     // of all documents
+	Failed    []BulkFailure    `json:"failed"`    // single documents that stayed as they were
+	Error     string           `json:"error,omitempty"`
+	CanUndo   bool             `json:"canUndo"`
+	Ask       bool             `json:"ask"` // waits for the person in every mode: look at it on its own
+}
+
+type ActionDocument struct {
+	ID    ID     `json:"id"`
+	Title string `json:"title"`
 }
 
 type ChatMessage struct {
-	ID            ID                `json:"id"`
-	Role          string            `json:"role"` // user, assistant
-	Content       string            `json:"content"`
-	Citations     []Citation        `json:"citations"`
-	ToolCalls     []ToolCallSummary `json:"toolCalls"`
-	PendingAction *PendingAction    `json:"pendingAction,omitempty"`
-	ExcludedNoAI  int               `json:"excludedNoAi"`
-	Error         string            `json:"error,omitempty"`
-	Stopped       bool              `json:"stopped"` // Content is only the beginning
-	CreatedAt     time.Time         `json:"createdAt"`
+	ID        ID                `json:"id"`
+	Role      string            `json:"role"` // user, assistant
+	Content   string            `json:"content"`
+	Citations []Citation        `json:"citations"`
+	ToolCalls []ToolCallSummary `json:"toolCalls"`
+	// Actions belong to the question. They stand at its answer, or at the
+	// question itself as long as there is none.
+	Actions      []ChatAction `json:"actions"`
+	ExcludedNoAI int          `json:"excludedNoAi"`
+	Error        string       `json:"error,omitempty"`
+	Stopped      bool         `json:"stopped"` // Content is only the beginning
+	CreatedAt    time.Time    `json:"createdAt"`
 }
 
 type Deadline struct {

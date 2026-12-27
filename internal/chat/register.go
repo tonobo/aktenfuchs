@@ -37,5 +37,6 @@ func Register(a *app.App) error {
 	a.Handle("POST /chats/{id}/messages", s.send, app.Streaming())
 	a.Handle("POST /chats/{id}/regenerate", s.regenerate, app.Streaming())
 	a.Handle("POST /chats/{id}/actions/{actionId}", s.decide)
+	a.Handle("POST /chats/{id}/actions/{actionId}/undo", s.undo)
 	return nil
 }

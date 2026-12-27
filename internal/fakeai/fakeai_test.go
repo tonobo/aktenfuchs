@@ -227,7 +227,7 @@ var tools = json.RawMessage(`[
 	{"type":"function","function":{"name":"get_document","parameters":{"type":"object","required":["id"],"properties":{"id":{"type":"string"},"pages":{"type":"array","items":{"type":"integer"}}}}}},
 	{"type":"function","function":{"name":"query_facts","parameters":{"type":"object","required":["aggregate"],"properties":{"aggregate":{"type":"string","enum":["sum","count"]},"category":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"},"group_by":{"type":"array","items":{"type":"string","enum":["month","category"]}}}}}},
 	{"type":"function","function":{"name":"list_tags","parameters":{"type":"object","properties":{}}}},
-	{"type":"function","function":{"name":"create_reminder","parameters":{"type":"object","required":["document_id","date"],"properties":{"document_id":{"type":"string"},"date":{"type":"string"},"note":{"type":"string"}}}}}]`)
+	{"type":"function","function":{"name":"set_reminder","parameters":{"type":"object","required":["document_id","date"],"properties":{"document_id":{"type":"string"},"date":{"type":"string"},"note":{"type":"string"}}}}}]`)
 
 const contract = "0190a000-0000-7000-8000-000000000001"
 
@@ -258,7 +258,7 @@ func TestChatUsesToolsAndCites(t *testing.T) {
 		"get_document":     `<document id="` + contract + `" title="Mobilfunkvertrag" page="2">` + phone + `</document>`,
 		"query_facts":      `{"rows":[{"group":{},"value":"1012.46","currency":"EUR","count":12}],"documents":[{"id":"` + contract + `","title":"Stromrechnung"}]}`,
 		"list_tags":        `[{"name":"Vertrag"},{"name":"Haus"}]`,
-		"create_reminder":  `{"state":"open"}`,
+		"set_reminder":     `{"state":"open"}`,
 	}
 	system := "Cite as [doc:DOCUMENT_ID, p. PAGE]."
 	ref := "[doc:" + contract + ", p. 2]"

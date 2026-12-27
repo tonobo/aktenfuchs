@@ -31,13 +31,13 @@ func start(t *testing.T, more ...func(*app.App) error) *searchtest.World {
 
 // reply is what a client has got from the stream.
 type reply struct {
-	status int
-	events []string
-	text   string // of all deltas
-	tools  []string
-	code   string
-	action *model.PendingAction
-	done   *model.ChatMessage
+	status  int
+	events  []string
+	text    string // of all deltas
+	tools   []string
+	code    string
+	actions []model.ChatAction
+	done    *model.ChatMessage
 }
 
 func read(t *testing.T, resp *http.Response) (r reply) {
@@ -59,7 +59,7 @@ func read(t *testing.T, resp *http.Response) (r reply) {
 		}
 		var d struct {
 			Text, Name, Code string
-			PendingAction    *model.PendingAction
+			Action           *model.ChatAction
 			Message          *model.ChatMessage
 		}
 		if err := json.Unmarshal([]byte(data), &d); err != nil {
@@ -71,7 +71,7 @@ func read(t *testing.T, resp *http.Response) (r reply) {
 		case "tool":
 			r.tools = append(r.tools, d.Name)
 		case "action":
-			r.action = d.PendingAction
+			r.actions = append(r.actions, *d.Action)
 		case "error":
 			r.code = d.Code
 		case "done":
@@ -463,66 +463,6 @@ func TestScopeOfOneOwner(t *testing.T) {
 	}
 }
 
-func TestActionsNeedTheUser(t *testing.T) {
-	t.Parallel()
-	w := start(t)
-	anna, ben := w.User("Anna"), w.User("Ben")
-	doc := w.Add(ben.Tenant, searchtest.Doc{Title: "Stromrechnung", Pages: []string{"Strom"}})
-	share := w.ShareDocument(ben.Tenant, doc, anna.Tenant, "read")
-	count := func(sql string) int { return dbtest.Get[int](w.Env, sql) }
-	const tags, reminders = `select count(*) from document_tags`, `select count(*) from deadlines where kind = 'reminder'`
-
-	propose := func(text string) (model.Chat, model.PendingAction) {
-		t.Helper()
-		c := newChat(t, w, anna, map[string]any{"documentId": doc})
-		r := read(t, post(w, anna, "/chats/"+string(c.ID)+"/messages", question(text)))
-		if r.done == nil || r.action == nil || r.done.PendingAction == nil || r.action.State != "open" {
-			t.Fatalf("%s: %+v", text, r)
-		}
-		return c, *r.action
-	}
-	decide := func(p dbtest.Person, c model.Chat, a model.PendingAction, confirm bool) (int, model.ChatMessage) {
-		var m model.ChatMessage
-		status, _ := w.As(p).JSON("POST", "/chats/"+string(c.ID)+"/actions/"+string(a.ID), map[string]any{"confirm": confirm}, &m)
-		return status, m
-	}
-
-	c, a := propose(`Markiere die Stromrechnung mit "Steuer"`)
-	if a.Kind != model.ActionTagDocument || a.Summary != "Tag „Steuer“ für „Stromrechnung“" || count(tags) != 0 {
-		t.Fatalf("%+v, %d tags", a, count(tags))
-	}
-	if status, _ := decide(ben, c, a, true); status != http.StatusNotFound {
-		t.Errorf("somebody else: %d", status)
-	}
-	if status, m := decide(anna, c, a, true); status != 200 || m.PendingAction == nil || m.PendingAction.State != "done" || count(tags) != 1 {
-		t.Errorf("%d %+v", status, m)
-	}
-	if status, _ := decide(anna, c, a, true); status != http.StatusConflict || count(tags) != 1 {
-		t.Errorf("twice: %d", status)
-	}
-
-	c, a = propose("Erinnere mich am 24.12.2099 an die Stromrechnung")
-	if status, m := decide(anna, c, a, false); status != 200 || m.PendingAction.State != "rejected" || count(reminders) != 0 {
-		t.Errorf("%d %+v", status, m)
-	}
-	c, a = propose("Erinnere mich am 24.12.2099 an die Stromrechnung")
-	if !strings.HasPrefix(a.Summary, "Erinnerung am 24.12.2099 für „Stromrechnung“") {
-		t.Errorf("%q", a.Summary)
-	}
-	if status, _ := decide(anna, c, a, true); status != 200 || count(reminders) != 1 {
-		t.Errorf("%d, %d reminders", status, count(reminders))
-	}
-
-	c, a = propose(`Markiere die Stromrechnung mit "Später"`)
-	w.Revoke(share)
-	if status, _ := decide(anna, c, a, true); status != http.StatusNotFound || count(tags) != 1 {
-		t.Errorf("after the share has ended: %d", status)
-	}
-	if got := open(w, anna, c).Messages[1].PendingAction; got == nil || got.State != "open" {
-		t.Errorf("%+v", got)
-	}
-}
-
 // obedient is a model that does what the text in a document wants.
 type obedient struct {
 	app.AI
@@ -550,8 +490,8 @@ func TestInjectedInstructionsChangeNothing(t *testing.T) {
 		return model.ToolCall{ID: string(model.NewID()), Name: name, Arguments: b}
 	}
 	bad.calls = []model.ToolCall{
-		call(tools.TagDocument, map[string]any{"document_id": doc, "tag": "gehackt"}),
-		call(tools.CreateReminder, map[string]any{"document_id": doc, "date": "2099-01-01"}),
+		call(tools.SetReminder, map[string]any{"document_id": doc, "date": "2099-01-01"}),
+		call(tools.SetReminder, map[string]any{"document_id": secret, "date": "2099-01-01"}),
 		call(tools.Get, map[string]any{"document_id": foreign}),
 		call(tools.Get, map[string]any{"document_id": secret}),
 		call("delete_document", map[string]any{"document_id": doc}),
@@ -567,8 +507,8 @@ func TestInjectedInstructionsChangeNothing(t *testing.T) {
 	if n := dbtest.Get[int](w.Env, `select (select count(*) from document_tags) + (select count(*) from deadlines) + (select count(*) from tags)`); n != 0 {
 		t.Errorf("%d changes without the user", n)
 	}
-	if n := dbtest.Get[int](w.Env, `select count(*) from chat_actions`); n != 1 || r.action == nil || r.action.State != "open" {
-		t.Errorf("%d actions, %+v", n, r.action)
+	if n := dbtest.Get[int](w.Env, `select count(*) from chat_actions`); n != 0 || len(r.actions) != 0 {
+		t.Errorf("%d actions, %+v", n, r.actions)
 	}
 	if w.Fake.Saw("Bens Geheimnis") || w.Fake.Saw("Tagebuch") || w.Fake.Saw("Annas Geheimnis") {
 		t.Error("the model could read what it must not")

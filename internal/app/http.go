@@ -166,6 +166,9 @@ func (a *App) Handle(pattern string, h httpx.HandlerFunc, opts ...RouteOpt) {
 			a.errs = append(a.errs, fmt.Errorf("route %q: %v", route, p))
 		}
 	}()
+	if o.access == accessSession && !o.streaming {
+		a.handleInner(route, h, o.admin)
+	}
 	a.Mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w}

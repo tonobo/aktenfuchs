@@ -57,6 +57,15 @@ func (s *service) forgetFor(ctx context.Context, user model.ID) error {
 		return err
 	}
 	ctx = tenancy.With(ctx, actor)
+	// Titles and values of a document stand in what was done with it.
+	if err := s.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `update chat_actions a set summary = '', payload = jsonb_build_object('tool', a.kind, 'plan', jsonb_build_object('op', a.payload #> '{plan,op}', 'reach', a.payload #> '{plan,reach}')), undo = '[]',
+				state = case when a.state = 'open' then 'rejected' else a.state end
+			where a.summary <> '' and exists (select unnest(a.documents) except select d.id from documents d where d.id = any (a.documents))`)
+		return err
+	}); err != nil {
+		return err
+	}
 	for {
 		n := 0
 		err := s.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {

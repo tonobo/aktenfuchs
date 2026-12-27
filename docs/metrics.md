@@ -183,7 +183,7 @@ The permission and the caps count in euros, with prices in dollars converted at 
 | `aktenfuchs_chat_running` | G | | answers being written | |
 | `aktenfuchs_chat_tool_calls_total` | C | `tool`, `result`: `ok`, `note`, `error` | tools that Fips used. `note`: it could not be done as asked and Fips was told. `tool` is a tool of ours or `unknown` | What does Fips do? Does a tool fail? |
 | `aktenfuchs_chat_tool_duration_seconds` | H | `tool` | | |
-| `aktenfuchs_chat_actions` | D | `kind`: `tag_document`, `create_reminder`; `state`: `open`, `done`, `rejected` | proposals of Fips | Are they welcome? |
+| `aktenfuchs_chat_actions` | D | `kind`: the tool, for example `change_documents`, `remove_documents`, `share_documents`; `state`: `open`, `running`, `done`, `failed`, `rejected`, `undoing`, `undone` | changes that Fips proposed or made | Are they welcome? Many `undone` or `failed` mean trouble. |
 | `aktenfuchs_mcp_calls_total` | C | `tool`; `access`: `oauth` (a connected app), `token` (made by hand); `result` as above | the same tools, used by other programs over MCP | Does anybody work with it? |
 | `aktenfuchs_mcp_call_duration_seconds` | H | `tool` | | |
 | `aktenfuchs_mcp_connections` | D | `kind`: `oauth`, `token` | connected apps and tokens in force | |

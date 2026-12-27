@@ -20,8 +20,8 @@ const (
 	toolFacts          = "query_facts"
 	toolTags           = "list_tags"
 	toolCorrespondents = "list_correspondents"
-	toolTag            = "tag_document"
-	toolRemind         = "create_reminder"
+	toolTag            = "change_documents"
+	toolRemind         = "set_reminder"
 )
 
 var (
@@ -330,7 +330,7 @@ func (q *query) arguments(s *schema) any {
 			if t, ok := q.set["tag"].(string); ok {
 				text(t)
 			}
-		case "tags", "tagnames":
+		case "tags", "tagnames", "addtags":
 			if t, ok := q.set["tag"].(string); ok && p.allows("array") {
 				v = []any{t}
 			}

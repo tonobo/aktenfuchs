@@ -3,7 +3,6 @@ package chat
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"aktenfuchs/internal/app"
-	"aktenfuchs/internal/chat/tools"
 	"aktenfuchs/internal/db"
 	"aktenfuchs/internal/httpx"
 	"aktenfuchs/internal/model"
@@ -20,12 +18,12 @@ import (
 
 const (
 	maxTitle    = 200 // characters
-	chatColumns = `c.id, c.title, c.tenant_scope, c.document_id, c.updated_at`
+	chatColumns = `c.id, c.title, c.tenant_scope, c.document_id, c.mode, c.updated_at`
 )
 
 func scanChat(r pgx.CollectableRow) (c model.Chat, err error) {
 	var tenant, document model.ID
-	err = r.Scan(&c.ID, &c.Title, &tenant, &document, &c.UpdatedAt)
+	err = r.Scan(&c.ID, &c.Title, &tenant, &document, &c.Mode, &c.UpdatedAt)
 	c.TenantScope, c.DocumentID = tenant.Ptr(), document.Ptr()
 	return c, err
 }
@@ -80,12 +78,19 @@ func (s *service) list(w http.ResponseWriter, r *http.Request) error {
 
 func (s *service) create(w http.ResponseWriter, r *http.Request) error {
 	in, err := httpx.Decode[struct {
-		Title       string   `json:"title"`
-		TenantScope model.ID `json:"tenantScope"`
-		DocumentID  model.ID `json:"documentId"`
+		Title       string         `json:"title"`
+		TenantScope model.ID       `json:"tenantScope"`
+		DocumentID  model.ID       `json:"documentId"`
+		Mode        model.ChatMode `json:"mode"`
 	}](r)
 	if err != nil {
 		return err
+	}
+	if in.Mode == "" {
+		in.Mode = model.ChatRead
+	}
+	if !validMode(in.Mode) {
+		return httpx.Invalid("mode", "invalid")
 	}
 	if in.TenantScope != "" && in.DocumentID != "" {
 		return httpx.Invalid("tenantScope", "invalid")
@@ -109,8 +114,8 @@ func (s *service) create(w http.ResponseWriter, r *http.Request) error {
 		if err := readable(ctx, tx, in.TenantScope); err != nil {
 			return err
 		}
-		rows, err := tx.Query(ctx, `insert into chats as c (user_id, title, tenant_scope, document_id, about_document)
-			values (app_user(), $1, $2::uuid, $3::uuid, $3::uuid is not null) returning `+chatColumns, clip(strings.TrimSpace(in.Title), maxTitle), in.TenantScope, in.DocumentID)
+		rows, err := tx.Query(ctx, `insert into chats as c (user_id, title, tenant_scope, document_id, about_document, mode)
+			values (app_user(), $1, $2::uuid, $3::uuid, $3::uuid is not null, $4) returning `+chatColumns, clip(strings.TrimSpace(in.Title), maxTitle), in.TenantScope, in.DocumentID, string(in.Mode))
 		if err != nil {
 			return err
 		}
@@ -161,9 +166,13 @@ func (s *service) change(w http.ResponseWriter, r *http.Request) error {
 	in, err := httpx.Decode[struct {
 		Title       *string         `json:"title"`
 		TenantScope json.RawMessage `json:"tenantScope"` // null is a value: everything
+		Mode        *model.ChatMode `json:"mode"`
 	}](r)
 	if err != nil {
 		return err
+	}
+	if in.Mode != nil && !validMode(*in.Mode) {
+		return httpx.Invalid("mode", "invalid")
 	}
 	var out model.Chat
 	err = s.app.DB.Tx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
@@ -176,6 +185,11 @@ func (s *service) change(w http.ResponseWriter, r *http.Request) error {
 				return httpx.Invalid("title", "required")
 			}
 			if _, err := tx.Exec(ctx, `update chats set title = $2 where id = $1`, id, title); err != nil {
+				return err
+			}
+		}
+		if in.Mode != nil {
+			if _, err := tx.Exec(ctx, `update chats set mode = $2 where id = $1`, id, string(*in.Mode)); err != nil {
 				return err
 			}
 		}
@@ -226,96 +240,8 @@ func (s *service) remove(w http.ResponseWriter, r *http.Request) error {
 	return httpx.NoContent(w)
 }
 
-// decide carries out or refuses what an answer has proposed. Everything is
-// checked again, with the rights the person has now.
-func (s *service) decide(w http.ResponseWriter, r *http.Request) error {
-	id, err := httpx.PathID(r, "id")
-	if err != nil {
-		return err
-	}
-	actionID, err := httpx.PathID(r, "actionId")
-	if err != nil {
-		return err
-	}
-	in, err := httpx.Decode[struct {
-		Confirm *bool `json:"confirm"`
-	}](r)
-	if err != nil {
-		return err
-	}
-	if in.Confirm == nil {
-		return httpx.Invalid("confirm", "required")
-	}
-	var out model.ChatMessage
-	err = s.app.DB.Tx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
-		var message, document model.ID
-		var kind model.ActionKind
-		var state string
-		var payload struct {
-			Tag    string     `json:"tag"`
-			Date   model.Date `json:"date"`
-			Note   string     `json:"note"`
-			Shares []model.ID `json:"shares"`
-		}
-		// The lock makes the second of two clicks wait and then fail.
-		err := tx.QueryRow(ctx, `select message_id, document_id, kind, state, payload from chat_actions where id = $1 and chat_id = $2 for update`, actionID, id).
-			Scan(&message, &document, &kind, &state, &payload)
-		if err != nil {
-			return err
-		}
-		if state != "open" {
-			return httpx.ErrConflict.With("This has been decided already.")
-		}
-		state = "rejected"
-		if *in.Confirm {
-			state = "done"
-			var visible bool
-			if err := tx.QueryRow(ctx, `select exists (select 1 from documents where id = $1::uuid and status <> 'trashed')`, document).Scan(&visible); err != nil {
-				return err
-			}
-			if !visible {
-				return httpx.ErrNotFound.With("The document is gone or no longer shared with you.")
-			}
-			switch kind {
-			case model.ActionTagDocument:
-				// The person has agreed to the shares in the summary, not to more.
-				var shares []model.ID
-				if shares, _, err = tools.SharesOfTag(ctx, tx, document, payload.Tag, true); err != nil {
-					return err
-				}
-				if slices.ContainsFunc(shares, func(id model.ID) bool { return !slices.Contains(payload.Shares, id) }) {
-					return httpx.ErrConflict.With("This tag shares documents with somebody else by now. Please ask again.")
-				}
-				err = s.app.Services.Documents().AddTags(ctx, tx, document, []string{payload.Tag})
-			case model.ActionCreateReminder:
-				_, err = s.app.Services.Deadlines().CreateReminder(ctx, tx, document, payload.Date, payload.Note)
-			default:
-				err = errors.New("chat: unknown action")
-			}
-			if err != nil {
-				return err
-			}
-		}
-		tag, err := tx.Exec(ctx, `update chat_actions set state = $2 where id = $1`, actionID, state)
-		if err != nil {
-			return err
-		}
-		if tag.RowsAffected() != 1 {
-			return httpx.ErrConflict
-		}
-		list, err := showMessages(ctx, tx, id, message)
-		if err == nil && len(list) != 1 {
-			err = httpx.ErrNotFound
-		}
-		if err == nil {
-			out = list[0]
-		}
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	return httpx.JSON(w, http.StatusOK, out)
+func validMode(m model.ChatMode) bool {
+	return slices.Contains([]model.ChatMode{model.ChatRead, model.ChatAsk, model.ChatEdit, model.ChatAuto}, m)
 }
 
 func clip(s string, runes int) string {

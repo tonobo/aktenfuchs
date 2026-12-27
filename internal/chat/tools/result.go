@@ -24,16 +24,22 @@ type Output struct {
 	Documents []model.ID `json:"documents,omitempty"` // all documents behind Rows
 	Names     []Name     `json:"names,omitempty"`     // of tags or correspondents
 	Note      string     `json:"note,omitempty"`      // our own words, never from a document
-	Action    *Action    `json:"action,omitempty"`    // to be confirmed
-	Gone      bool       `json:"gone,omitzero"`       // Rows were removed for good
+	Action    *Action    `json:"action,omitempty"`
+	Gone      bool       `json:"gone,omitzero"`  // Rows were removed for good
+	Trash     bool       `json:"trash,omitzero"` // Items lie in the trash, where the person has asked to look
 
 	Invalid  bool   `json:"-"` // the arguments were wrong, Note says how
 	Excluded int    `json:"-"` // relevant documents without AI, for the person only
 	Summary  string `json:"-"` // for the person only
 }
 
-// untitled takes the place of a title that must not be told.
-const untitled = "(no title)"
+const (
+	// untitled takes the place of a title that must not be told.
+	untitled = "(no title)"
+	// unnamed is somebody whose name must not be told. That a document is shared
+	// stays true.
+	unnamed = "(somebody)"
+)
 
 func mailOf(document model.ID) Name { return Name{Kind: kindMail, Name: string(document)} }
 
@@ -62,6 +68,7 @@ type Item struct {
 	N             int      `json:"n,omitzero"` // number to cite, if there are no pages
 	Title         string   `json:"title"`
 	MailTitle     bool     `json:"mail_title,omitzero"` // the title is the subject of the mail, or part of it
+	Status        string   `json:"status,omitempty"`    // inbox, processing, filed
 	Date          string   `json:"date,omitempty"`
 	Correspondent string   `json:"correspondent,omitempty"`
 	Category      string   `json:"category,omitempty"`
@@ -73,6 +80,49 @@ type Item struct {
 	Pages         []Page   `json:"pages,omitempty"`
 	Shared        bool     `json:"shared_by_others,omitzero"` // somebody else's
 	Gone          bool     `json:"gone,omitzero"`             // only the numbers are left
+
+	Reminders []Reminder `json:"reminders,omitempty"`
+
+	// Only of a single document, in a chat that may change something.
+	SuggestedTags []string  `json:"suggested_tags,omitempty"` // nobody has confirmed them
+	SharedWith    []Target  `json:"shared_with,omitempty"`
+	OfferedTo     *Target   `json:"offered_to,omitempty"` // who has not accepted yet
+	Related       []Related `json:"related,omitempty"`
+	Links         []string  `json:"links,omitempty"` // host and path of addresses
+}
+
+// Target is somebody who sees a document or shall get it.
+type Target struct {
+	ID         model.ID         `json:"id,omitempty"`
+	Name       string           `json:"name"`
+	Permission model.Permission `json:"permission,omitempty"`
+	Indirect   bool             `json:"by_shared_tag_or_channel,omitzero"`
+}
+
+// Related is another document, and what it is to this one.
+type Related struct {
+	ID        model.ID `json:"id"`
+	Title     string   `json:"title"`
+	MailTitle bool     `json:"mail_title,omitzero"`
+	As        string   `json:"as"`
+	Shared    bool     `json:"shared_by_others,omitzero"`
+}
+
+const (
+	asLinked    = "linked"
+	asPart      = "part of this one"
+	asWhole     = "joined document that contains this one"
+	asDuplicate = "duplicate behind this one"
+	asFront     = "in front, this one is its duplicate"
+)
+
+// Reminder is a day that matters for a document.
+type Reminder struct {
+	ID   model.ID           `json:"id"`
+	Kind model.DeadlineKind `json:"kind"`
+	Date model.Date         `json:"date"`
+	Note string             `json:"note,omitempty"`
+	Done bool               `json:"done,omitzero"`
 }
 
 // Page is text from a document.
@@ -97,6 +147,7 @@ type Row struct {
 	Currency  string            `json:"currency,omitempty"`
 	Count     int               `json:"count,omitzero"`
 	Document  model.ID          `json:"document_id,omitempty"`
+	Status    string            `json:"status,omitempty"`
 	Title     string            `json:"title,omitempty"`
 	MailTitle bool              `json:"mail_title,omitzero"`
 	Date      string            `json:"date,omitempty"`
@@ -106,24 +157,22 @@ type Row struct {
 
 // Name is a tag or a correspondent.
 type Name struct {
-	Kind string `json:"kind"` // tag, correspondent, category; for our books also mail
+	Kind string `json:"kind"` // tag, correspondent, category, share_target; for our books also mail
 	Name string `json:"name"`
-	Uses int    `json:"documents,omitzero"`
+	// ID and Own are for a share_target: its tenant, and whether that is the
+	// archive of who asks.
+	ID   model.ID `json:"id,omitempty"`
+	Own  bool     `json:"own,omitzero"`
+	Uses int      `json:"documents,omitzero"`
 	// OfDocument: it was seen on a document. Then it may belong to somebody
 	// else, and the rights to the document decide, see Vocabulary.Knows.
 	OfDocument bool `json:"of_document,omitzero"`
 }
 
-// Action is something to do after the person has confirmed it.
+// Action is a change that was made or proposed. What it is stands in the table
+// chat_actions; the model learns only how it stands with it.
 type Action struct {
-	ID       model.ID         `json:"id"`
-	Kind     model.ActionKind `json:"kind"`
-	Document model.ID         `json:"document"`
-	Summary  string           `json:"summary"`
-	Tag      string           `json:"tag,omitempty"`
-	Date     model.Date       `json:"date,omitempty"`
-	Note     string           `json:"note,omitempty"`
-	Shares   []model.ID       `json:"shares,omitempty"` // tenants that get the document with the tag
+	ID model.ID `json:"id"`
 }
 
 // Docs returns every document the output was made from.
@@ -131,9 +180,9 @@ func (o *Output) Docs() []model.ID {
 	out := slices.Clone(o.Documents)
 	for _, i := range slices.Concat(o.Items, o.Sources) {
 		out = append(out, i.ID)
-	}
-	if o.Action != nil {
-		out = append(out, o.Action.Document)
+		for _, r := range i.Related {
+			out = append(out, r.ID)
+		}
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
@@ -142,7 +191,7 @@ func (o *Output) Docs() []model.ID {
 // Render writes the output for a model, without anything that comes from a
 // blocked document or a name that must not be told any more. state is that of
 // the action. docs and names are what the rest comes from.
-func (o *Output) Render(blocked func(model.ID) bool, known func(Name) bool, state string) (text string, docs []model.ID, names []Name) {
+func (o *Output) Render(blocked func(model.ID) bool, known func(Name) bool, action string) (text string, docs []model.ID, names []Name) {
 	out := struct {
 		Documents []Item `json:"documents,omitempty"`
 		Rows      []Row  `json:"rows,omitempty"`
@@ -157,6 +206,10 @@ func (o *Output) Render(blocked func(model.ID) bool, known func(Name) bool, stat
 		if i.Gone || blocked(i.ID) {
 			out.Removed = gone
 			continue
+		}
+		i.Related = slices.DeleteFunc(slices.Clone(i.Related), func(r Related) bool { return blocked(r.ID) })
+		for _, r := range i.Related {
+			docs = append(docs, r.ID)
 		}
 		mine := i.names()
 		names = append(names, slices.DeleteFunc(mine, func(n Name) bool { return !known(n) })...)
@@ -195,7 +248,7 @@ func (o *Output) Render(blocked func(model.ID) bool, known func(Name) bool, stat
 		}
 	}
 	if o.Action != nil {
-		out.Action = map[string]string{"open": "waits for the person to confirm it", "done": "confirmed and done", "rejected": "the person said no"}[state]
+		out.Action = action
 	}
 	if len(out.Documents)+len(out.Rows)+len(out.Names) == 0 && out.Note == "" && out.Action == "" && out.Removed == "" {
 		out.Note = "Nothing found."
@@ -247,6 +300,20 @@ func (i Item) names() (out []Name) {
 	for _, t := range i.Tags {
 		add(kindTag, t)
 	}
+	for _, t := range i.SuggestedTags {
+		add(kindTag, t)
+	}
+	for _, t := range i.SharedWith {
+		out = append(out, target(t.ID, t.Name))
+	}
+	if i.OfferedTo != nil {
+		out = append(out, target(i.OfferedTo.ID, i.OfferedTo.Name))
+	}
+	for _, r := range i.Related {
+		if r.MailTitle {
+			out = append(out, mailOf(r.ID))
+		}
+	}
 	if i.MailTitle || slices.ContainsFunc(i.Pages, func(p Page) bool { return p.Mail }) {
 		out = append(out, mailOf(i.ID))
 	}
@@ -256,7 +323,24 @@ func (i Item) names() (out []Name) {
 // without leaves out the names that must not be told any more. The document
 // may have lost them since.
 func (i Item) without(known func(Name) bool) Item {
-	i.Tags = slices.DeleteFunc(slices.Clone(i.Tags), func(t string) bool { return !known(Name{Kind: kindTag, Name: t, OfDocument: true}) })
+	lost := func(tag string) bool { return !known(Name{Kind: kindTag, Name: tag, OfDocument: true}) }
+	i.Tags = slices.DeleteFunc(slices.Clone(i.Tags), lost)
+	i.SuggestedTags = slices.DeleteFunc(slices.Clone(i.SuggestedTags), lost)
+	i.SharedWith = slices.Clone(i.SharedWith)
+	for n, t := range i.SharedWith {
+		i.SharedWith[n] = t.without(known)
+	}
+	if i.OfferedTo != nil {
+		t := i.OfferedTo.without(known)
+		i.OfferedTo = &t
+	}
+	i.Related = slices.Clone(i.Related)
+	for n, r := range i.Related {
+		if r.MailTitle && !known(mailOf(r.ID)) {
+			i.Related[n].Title = untitled
+		}
+		i.Related[n].MailTitle = false
+	}
 	if !known(Name{Kind: kindCorrespondent, Name: i.Correspondent, OfDocument: true}) {
 		i.Correspondent = ""
 	}
@@ -275,6 +359,13 @@ func (i Item) without(known func(Name) bool) Item {
 		i.Pages[n].Mail = false
 	}
 	return i
+}
+
+func (t Target) without(known func(Name) bool) Target {
+	if !known(target(t.ID, t.Name)) {
+		t.ID, t.Name = "", unnamed
+	}
+	return t
 }
 
 // groups lists the names in the rows.
@@ -296,6 +387,7 @@ func (o *Output) Forget(lost func(model.ID) bool) {
 	forget := func(items []Item) {
 		for n, i := range items {
 			if !lost(i.ID) {
+				items[n].Related = slices.DeleteFunc(i.Related, func(r Related) bool { return lost(r.ID) })
 				continue
 			}
 			stub := Item{ID: i.ID, N: i.N, Gone: true}
@@ -310,7 +402,4 @@ func (o *Output) Forget(lost func(model.ID) bool) {
 	}
 	forget(o.Items)
 	forget(o.Sources)
-	if o.Action != nil && lost(o.Action.Document) {
-		o.Action.Summary, o.Action.Tag, o.Action.Note = "", "", ""
-	}
 }

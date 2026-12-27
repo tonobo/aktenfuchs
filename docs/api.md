@@ -35,9 +35,11 @@ type Link = { id:string; kind:'document'|'url'|'firefly'|'mail'; targetId?:strin
 type Share = { id:string; subject:'document'|'tag'|'channel'; subjectId:string; subjectName:string; ownerTenantId:string; targetTenantId:string; targetName:string; targetKind:TenantKind; permission:'read'|'edit'; createdAt:string }
 type Channel = { id:string; tenantId:string; kind:'smtp'|'jmap'|'imap'|'watch'|'escl'|'upload'|'import'; name:string; enabled:boolean; aiPolicy:AiPolicy; defaultTagIds:string[]; autoFile:'off'|'confident'|'always'; config:Record<string,unknown>; lastOkAt:string|null; lastError:string|null; problem:string|null }   // secrets are write-only
 type SearchHit = { document:Document; snippets:{page:number;html:string}[]; score:number; matched:('text'|'exact'|'vector')[] }   // html is escaped, only <mark>
-type Chat = { id:string; title:string; tenantScope:string|null; documentId:string|null; updatedAt:string }
+type ChatMode = 'read'|'ask'|'edit'|'auto'   // see "Changes by the assistant"
+type Chat = { id:string; title:string; tenantScope:string|null; documentId:string|null; mode:ChatMode; updatedAt:string }
+type ChatAction = { id:string; kind:string; op:string; summary:string; state:'open'|'running'|'done'|'failed'|'rejected'|'undoing'|'undone'; documents:{id:string;title:string}[]; count:number; failed:{id:string;code:string}[]; error?:string; canUndo:boolean; ask:boolean }
 type Citation = { n:number; documentId:string; title:string; page:number|null; available:boolean }
-type ChatMessage = { id:string; role:'user'|'assistant'; content:string; citations:Citation[]; toolCalls:{name:string;summary:string}[]; pendingAction?:{id:string;kind:'tag_document'|'create_reminder';summary:string;state:'open'|'done'|'rejected'}; excludedNoAi:number; error?:string; createdAt:string }
+type ChatMessage = { id:string; role:'user'|'assistant'; content:string; citations:Citation[]; toolCalls:{name:string;summary:string}[]; actions:ChatAction[]; excludedNoAi:number; error?:string; createdAt:string }
 type Deadline = { id:string; documentId:string; documentTitle:string; tenantId:string; kind:'due'|'cancel_by'|'warranty'|'reminder'; date:string; amount?:string; currency?:string; done:boolean; note?:string }
 type Tip = { key:string; params:Record<string,string|number>; href?:string }
 type Job = { id:string; kind:string; documentId:string|null; state:'queued'|'running'|'done'|'dead'; attempts:number; error?:string; updatedAt:string }
@@ -60,12 +62,12 @@ type Job = { id:string; kind:string; documentId:string|null; state:'queued'|'run
 | GET `/directory` | `{users:{id,name}[], tenants:{id,name,kind,managed?}[]}` valid share and invite targets; `managed`: others look after the archive of this person and see what is shared with it |
 | GET `/documents` | list; query `status, tenant, tag*, correspondent, category, from, to, amountMin, amountMax, mime, shared=with_me\|by_me, ai=none, sort=added\|date\|title\|amount, dir` → list of `Document` |
 | POST `/documents` | multipart: `file`*, `tenantId`, `aiPolicy?`, `source?` → `{items:{filename,documentId?,duplicateOf?,error?}[]}` |
-| GET, PATCH, DELETE `/documents/{id}` | patch `{title?,docDate?,correspondentName?,categoryId?,tagIds?,suggestedTagIds?,addTagIds?,removeTagIds?,aiPolicy?,lang?,was?}`; `was:{title?,docDate?,correspondentName?,categoryId?}` is what the sender saw: if another person has entered something else since, the answer is 409 with the field and `changed`, and nothing is written (values that a machine wrote give way); `addTagIds` and `removeTagIds` change single tags and leave what another device did, `removeTagIds` also refuses suggestions; `tagIds` sets the confirmed tags only, `suggestedTagIds` names the suggestions that remain (may only remove, else 422), so a refused tag is never confirmed by `file`; people the document is only shared with may send `tagIds`, `addTagIds`, `removeTagIds` and `categoryId`, which then set their own tags and category and never the owner's, any other field is 403 and changes nothing; DELETE moves to trash, `?permanent=1` from trash only |
+| GET, PATCH, DELETE `/documents/{id}` | patch `{title?,docDate?,correspondentName?,categoryId?,tagIds?,suggestedTagIds?,addTagIds?,removeTagIds?,aiPolicy?,lang?,was?}`; `was:{title?,docDate?,correspondentName?,categoryId?,lang?}` is what the sender saw: if another person has entered something else since, the answer is 409 with the field and `changed`, and nothing is written (values that a machine wrote give way); `addTagIds` and `removeTagIds` change single tags and leave what another device did, `removeTagIds` also refuses suggestions; `tagIds` sets the confirmed tags only, `suggestedTagIds` names the suggestions that remain (may only remove, else 422), so a refused tag is never confirmed by `file`; people the document is only shared with may send `tagIds`, `addTagIds`, `removeTagIds` and `categoryId`, which then set their own tags and category and never the owner's, any other field is 403 and changes nothing; DELETE moves to trash, `?permanent=1` from trash only |
 | POST `/documents/{id}/unfile` | undo of `file`: back to the inbox, tags confirmed by that filing become suggested again and their grants end → `DocumentDetail` |
 | POST `/documents/{id}/{file\|restore\|reprocess}` | `file` = confirm from inbox → `DocumentDetail` |
 | POST `/documents/{id}/move` `{tenantId,withMail?}`; PUT `/documents/{id}/facts` `{facts:{key,type,value,currency?}[],was?}` | → `DocumentDetail`. See "A new owner" below. `facts` replaces all; with `was`, the facts the sender saw, only the difference is written, and 409 names the keys (`changed`) that another person has changed since |
 | POST `/documents/{id}/handover` `{tenantId,withMail?}`; GET `/handovers`; POST `/handovers/{id}/accept`, `/decline`; DELETE `/handovers/{id}` | offer to a tenant one cannot edit → `Handover`; list has incoming and outgoing |
-| POST `/documents/{id}/pages` | `{ops:{page:number,rotate?:90\|180\|270,delete?:true}[]}` new archive version |
+| POST `/documents/{id}/pages` | `{ops:{page:number,rotate?:90\|180\|270,delete?:true}[],version?}` new archive version. `version` is the `version` of the `archive` in `files` whose pages are meant; if there is another one by now, the answer is 409 and nothing changes |
 | POST `/documents/{id}/split` `{ranges:[from,to][]}`; POST `/documents/merge` `{ids:string[]}` | → `{ids:string[]}`. Splitting leaves the source as it is. Merging makes a stack: the sources stand behind it as `status: "part"`, are in no list, search or sum for whoever sees the stack, and cannot be changed alone (409 `part_of_stack`). Whoever sees only a part does not learn of the stack: for them it has the status it had, but `canEdit` is false. `aiPolicy: "none"` works on a part and closes the stack; on a stack it closes the parts, and `standard` opens them again, unless one was closed itself (409 `part_without_ai`). Ending a share of the stack ends that of its parts |
 | POST `/documents/{id}/apart` | → `{ids}`: the parts come back as they were, the stack goes into the trash. `madeOf: {id,title,pageCount}[]` and `partOf` are in the document |
 | GET `/stacks` | → `{open: {id,tenantId,documents:{id,title,pageCount,mime}[],missing:int[],verdict,mixed}[], joined: {id,tenantId,document,parts,at}[]}`: what may belong together, and what aktenfuchs has joined by itself in the last 30 days. `verdict` is what the small model thinks (`yes`, `no`, `unsure`, or empty); it joins nothing. `mixed`: the documents differ in who sees them or in their AI policy. Only of archives the user can edit |
@@ -84,9 +86,10 @@ type Job = { id:string; kind:string; documentId:string|null; state:'queued'|'run
 | GET, POST `/pdf-passwords`; DELETE `/pdf-passwords/{id}` | `{tenantId,label,password,sender?}`, password never returned; a new one is tried at once on what waits |
 | GET `/search?q=&…document filters` | → `{items:SearchHit[], interpreted:{from?,to?,phrases:string[]}, total, degraded:boolean}` |
 | GET `/search/quick?q=` | → `{documents:Document[],tags:Tag[],correspondents:Correspondent[]}` max 5 each |
-| GET, POST `/chats`; GET, PATCH, DELETE `/chats/{id}` | GET one → `Chat & {messages:ChatMessage[]}`; list query `q` |
+| GET, POST `/chats`; GET, PATCH, DELETE `/chats/{id}` | GET one → `Chat & {messages:ChatMessage[]}`; list query `q`. POST `{title?,tenantScope?,documentId?,mode?}`, `mode` is `read` if left out. PATCH `{title?,tenantScope?,mode?}`, also while an answer is written |
 | POST `/chats/{id}/messages` `{content}` | SSE response, below |
-| POST `/chats/{id}/actions/{actionId}` `{confirm:boolean}` | → `ChatMessage` |
+| POST `/chats/{id}/actions/{actionId}` `{confirm:boolean}` | → `ChatMessage` with the new state, also if the action failed. 409 if it is not `open` any more |
+| POST `/chats/{id}/actions/{actionId}/undo` | → `ChatMessage`. 409 without `canUndo` |
 | GET `/deadlines?from=&to=&done=`; POST `/deadlines` `{documentId,date,note}`; PATCH `/deadlines/{id}` `{done}` | |
 | GET, POST `/calendar-token`; POST `/calendar-token/enable` | → `{url,off}`, `off` after a restore until `/enable`; absolute GET `/calendar/{token}.ics` |
 | GET `/stats?from=&to=&tenant=&own=` | → `{documentsPerMonth:{month,count}[],spendByCategory:{categoryName,key,total,currency}[],spendByCorrespondent:[],spendPerMonth:{month,total,currency}[],bySource:{kind,count}[],processing:{queued,dead},ai:{month,provider,model,tokens,pages,cost}[]}` |
@@ -111,7 +114,29 @@ type Job = { id:string; kind:string; documentId:string|null; state:'queued'|'run
 
 `GET /events`: events `document` `{id,status,step}`, `inbox` `{count}`, `job` `{id,state}`, `deadline`, `ping` every 25 s.
 
-`POST /chats/{id}/messages`: `delta` `{text}`, `tool` `{name,summary}`, `citations` `{items}`, `action` `{pendingAction}`, `done` `{message}`, `error` `{code}`. `ping` every 15 seconds; clients ignore events they do not know.
+`POST /chats/{id}/messages`: `delta` `{text}`, `tool` `{name,summary}`, `citations` `{items}`, `action` `{action:ChatAction}`, `done` `{message}`, `error` `{code}`. `ping` every 15 seconds; clients ignore events they do not know.
+
+An answer can have several `action` events, each sent when the action is proposed or has ended. One with an `id` that came before replaces it.
+
+### Changes by the assistant
+
+The mode of a chat says what Fips may do. Only the person sets it, and it is checked at the moment of each change.
+
+| `mode` | at once | proposed, with state `open` |
+|---|---|---|
+| `read` | nothing | nothing |
+| `ask` | nothing | every change |
+| `edit` | small changes to at most 20 own documents that can be undone | everything else |
+| `auto` | everything else | what others get to see, what the AI may read, and what nothing brings back |
+
+- `kind` is the tool and `op` what exactly it does: `change_documents` (`edit`, `tag`), `change_values` (`values`), `file_documents` (`file`, `unfile`), `remove_documents` (`trash`, `restore`, `delete`), `share_documents` (`share`, `permission`, `unshare`, `move`, `handover`, `withdraw`), `process_documents` (`read_again`, `ai_off`), `arrange_pages` (`merge`, `split`, `pages`, `apart`), `answer_proposal` (`duplicate_merge`, `duplicate_refuse`, `duplicate_separate`, `stack_join`, `stack_refuse`, `stack_undo`, `handover_accept`, `handover_decline`), `set_reminder` (`create`, `change`, `done`, `reopen`, `delete`), `link_documents` (`link`, `unlink`). Old chats also have `tag_document` and `create_reminder`, with an empty `op`.
+- `summary` says in the language of the person everything that happens. `documents` are the first five, without those that the person cannot open; `count` is the number of all.
+- `actions` stand at the answer, or at the question as long as it has none. A new answer to the same question drops the open ones and keeps the others.
+- A confirmed action is planned again. If it would reach further or concern others than the person has agreed to, it becomes `failed` with `error:'changed'`. New titles do not matter; the `summary` is then written anew.
+- `documents` are the first few, with `ask` all of them. `summary` is empty if one of the documents is deleted or no longer shared.
+- `undone` with `error` means that a part stayed as it was, because it had changed since.
+- `failed` names single documents that stayed as they were; the action can still be `done`. A `failed` action with `canUndo` has done a part of its work. An undo that does not work puts back the state from before and sets `error`.
+- `running` and `undoing` in a loaded chat, if nothing follows: nobody knows how it ended.
 
 ## Shared vocabulary
 
@@ -153,7 +178,7 @@ The UI has texts for exactly these values; add new ones on both sides.
 - New shares, invitations and offers together: 200 per person and hour. A `bulk` call that shares counts apart from that, as one however many documents it has: 100 calls per hour. After that 429 `rate_limited`. A change that collides with another one at the same moment is 409 `conflict` and can be tried again.
 - GET `/documents` and `/search` also take `source` (a `source.kind`) and `own=1`.
 - GET `/stats` rows of `spendByCategory` and `spendByCorrespondent` carry `id` (null if several or none). AI cost is in EUR (Mistral list prices in USD are converted with a configurable rate).
-- GET `/deadlines` takes `tenant`. Manual reminders: PATCH `/deadlines/{id}` also `{date?,note?}`, DELETE `/deadlines/{id}`; both 409 for derived ones.
+- GET `/deadlines` takes `tenant`. Manual reminders: PATCH `/deadlines/{id}` also `{date?,note?,was?}`, where `was:{done?,date?,note?}` is what the sender saw: if it is something else by now, the answer is 409 with the field and `changed`, and nothing is written; DELETE `/deadlines/{id}`; both 409 for derived ones.
 - Export `volumeSize` is the largest size of a part in bytes, without it there is one part (ISO: the size of a DVD). `byYear` starts a new part for each year. Every part is complete in itself; its `fromYear` and `toYear` are the years of the documents in it, or null.
 - Mailboxes. First `POST /mailboxes/login` or `/sign-in`, then folders and preview, then `POST /channels` with `login`. A login belongs to one user, ends after 40 minutes and makes one channel.
   - `GET /mailboxes` → `{signIn:{google:boolean;microsoft:boolean};server?:{host;name}}`; `server` is the mail server of this instance (`MAIL_SERVER`), for `POST /mailboxes/sign-in` with `auth: 'server'`. `GET /mailboxes/guide` → `docs/mailboxes.md` as text, with the address of this instance.
@@ -260,5 +285,5 @@ aktenfuchs is the OAuth 2.1 authorization server of its own `/mcp`. These paths 
 - A renewal token is good for one use. The same request within a minute gets the same answer, for apps that lost it; later the connection ends.
 - `GET /oauth/request` → `{app:{name,host,device,describedAt?}}`, or `{redirect}` with an error for the app. 400 `unknown_app`, `app_unreachable`, `bad_redirect`, `bad_app_request`. `name` is the app's own claim: always show `host`. `device`: a program on the device of the person.
 - `POST /oauth/consent` → `{redirect}`, where the browser goes next. An empty `tenants` is 422, a body that is not `application/json` 415.
-- `/mcp` only reads. Text from documents comes without links; `url` is ours. `shared_by_others` marks documents of others. 429 with too many requests or wrong tokens, 413 above 2 MiB.
+- `/mcp` only reads. Text from documents comes without links; `url` is ours. `shared_by_others` marks documents of others. `status` is `inbox`, `processing` or `filed`; as a filter `inbox` includes what is being processed. 429 with too many requests or wrong tokens, 413 above 2 MiB.
 - `/mcp` speaks the protocol versions 2024-11-05 to 2025-11-25 and 2026-07-28.

@@ -469,3 +469,30 @@ func TestFold(t *testing.T) {
 		t.Errorf("escape: %q", got)
 	}
 }
+
+func TestChangeOfWhatWasSeen(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	anna := e.User("Anna")
+	doc := e.Document(anna.Tenant, "Vertrag")
+	var d model.Deadline
+	if status, code := e.As(anna).JSON("POST", "/deadlines", map[string]any{"documentId": doc, "date": "2099-01-01", "note": "a"}, &d); status != http.StatusCreated {
+		t.Fatal(status, code)
+	}
+	for _, x := range []struct {
+		body   map[string]any
+		status int
+	}{
+		{map[string]any{"date": "2099-02-02", "note": "b", "was": map[string]any{"date": "2099-01-01", "note": "a"}}, http.StatusOK},
+		{map[string]any{"date": "2099-02-02", "was": map[string]any{"date": "2099-01-01"}}, http.StatusOK}, // sent twice
+		{map[string]any{"date": "2099-03-03", "was": map[string]any{"date": "2099-01-01"}}, http.StatusConflict},
+		{map[string]any{"note": "c", "was": map[string]any{"note": "a"}}, http.StatusConflict},
+		{map[string]any{"done": true, "was": map[string]any{"done": false}}, http.StatusOK},
+		{map[string]any{"done": false, "was": map[string]any{"done": true}}, http.StatusOK},
+	} {
+		if status, code := e.As(anna).JSON("PATCH", "/deadlines/"+string(d.ID), x.body, nil); status != x.status {
+			t.Errorf("%v: %d %s", x.body, status, code)
+		}
+	}
+	e.want("in the end", e.list(anna, ""), "reminder 2099-02-02")
+}

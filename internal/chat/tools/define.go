@@ -25,29 +25,45 @@ const (
 	Correspondents = "list_correspondents"
 	// List is only for programs that work through the whole archive.
 	List = "list_documents"
-	// The last two only prepare something that the person has to confirm.
-	TagDocument    = "tag_document"
-	CreateReminder = "create_reminder"
 )
 
 type object = map[string]any
 
-// Definitions describes the tools to a model. Without actions they only read.
+// Definitions describes the tools of a chat to a model. In mode read they only read.
 // About one document there is nothing to list. A model follows what stands
 // here, so no name that somebody has chosen may: others can name what they
 // share. Such names are in the results only.
-func (v *Vocabulary) Definitions(s Scope, actions bool) []model.ToolDef {
-	return v.definitions(s, actions, false)
+func (v *Vocabulary) Definitions(s Scope, mode model.ChatMode) []model.ToolDef {
+	defs := v.definitions(s, false)
+	if mode != model.ChatAsk && mode != model.ChatEdit && mode != model.ChatAuto {
+		return defs
+	}
+	for i := range defs {
+		if defs[i].Name == Get {
+			defs[i].Description += " Also its open reminders, with whom it is shared, the documents and addresses it is linked to, and the tags that are only suggested. What is not there is left out."
+		}
+	}
+	for _, t := range lookTools() {
+		if d := t.about(v, s); d != nil {
+			defs = append(defs, *d)
+		}
+	}
+	for _, t := range changeTools() {
+		if d := t.about(v, s); d != nil {
+			defs = append(defs, *d)
+		}
+	}
+	return defs
 }
 
 // Archive describes the tools for a program that works through everything a
 // person can see, such as for a tax return: with a list in pages, and a filter
 // for the owner.
 func (v *Vocabulary) Archive() []model.ToolDef {
-	return v.definitions(Scope{}, false, true)
+	return v.definitions(Scope{}, true)
 }
 
-func (v *Vocabulary) definitions(s Scope, actions, archive bool) []model.ToolDef {
+func (v *Vocabulary) definitions(s Scope, archive bool) []model.ToolDef {
 	text := func(about string) object { return object{"type": "string", "description": about} }
 	oneOf := func(about string, values []string) object {
 		return object{"type": "string", "description": about, "enum": values}
@@ -66,6 +82,7 @@ func (v *Vocabulary) definitions(s Scope, actions, archive bool) []model.ToolDef
 		p["tag"] = text("only with this tag, by name")
 		p["from"] = text("first day, YYYY-MM-DD, by the date of the document")
 		p["to"] = text("last day, YYYY-MM-DD")
+		p["status"] = oneOf("only what lies in the inbox, also what is still being processed, or only what is filed", statusValues)
 		p["amount_min"] = text("lowest total amount, e.g. 50.00")
 		p["amount_max"] = text("highest total amount")
 		if archive {
@@ -78,6 +95,9 @@ func (v *Vocabulary) definitions(s Scope, actions, archive bool) []model.ToolDef
 		"aggregate": oneOf("sum, avg, min and max calculate; count counts documents; list returns one row per document", []string{"sum", "count", "avg", "min", "max", "list"}),
 		"group_by":  object{"type": "array", "items": object{"type": "string", "enum": []string{"month", "year", "category", "correspondent", "tenant", "tag"}}, "description": "one row per value, e.g. per month"},
 	})
+	if !s.OneDocument {
+		facts["page"] = object{"type": "integer", "description": "for list with status and without key, which gives all such documents in pages, also those without an amount"}
+	}
 	defs := []model.ToolDef{
 		tool(Search, "Finds passages in the documents by words and meaning. Use a few keywords, not a question.", []string{"query"},
 			filters(object{"query": text("keywords, a number or a phrase in double quotes; may be empty if a filter is set")})),
@@ -99,13 +119,6 @@ func (v *Vocabulary) definitions(s Scope, actions, archive bool) []model.ToolDef
 				"missing": oneOf("only documents without this value", missingValues),
 				"page":    object{"type": "integer", "minimum": 1, "description": "page of the list, default 1"},
 			})))
-	}
-	if actions {
-		defs = append(defs,
-			tool(TagDocument, "Proposes a tag for a document. Only if the person asks for it. The person must confirm it.", []string{"document_id", "tag"},
-				object{"document_id": document, "tag": text("name of the tag")}),
-			tool(CreateReminder, "Proposes a reminder for a document. Only if the person asks for it. The person must confirm it.", []string{"document_id", "date"},
-				object{"document_id": document, "date": text("day of the reminder, YYYY-MM-DD"), "note": text("what to remember, short")}))
 	}
 	return defs
 }

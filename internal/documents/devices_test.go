@@ -120,7 +120,7 @@ func TestFieldsFromTwoDevices(t *testing.T) {
 	post, bill := category(s, anna.Tenant, "electricity"), category(s, anna.Tenant, "housing")
 	for field, v := range map[string][3]any{
 		"title": {"Scan 1", "Strom", "Gas"}, "docDate": {nil, "2099-01-01", "2099-01-02"},
-		"correspondentName": {nil, "Stadtwerke", "Netz"}, "categoryId": {nil, post, bill},
+		"correspondentName": {nil, "Stadtwerke", "Netz"}, "categoryId": {nil, post, bill}, "lang": {nil, "de", "en"},
 	} {
 		first, second := body{field: v[1], "was": body{field: v[0]}}, body{field: v[2], "was": body{field: v[0]}}
 		send(t, a, "PATCH", at(doc), first)

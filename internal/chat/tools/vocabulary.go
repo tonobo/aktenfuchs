@@ -18,7 +18,9 @@ const (
 	// kindMail stands for the text or the subject of the mail that a document came
 	// with. Its name is the id of the document.
 	kindMail = "mail"
-	maxNames = 300
+	// kindTarget is a person or group to share with.
+	kindTarget = "share_target"
+	maxNames   = 300
 )
 
 // Vocabulary is the names that may go to a provider at this moment.
@@ -28,6 +30,7 @@ type Vocabulary struct {
 	// hidden are names of the actor's tenants that only documents without AI have.
 	hidden map[string]bool
 	mails  []model.ID // documents whose mail is closed to the AI, see app_closed_mails
+	people []Name     // that one can share with now
 }
 
 type entry struct {
@@ -75,6 +78,9 @@ func LoadVocabulary(ctx context.Context, tx pgx.Tx, only model.ID, closed []mode
 	}); err != nil {
 		return nil, err
 	}
+	if v.people, err = loadPeople(ctx, tx); err != nil {
+		return nil, err
+	}
 	err = tx.QueryRow(ctx, `select app_closed_mails()`).Scan(&v.mails)
 	slices.SortFunc(v.names, func(a, b entry) int { return cmp.Or(b.Uses-a.Uses, strings.Compare(a.Name.Name, b.Name.Name)) })
 	return v, err
@@ -90,12 +96,20 @@ func Mails(names []Name) (out []model.ID) {
 	return out
 }
 
+// target names somebody to share with, as loadPeople does.
+func target(id model.ID, name string) Name {
+	return Name{Kind: kindTarget, ID: id, Name: oneLine(mailAddress.ReplaceAllString(name, "$1"), maxNote)}
+}
+
 func nameID(n Name) string { return n.Kind + ":" + strings.ToLower(n.Name) }
 
 // Knows reports whether the name may still be told.
 func (v *Vocabulary) Knows(n Name) bool {
 	if n.Kind == kindMail {
 		return !slices.Contains(v.mails, model.ID(n.Name))
+	}
+	if n.Kind == kindTarget {
+		return slices.ContainsFunc(v.people, func(p Name) bool { return p.ID == n.ID && p.Name == n.Name })
 	}
 	if n.OfDocument {
 		return !v.hidden[nameID(n)]

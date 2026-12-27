@@ -37,7 +37,7 @@ func checkScope(s model.AIScope) error {
 // guard asks the database whether the documents may go to a provider now. It
 // runs right before every single request, retries included: while a chat is
 // open or a job waits, a share can end and a policy can change. Documents in
-// the trash count as gone. Those of tenants that keep to another provider than
+// the trash count as gone, unless the person has asked to look there. Those of tenants that keep to another provider than
 // account count as closed. The text of a mail, which is all of a document that is
 // a mail, stays here as soon as a document that came with it is without AI.
 func (s *service) guard(ctx context.Context, scope model.AIScope, account model.ID) error {
@@ -57,7 +57,7 @@ func (s *service) guard(ctx context.Context, scope model.AIScope, account model.
 		return tx.QueryRow(ctx, `select count(*), count(*) filter (where ai_policy <> 'standard'
 					or (mime = 'message/rfc822' or id = any ($3::uuid[])) and app_mail_closed(id)),
 				count(*) filter (where tenant_id = any ((select app_ai_closed($2::uuid))::uuid[]))
-			from documents where id = any($1::uuid[]) and status <> 'trashed'`, ids, account, mails).Scan(&visible, &none, &closed)
+			from documents where id = any($1::uuid[]) and (status <> 'trashed' or id = any ($4::uuid[]))`, ids, account, mails, append([]model.ID{}, scope.Trash...)).Scan(&visible, &none, &closed)
 	})
 	switch {
 	case err != nil:

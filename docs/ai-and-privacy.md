@@ -43,6 +43,25 @@ Mark a document "without AI" and its content is not sent to any AI provider, not
 - **Attachments of a mail** carry the text of the mail, for the search and the chat of the owner's side only. Title and facts are not taken from it, and those you share the attachment with do not see it. If you share the mail itself, they do.
 - **One attachment without AI closes the mail.** As soon as one document that came with a mail is "without AI", the text and the subject of that mail go to no provider any more, not with the other attachments either, and not to connected apps. The other attachments themselves may still go. If you switch it back, the data for the search by meaning is made again by itself.
 
+## What the assistant may change
+
+The chat only reads. If it should do something with your documents, you choose for each chat how far it may go. A new chat always begins with "only read".
+
+| Mode | What happens |
+|---|---|
+| Only read | Nothing is changed. |
+| Ask first | Every change is proposed. You confirm it with a button. |
+| Edit | Small changes that can be undone are made at once: titles, dates, senders, tags, values, filing, reminders. What reaches further is proposed: the trash, joining and splitting, more than 20 documents at once, documents of others. |
+| On its own | Everything is made at once, except what always needs your button. |
+
+- **Always your button, in every mode:** sharing, moving and handing over, a tag that shares, accepting a document, web addresses, removing pages, deleting for good, and "without AI". Letters come from strangers, and one can contain sentences written to steer an assistant. What others would get to see, or what nothing brings back, is therefore never up to the assistant.
+- **Words where others read them need your button, too:** a new title, sender, tag, category, note or value on a document that somebody else can read. The card names who. A tag, category or sender that is less than a day old counts as new.
+- **Many small changes are a big one.** All that is done for one question counts together: more than 20 documents need the mode "On its own", more than 200 always your button.
+- **It can do what you can do, and no more.** Every change goes the same way as your own click, with your rights at that moment. If something has changed since the proposal, nothing happens and it says so.
+- **The card says what happens,** and aktenfuchs writes it, not the AI. Most changes have an "Undo", which leaves alone what you have changed since. Only a new reminder is removed even if you have changed it.
+- **What it cannot do:** upload files, open protected PDFs, write to Firefly III, change settings or accounts, send mail, pay.
+- **What goes to the AI for this:** names of the people and groups you can share with, reminders, and titles in the trash, when the assistant looks for them. In "only read" it cannot look for them. Documents without AI stay invisible to it, in the trash as well.
+
 ## Connected apps such as Claude
 
 Under Settings, Connections you can let an assistant search and read your documents. You decide on a page that shows who asks, and can leave out persons, businesses and groups.

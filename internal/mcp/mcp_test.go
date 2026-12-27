@@ -86,7 +86,7 @@ func TestAYearOfReceipts(t *testing.T) {
 	w.Add(anna.Tenant, searchtest.Doc{Title: "Verborgen", Date: "2025-05-05", None: true, Pages: []string{"Danke"}})
 	key := token(t, w, anna).Token
 	type list struct {
-		Documents []struct{ ID, Title, Date, URL, Owner string }
+		Documents []struct{ ID, Title, Date, URL, Owner, Status string }
 		Rows      []struct {
 			Value, URL string
 			Group      map[string]string
@@ -124,6 +124,13 @@ func TestAYearOfReceipts(t *testing.T) {
 	if out := get("list_documents", map[string]any{"missing": "category", "owner": "fuchs gmbh"}); len(out.Documents) != 1 || out.Documents[0].Title != "Büromiete" {
 		t.Errorf("%+v", out)
 	}
+	w.Exec(`update documents set status = case title when 'Büromiete' then 'inbox' else 'processing' end where title in ('Büromiete', 'Spende ohne Betrag', 'Verborgen')`)
+	for _, tool := range []string{"list_documents", "query_facts"} {
+		out := get(tool, map[string]any{"status": "inbox", "aggregate": "list"})
+		if len(out.Documents) != 2 || out.Documents[0].Status+out.Documents[1].Status != "processinginbox" && out.Documents[0].Status+out.Documents[1].Status != "inboxprocessing" {
+			t.Errorf("%s: %+v", tool, out)
+		}
+	}
 	sums := get("query_facts", year(map[string]any{"aggregate": "sum", "group_by": []string{"correspondent"}, "owner": "Anna"}))
 	if len(sums.Rows) != 1 || sums.Rows[0].Value != "600.00" || sums.Note != "Not counted, because no amount is known: 1 document. See list_documents with missing amount." {
 		t.Errorf("%+v", sums)
@@ -131,7 +138,7 @@ func TestAYearOfReceipts(t *testing.T) {
 	if rows := get("query_facts", year(map[string]any{"aggregate": "list", "correspondent": "Vermieter"})).Rows; len(rows) != 1 || !strings.HasPrefix(rows[0].URL, "http://localhost/documents/") {
 		t.Errorf("%+v", rows)
 	}
-	for _, bad := range []string{`{"from":"2025"}`, `{"amount_min":"viel"}`, `{"owner":"Niemand"}`, `{"missing":"title"}`, `[]`} {
+	for _, bad := range []string{`{"from":"2025"}`, `{"amount_min":"viel"}`, `{"owner":"Niemand"}`, `{"missing":"title"}`, `{"status":"trashed"}`, `[]`} {
 		_, body := send(t, w, "POST", key, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_documents","arguments":`+bad+`}}`)
 		if !strings.Contains(body, `"isError":true`) || !strings.Contains(body, "note") {
 			t.Errorf("%s: %s", bad, body)
