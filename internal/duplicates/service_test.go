@@ -226,6 +226,9 @@ func TestWhatTheMainDocumentIsGiven(t *testing.T) {
 	if page := apptest.Get[model.Page[model.Document]](e.As(cleo), "/documents"); page.Total != 1 || page.Items[0].ID != second {
 		t.Errorf("Cleo has lost hers: %+v", page)
 	}
+	if d := e.get(cleo, second); d.DuplicateOf != "" || d.PartOf != nil {
+		t.Errorf("Cleo hears of a document that she does not see: %+v", d)
+	}
 	type list struct{ Items []model.Deadline }
 	for _, x := range apptest.Get[list](e.As(anna), "/deadlines").Items {
 		if x.DocumentID != main || x.Kind == "due" && !x.Done {
