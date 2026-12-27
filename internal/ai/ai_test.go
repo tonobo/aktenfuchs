@@ -324,6 +324,8 @@ func TestExtract(t *testing.T) {
 	log := w.fake.Requests("")
 	if len(log) != 2 || !strings.Contains(log[1].Text, "does not follow the schema") || !strings.Contains(string(log[0].Body), `"reasoning_effort":"low"`) {
 		t.Errorf("log %+v", log)
+	} else if !strings.Contains(string(log[0].Body), `"temperature":0,`) || !strings.Contains(string(log[1].Body), `"temperature":0.5`) {
+		t.Error("the same question again would go wrong in the same way")
 	}
 
 	w.fake.Reset()

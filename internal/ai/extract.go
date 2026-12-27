@@ -17,7 +17,10 @@ import (
 	"aktenfuchs/internal/model"
 )
 
-const extractMaxTokens = 8192
+const (
+	extractMaxTokens = 8192
+	retryHeat        = 0.5 // temperature after an answer of no use
+)
 
 // Extract asks for an answer that follows a schema and checks it. A wrong
 // answer goes back to the model once, together with what is wrong.
@@ -67,6 +70,9 @@ func (s *service) Extract(ctx context.Context, r model.ExtractRequest, out any) 
 		problem = parse(text, &schema, target)
 		if problem == "" {
 			return total, nil
+		}
+		if req.Temperature != nil {
+			req.Temperature = new(retryHeat) // or it goes wrong in the same way
 		}
 		if finish == "length" {
 			problem = "the answer is too long"
