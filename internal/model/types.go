@@ -122,7 +122,19 @@ const (
 	FactCancelBy         = "cancel_by"
 	FactWarrantyUntil    = "warranty_until"
 	FactCustomerNumber   = "customer_number"
-	FactRecipient        = "recipient" // only of a document for somebody who is not here
+	FactRecipient        = "recipient"   // only of a document for somebody who is not here
+	FactAmountKind       = "amount_kind" // what the amount is, one of AmountKinds
+)
+
+// What an amount is. Only costs are counted as spent, and so is an amount of
+// which nobody has said what it is.
+const (
+	AmountCost     = "cost"
+	AmountFinanced = "financed" // a purchase that a loan, a lease or instalments pay for
+	AmountOffer    = "offer"
+	AmountLoan     = "loan"
+	AmountIncome   = "income"
+	AmountOther    = "other"
 )
 
 const dateLayout = "2006-01-02"
@@ -132,8 +144,10 @@ var FactTypes = map[string]FactType{
 	FactGross: FactMoney, FactNet: FactMoney, FactTax: FactMoney,
 	FactInvoiceNumber: FactText, FactCustomerNumber: FactText, FactRecipient: FactText,
 	FactDueDate: FactDate, FactContractEnd: FactDate, FactCancelBy: FactDate, FactWarrantyUntil: FactDate,
-	FactNoticePeriodDays: FactNumber, FactIBANKey: FactIBAN,
+	FactNoticePeriodDays: FactNumber, FactIBANKey: FactIBAN, FactAmountKind: FactText,
 }
+
+var AmountKinds = []string{AmountCost, AmountFinanced, AmountOffer, AmountLoan, AmountIncome, AmountOther}
 
 // String enumerations of the API.
 type (

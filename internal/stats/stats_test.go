@@ -3,6 +3,7 @@ package stats_test
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -127,6 +128,34 @@ func TestSums(t *testing.T) {
 	res = e.facts(anna, q)
 	if len(res.Rows) != 2 || !res.Truncated || res.Rows[0].Title != "unknown currency" || res.Rows[0].Value != "1.00" || *res.Rows[0].Date != "2026-02-12" {
 		t.Errorf("list: %+v", res)
+	}
+}
+
+// Money that nobody has spent is no spending.
+func TestAmountKinds(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	anna := e.User("Anna")
+	for i, kind := range append([]string{""}, model.AmountKinds...) {
+		id := e.bill(anna.Tenant, bill{title: kind, date: "2025-01-10", gross: fmt.Sprint(int(math.Pow10(i))), currency: "EUR"})
+		if kind != "" {
+			e.Exec(`insert into facts (document_id, key, type, value, source) values ($1, 'amount_kind', 'text', $2, 'ai')`, id, kind)
+		}
+	}
+	q := model.FactsQuery{Key: "gross", Aggregate: "sum"}
+	e.want("spent", show(e.facts(anna, q)), "=11.00 EUR")
+	q.AmountKind = model.AmountIncome
+	e.want("income", show(e.facts(anna, q)), "=100000.00 EUR")
+	q.Aggregate = "list"
+	e.want("list of income", show(e.facts(anna, q)), "=100000.00 EUR")
+	q.AmountKind = ""
+	res := e.facts(anna, q)
+	if len(res.Rows) != 7 || slices.ContainsFunc(res.Rows, func(r model.FactsRow) bool { return r.AmountKind != r.Title }) {
+		t.Errorf("a list has all, and says what they are: %+v", res.Rows)
+	}
+	q.AmountKind = "bribe"
+	if _, err := e.App.Services.Facts().Query(e.Context(anna), q); !errors.Is(err, httpx.ErrBadRequest) {
+		t.Error(err)
 	}
 }
 

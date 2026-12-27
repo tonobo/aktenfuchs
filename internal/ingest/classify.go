@@ -185,6 +185,11 @@ func (v vocabulary) schema() (json.RawMessage, error) {
 	for _, k := range keys {
 		facts[k] = text
 	}
+	kinds := []any{nil}
+	for _, k := range model.AmountKinds {
+		kinds = append(kinds, k)
+	}
+	facts[model.FactAmountKind] = object{"type": []string{"string", "null"}, "enum": kinds}
 	list := func(options []string) object {
 		if len(options) == 0 {
 			return object{"type": "array", "items": object{"type": "string"}, "maxItems": 0}
@@ -235,7 +240,8 @@ Return null if the document does not say something. Never guess or calculate val
 - correspondent – the organization or person who wrote the document, not its recipient. Use the known spelling if it is the same one. Leave out the legal form and the address.
 - category – the best fitting one, else null.
 - tags – only ones that clearly fit, at most five.
-- facts – money as a decimal with a point (1234.56) and its currency as ISO code; dates as YYYY-MM-DD; notice_period_days in days. "gross" is the total to pay.
+- facts – money as a decimal with a point (1234.56) and its currency as ISO code; dates as YYYY-MM-DD; notice_period_days in days. "gross" is the total that is to be paid or was paid, for insurance and memberships the premium; if payments on account are deducted, what remains.
+- amount_kind – what "gross" is for the recipient. "cost": they have to pay it or have paid it, also a credit note for it. "financed": a purchase that a loan, a lease or instalments pay for. "offer": an offer, estimate, price list or advertisement, nothing is bought yet. "loan": the sum of a loan, a loan request or a financing. "income": they receive it, such as wages, pension, benefits. "other": balances, insured sums, values, certificates of what was paid during a year. null without an amount.
 - creditNote – true only if the document as a whole gives money back or credits it, false for invoices and statements.
 - persons – whom of the listed people the document is about or addressed to. The first name must fit, the same surname is not enough.
 - addressee – the name of the person or company in the address field, exactly as it is written there, without form of address and street. null if there is none.
@@ -255,7 +261,8 @@ Gib null zurück, wenn etwas nicht im Dokument steht. Rate und rechne nie.
 - correspondent – wer das Dokument geschrieben hat, nicht der Empfänger. Nimm die bekannte Schreibweise, wenn es derselbe ist. Ohne Anschrift und Rechtsform.
 - category – die am besten passende, sonst null.
 - tags – nur eindeutig passende, höchstens fünf.
-- facts – Beträge als Dezimalzahl mit Punkt (1234.56) und die Währung als ISO-Code; Daten als YYYY-MM-DD; notice_period_days in Tagen. "gross" ist der zu zahlende Gesamtbetrag.
+- facts – Beträge als Dezimalzahl mit Punkt (1234.56) und die Währung als ISO-Code; Daten als YYYY-MM-DD; notice_period_days in Tagen. "gross" ist der Gesamtbetrag, der zu zahlen ist oder gezahlt wurde, bei Versicherungen und Mitgliedschaften der Beitrag; sind Abschläge abgezogen, der Rest.
+- amount_kind – was "gross" für den Empfänger ist. "cost": er muss es zahlen oder hat es bezahlt, auch eine Gutschrift dazu. "financed": ein Kauf, den ein Kredit, Leasing oder Raten bezahlen. "offer": Angebot, Kostenvoranschlag, Preisliste oder Werbung, gekauft ist noch nichts. "loan": die Summe eines Kredits, einer Kreditanfrage oder Finanzierung. "income": er bekommt es, etwa Lohn, Rente, Sozialleistung. "other": Kontostände, Versicherungssummen, Werte, Bescheinigungen über das in einem Jahr Gezahlte. null ohne Betrag.
 - creditNote – true nur, wenn das Dokument als Ganzes Geld erstattet oder gutschreibt, false bei Rechnungen und Kontoauszügen.
 - persons – um wen von den aufgeführten Leuten es in dem Dokument geht oder an wen es gerichtet ist. Der Vorname muss passen, derselbe Nachname reicht nicht.
 - addressee – der Name der Person oder Firma im Anschriftenfeld, genau wie er dort steht, ohne Anrede und Straße. null, wenn keiner dasteht.
@@ -435,6 +442,9 @@ func (s *service) applyFacts(ctx context.Context, tx pgx.Tx, d *document, a *ans
 	}
 	for _, key := range slices.Sorted(maps.Keys(a.Facts)) {
 		if _, ok := model.FactTypes[key]; !ok || a.Facts[key] == nil {
+			continue
+		}
+		if key == model.FactAmountKind && a.Facts[model.FactGross] == nil && a.Facts[model.FactNet] == nil && !slices.Contains(present, model.FactGross) {
 			continue
 		}
 		f := model.Fact{Key: key, Value: *a.Facts[key], Source: model.FactFromAI, Confidence: a.Confidence}

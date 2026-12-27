@@ -1,6 +1,7 @@
 {
   "category": { "electricity": "Strom", "heating": "Gas/Heizung", "water": "Wasser", "telecom": "Internet/Telefon", "insurance": "Versicherung", "housing": "Miete/Wohnen", "craftsmen": "Handwerker", "health": "Gesundheit", "shopping": "Einkauf", "tax": "Steuer", "other": "Sonstiges" },
-  "fact": { "gross": "Betrag", "net": "Netto", "tax": "Umsatzsteuer", "invoice_number": "Rechnungsnummer", "due_date": "Fällig am", "iban": "IBAN", "contract_end": "Vertragsende", "notice_period_days": "Kündigungsfrist in Tagen", "cancel_by": "Kündigen bis", "warranty_until": "Garantie bis", "customer_number": "Kundennummer", "recipient": "Gerichtet an" },
+  "fact": { "gross": "Betrag", "net": "Netto", "tax": "Umsatzsteuer", "invoice_number": "Rechnungsnummer", "due_date": "Fällig am", "iban": "IBAN", "contract_end": "Vertragsende", "notice_period_days": "Kündigungsfrist in Tagen", "cancel_by": "Kündigen bis", "warranty_until": "Garantie bis", "customer_number": "Kundennummer", "recipient": "Gerichtet an", "amount_kind": "Zählt als" },
+  "amountKind": { "cost": "Ausgabe", "financed": "Finanzierter Kauf", "offer": "Angebot", "loan": "Kredit", "income": "Einnahme", "other": "Nichts davon" },
   "factSource": { "einvoice": "Aus der E-Rechnung", "ai": "Von der KI erkannt", "user": "Von Hand eingetragen", "import": "Importiert", "local": "Lokal erkannt" },
   "source": { "upload": "Upload", "share_target": "Vom Handy geteilt", "camera": "Kamera", "mail": "Postfach", "smtp": "Mail", "watch": "Ordner", "escl": "Drucker", "import": "Import" },
   "channelKind": { "smtp": "Mail-Empfang", "jmap": "Postfach (JMAP)", "imap": "Postfach (IMAP)", "watch": "Ordner", "escl": "Drucker", "upload": "Upload", "import": "Import" },

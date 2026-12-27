@@ -5,8 +5,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ApiError, queries, type DocumentDetail, type Fact, type FactInput } from '@/api'
 import { useUnsaved } from '@/app/unsaved'
 import { useSetFacts } from '@/components/document/actions'
-import { UnsureHint } from '@/components/document/fields'
-import { amountInput, parseAmount } from '@/components/document/values'
+import { AmountKindField, UnsureHint } from '@/components/document/fields'
+import { amountInput, amountKind, hasAmount, parseAmount } from '@/components/document/values'
 import { cn } from '@/lib/cn'
 import { useFormat } from '@/lib/format'
 import { Button, Combobox, Field, IconButton, Input, Section, toast, toastUndo } from '@/ui'
@@ -27,13 +27,17 @@ export function useFactLabel() {
 export function FactsSection({ doc }: { doc: DocumentDetail }) {
   const { t } = useTranslation('document')
   const [editing, setEditing] = useState(false)
-  const facts = [...doc.facts].sort((a, b) => rank(a.key) - rank(b.key))
+  const { t: domain } = useTranslation('domain')
+  // What the amount counts as has its own field, which is there all the time.
+  const facts = doc.facts.filter((f) => f.key !== 'amount_kind').sort((a, b) => rank(a.key) - rank(b.key))
   if (!facts.length && !doc.access.canEdit) return null
   return (
     <Section title={t('facts.title')} action={!editing && doc.access.canEdit && <Button size="sm" variant="quiet" className="-mt-1 -mr-3" icon={facts.length ? undefined : <PlusIcon />} onClick={() => setEditing(true)}>{facts.length ? t('edit') : t('add')}</Button>}>
       {editing ? <FactsForm doc={doc} facts={facts} onDone={() => setEditing(false)} />
         : facts.length ? <dl className="-mt-1 divide-y divide-line">{facts.map((f) => <FactRow key={f.id} fact={f} />)}</dl>
           : <p className="text-sm text-ink-2">{t('facts.none')}</p>}
+      {!editing && hasAmount(doc) && (doc.access.canEdit ? <AmountKindField doc={doc} className="mt-3" />
+        : amountKind(doc) !== 'cost' && <p className="mt-3 text-sm text-ink-2">{domain('fact.amount_kind')}: {domain(`amountKind.${amountKind(doc)}`)}</p>)}
     </Section>
   )
 }

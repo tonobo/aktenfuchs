@@ -164,3 +164,12 @@ it('names who else gets to see a document before it is shared', async () => {
   fireEvent.click(await screen.findByRole('radio', { name: /Eltern/ }))
   expect(await screen.findByText('Jannis Winterfeld sieht dann dieses Dokument.')).toBeTruthy()
 })
+
+it('lets people say that an amount is no expense', async () => {
+  const doc = await openFiled()
+  const kind = await screen.findByLabelText<HTMLSelectElement>('Zählt als')
+  expect(kind.value).toBe('cost')
+  fireEvent.change(kind, { target: { value: 'financed' } })
+  await waitFor(async () => expect((await api.documents.get(doc.id)).facts.find((f) => f.key === 'amount_kind')).toMatchObject({ value: 'financed', source: 'user' }))
+  expect(screen.getByLabelText<HTMLSelectElement>('Zählt als').value).toBe('financed')
+})

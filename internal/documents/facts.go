@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -183,7 +184,7 @@ func (f *factInput) clean() (field, reason string) {
 	if f.Type != model.FactMoney {
 		f.Currency = ""
 	}
-	ok := true
+	var ok bool
 	switch f.Type {
 	case model.FactMoney:
 		if ok = model.ValidAmount(f.Value); ok { // 89 and 89.9 are 89.00 and 89.90
@@ -208,6 +209,7 @@ func (f *factInput) clean() (field, reason string) {
 		f.Value = strings.ToUpper(strings.ReplaceAll(f.Value, " ", ""))
 		ok = iban.MatchString(f.Value)
 	case model.FactText:
+		ok = f.Key != model.FactAmountKind || slices.Contains(model.AmountKinds, f.Value)
 	default:
 		return "type", "invalid"
 	}

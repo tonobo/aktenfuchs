@@ -22,8 +22,9 @@ type Tag = { id:string; tenantId:string; name:string; color:string; parentId:str
 type Correspondent = { id:string; tenantId:string; name:string; aliases:string[]; emailDomains:string[]; ibans:string[]; documentCount?:number }
 type Category = { id:string; tenantId:string; key:string|null; name:string; color:string }   // key set for built-ins, UI translates
 type Fact = { id:string; key:string; type:'money'|'date'|'text'|'number'|'iban'; value:string; currency?:string; source:'einvoice'|'ai'|'user'|'import'|'local'; confidence:number }
-// built-in fact keys: gross net tax invoice_number due_date iban contract_end notice_period_days cancel_by warranty_until customer_number
-// recipient (only of a document for somebody who is not here)
+// built-in fact keys: gross net tax invoice_number due_date iban contract_end notice_period_days cancel_by warranty_until customer_number recipient amount_kind
+// amount_kind: cost financed offer loan income other. Sums of amounts count only cost, and amounts without a kind.
+// recipient: only of a document for somebody who is not here
 type Access = { owner:boolean; canEdit:boolean; sharedVia:{shareId:string;targetTenantId:string;targetName:string}[] }
 type Document = { id:string; tenantId:string; tenantName:string; title:string; docDate:string|null; addedAt:string; status:DocStatus; aiPolicy:AiPolicy; lang:'de'|'en'|null; pageCount:number; mime:string; size:number;
   correspondent:{id:string|null;name:string}|null; category:{id:string|null;name:string;key:string|null}|null; tags:Tag[]; suggestedTags:Tag[]; facts:Fact[]; source:{kind:'upload'|'share_target'|'camera'|'mail'|'smtp'|'watch'|'escl'|'import'; channelId?:string; channelName?:string; from?:string; subject?:string; messageId?:string; date?:string /* of the mail */};

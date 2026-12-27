@@ -6,10 +6,10 @@ import { keys } from '@/api'
 import { useUnsaved } from '@/app/unsaved'
 import { cn } from '@/lib/cn'
 import { useFormat } from '@/lib/format'
-import { Combobox, Field, Input, MultiCombobox, Textarea, toastError, type Option } from '@/ui'
+import { Combobox, Field, Input, MultiCombobox, Select, Textarea, toastError, type Option } from '@/ui'
 import { useEditDocument, useSetFacts, useVocabulary } from './actions'
 import { TagChip, useCategoryName, useTagShares } from './index'
-import { amountInput, isUnsure, parseAmount, withFact } from './values'
+import { AMOUNT_KINDS, amountInput, amountKind, isUnsure, parseAmount, withFact } from './values'
 
 /**
  * Editors for the values of a document. Each one saves by itself: text when the
@@ -113,6 +113,19 @@ export function CategoryField({ doc, className }: { doc: Document; className?: s
   return (
     <Field label={t('field.category')} className={className}>
       <Combobox placeholder={theirs ?? t('field.categoryEmpty')} options={options} value={doc.category?.id ?? null} onChange={(categoryId) => edit({ categoryId })} />
+    </Field>
+  )
+}
+
+/** Says what the amount is, so that offers and loans are not counted as spent. */
+export function AmountKindField({ doc, className }: { doc: Document; className?: string }) {
+  const { t } = useTranslation('domain')
+  const setFacts = useSetFacts(doc)
+  return (
+    <Field label={t('fact.amount_kind')} className={className}>
+      <Select value={amountKind(doc)} onChange={(e) => setFacts({ facts: withFact(doc.facts, 'amount_kind', 'text', e.target.value), was: doc.facts })}>
+        {AMOUNT_KINDS.map((k) => <option key={k} value={k}>{t(`amountKind.${k}`)}</option>)}
+      </Select>
     </Field>
   )
 }

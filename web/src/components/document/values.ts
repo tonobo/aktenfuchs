@@ -33,6 +33,11 @@ export function parseAmount(input: string): string | null {
 /** "1234.50" for an input field: "1234,50" in German. */
 export const amountInput = (value: string, lang: string) => (lang.startsWith('en') ? value : value.replace('.', ','))
 
+/** What an amount is. Only an expense counts as spent, and so does what nobody has said anything about. */
+export const AMOUNT_KINDS = ['cost', 'financed', 'offer', 'loan', 'income', 'other'] as const
+export const amountKind = (doc: Pick<Document, 'facts'>) => AMOUNT_KINDS.find((k) => k === doc.facts.find((f) => f.key === 'amount_kind')?.value) ?? 'cost'
+export const hasAmount = (doc: Pick<Document, 'facts'>) => doc.facts.some((f) => f.key === 'gross' || f.key === 'net')
+
 /** The whole set for `PUT /facts` with one value set, added or (null) removed. */
 export function withFact(facts: Fact[], key: string, type: Fact['type'], value: string | null, currency?: string): FactInput[] {
   const rest = facts.map(toInput)

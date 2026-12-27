@@ -82,6 +82,7 @@ var (
 
 	money        = regexp.MustCompile(`(€|EUR|\$|USD|£|GBP|CHF)?[ \t]*(-?(?:\d{1,3}(?:[.,'’ ]\d{3})+|\d+)[.,]\d{2})[ \t]*(€|EUR|\$|USD|£|GBP|CHF)?`)
 	grossLabel   = regexp.MustCompile(`(?i)gesamtbetrag|rechnungsbetrag|endbetrag|zahlbetrag|zu zahlen|offener betrag|gesamtsumme|jahresbeitrag|bruttobetrag|amount due|total due|grand total|balance due`)
+	offerTitle   = regexp.MustCompile(`(?im)^\W*(?:angebot|kostenvoranschlag|offer|quotation)\b`)
 	weakLabel    = regexp.MustCompile(`(?i)\b(?:summe|brutto|gesamt|total|beitrag|betrag|auszahlung)\b`)
 	netLabel     = regexp.MustCompile(`(?i)\bnetto\w*|\bsubtotal\b|\bnet (?:amount|total)\b|zwischensumme`)
 	taxLabel     = regexp.MustCompile(`(?i)\bmwst|\bust\b|mehrwertsteuer|umsatzsteuer|\bvat\b|sales tax`)
@@ -379,6 +380,13 @@ func factsOf(l *letter, text string, lines []string) []fact {
 			m.a.currency = currency
 		}
 		add(m.key, m.a.value, m.a.currency)
+	}
+	switch {
+	case gross.value == "":
+	case offerTitle.MatchString(text):
+		add(model.FactAmountKind, model.AmountOffer, "")
+	default:
+		add(model.FactAmountKind, model.AmountCost, "")
 	}
 	if m := invoiceNo.FindStringSubmatch(text); m != nil {
 		add(model.FactInvoiceNumber, strings.TrimRight(m[1], ".-/"), "")

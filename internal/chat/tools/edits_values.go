@@ -24,7 +24,11 @@ var (
 		model.FactInvoiceNumber: {"Rechnungsnummer", "Invoice number"}, model.FactCustomerNumber: {"Kundennummer", "Customer number"},
 		model.FactDueDate: {"Fällig am", "Due on"}, model.FactIBANKey: {"IBAN", "IBAN"}, model.FactContractEnd: {"Vertragsende", "Contract ends"},
 		model.FactNoticePeriodDays: {"Kündigungsfrist in Tagen", "Notice period in days"}, model.FactCancelBy: {"Kündigen bis", "Cancel by"},
-		model.FactWarrantyUntil: {"Garantie bis", "Warranty until"}, model.FactRecipient: {"Gerichtet an", "Addressed to"},
+		model.FactWarrantyUntil: {"Garantie bis", "Warranty until"}, model.FactRecipient: {"Gerichtet an", "Addressed to"}, model.FactAmountKind: {"Zählt als", "Counts as"},
+	}
+	amountKinds = map[string][2]string{
+		model.AmountCost: {"Ausgabe", "Expense"}, model.AmountFinanced: {"Finanzierter Kauf", "Financed purchase"}, model.AmountOffer: {"Angebot", "Offer"},
+		model.AmountLoan: {"Kredit", "Loan"}, model.AmountIncome: {"Einnahme", "Income"}, model.AmountOther: {"Nichts davon", "None of these"},
 	}
 	// timely are the facts that make deadlines. One for a payment also has the amount.
 	timely = []string{model.FactDueDate, model.FactCancelBy, model.FactContractEnd, model.FactNoticePeriodDays, model.FactWarrantyUntil}
@@ -36,7 +40,7 @@ func aboutValues(*Vocabulary, Scope) *model.ToolDef {
 		"set": object{"type": "array", "description": "values to enter or to correct", "items": object{
 			"type": "object", "additionalProperties": false, "required": []string{"key", "value"}, "properties": object{
 				"key": textArg("which value: one of " + strings.Join(slices.Sorted(maps.Keys(model.FactTypes)), ", ") +
-					"; gross is the total amount. Another name makes a field of the person's own, only if they want one"),
+					"; gross is the total amount, and amount_kind says what it is: " + strings.Join(model.AmountKinds, ", ") + ". Another name makes a field of the person's own, only if they want one"),
 				"value":    textArg("amounts such as 89.90, dates as YYYY-MM-DD"),
 				"currency": textArg("of an amount, three letters, default EUR"),
 			}}},
@@ -97,7 +101,7 @@ func planValues(ctx context.Context, b *Box, c Call) (Plan, string, error) {
 		if f.Value != "" {
 			next = append(next, f)
 			// A day has no room for a message, but a number has.
-			free = free || model.FactTypes[f.Key] != model.FactDate
+			free = free || model.FactTypes[f.Key] != model.FactDate && f.Key != model.FactAmountKind
 		}
 		parts = append(parts, c.factChange(f, old))
 	}
@@ -178,6 +182,10 @@ func (f *factValue) clean(old factValue) string {
 		if f.Value = strings.ToUpper(strings.ReplaceAll(f.Value, " ", "")); !ibanForm.MatchString(f.Value) {
 			return "This is not an IBAN."
 		}
+	case model.FactText:
+		if f.Key == model.FactAmountKind && !slices.Contains(model.AmountKinds, f.Value) {
+			return "amount_kind must be one of: " + strings.Join(model.AmountKinds, ", ") + "."
+		}
 	}
 	return ""
 }
@@ -207,6 +215,9 @@ func (c Call) factText(f factValue) string {
 		}
 	case model.FactNumber, model.FactIBAN:
 		return oneLine(f.Value, maxNote)
+	}
+	if n, ok := amountKinds[f.Value]; ok && f.Key == model.FactAmountKind {
+		return c.quote(c.say(n[0], n[1]))
 	}
 	return c.quote(f.Value)
 }

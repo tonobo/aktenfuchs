@@ -259,6 +259,7 @@ func (l *letter) factNamed(name string) (fact, bool) {
 		model.FactWarrantyUntil:    {"warrantyuntil", "warrantyend"},
 		model.FactNoticePeriodDays: {"noticeperioddays", "noticeperiod"},
 		model.FactIBANKey:          {"iban"},
+		model.FactAmountKind:       {"amountkind"},
 	} {
 		if slices.Contains(names, n) {
 			return l.fact(key)

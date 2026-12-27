@@ -1,6 +1,7 @@
 {
   "category": { "electricity": "Electricity", "heating": "Gas and heating", "water": "Water", "telecom": "Internet and phone", "insurance": "Insurance", "housing": "Rent and housing", "craftsmen": "Craftspeople", "health": "Health", "shopping": "Shopping", "tax": "Tax", "other": "Other" },
-  "fact": { "gross": "Amount", "net": "Net", "tax": "VAT", "invoice_number": "Invoice number", "due_date": "Due on", "iban": "IBAN", "contract_end": "Contract ends", "notice_period_days": "Notice period in days", "cancel_by": "Cancel by", "warranty_until": "Warranty until", "customer_number": "Customer number", "recipient": "Addressed to" },
+  "fact": { "gross": "Amount", "net": "Net", "tax": "VAT", "invoice_number": "Invoice number", "due_date": "Due on", "iban": "IBAN", "contract_end": "Contract ends", "notice_period_days": "Notice period in days", "cancel_by": "Cancel by", "warranty_until": "Warranty until", "customer_number": "Customer number", "recipient": "Addressed to", "amount_kind": "Counts as" },
+  "amountKind": { "cost": "Expense", "financed": "Financed purchase", "offer": "Offer", "loan": "Loan", "income": "Income", "other": "None of these" },
   "factSource": { "einvoice": "From the e-invoice", "ai": "Found by AI", "user": "Entered by hand", "import": "Imported", "local": "Found locally" },
   "source": { "upload": "Upload", "share_target": "Shared from phone", "camera": "Camera", "mail": "Mailbox", "smtp": "Mail", "watch": "Folder", "escl": "Printer", "import": "Import" },
   "channelKind": { "smtp": "Mail address", "jmap": "Mailbox (JMAP)", "imap": "Mailbox (IMAP)", "watch": "Folder", "escl": "Printer", "upload": "Upload", "import": "Import" },

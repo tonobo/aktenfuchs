@@ -13,7 +13,7 @@
   "documents_one": "{{count}} Dokument",
   "documents_other": "{{count}} Dokumente",
   "column": {"month": "Monat", "year": "Jahr", "amount": "Betrag", "share": "Anteil", "category": "Kategorie", "sender": "Absender", "documents": "Dokumente", "source": "Weg", "model": "Modell", "usage": "Menge", "cost": "Kosten", "before": "Jahr davor"},
-  "spending": {"title": "Ausgaben", "text": "Aus den Beträgen deiner Rechnungen, nach dem Datum auf dem Beleg.", "none": "In diesem Zeitraum gibt es keine Rechnungen mit Betrag.", "mean_month": "Im Schnitt {{amount}} im Monat", "mean_year": "Im Schnitt {{amount}} im Jahr"},
+  "spending": {"title": "Ausgaben", "text": "Aus den Beträgen deiner Rechnungen, nach dem Datum auf dem Beleg. Angebote, Kredite, Einnahmen und finanzierte Käufe zählen nicht mit.", "none": "In diesem Zeitraum gibt es keine Rechnungen mit Betrag.", "mean_month": "Im Schnitt {{amount}} im Monat", "mean_year": "Im Schnitt {{amount}} im Jahr"},
   "categories": {"title": "Wofür", "nothing": "Ohne Kategorie"},
   "senders": {"title": "An wen", "nothing": "Ohne Absender"},
   "documentsPerMonth": {"title": "Dokumente", "text_one": "{{count}} Dokument in diesem Zeitraum", "text_other": "{{count}} Dokumente in diesem Zeitraum"},

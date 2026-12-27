@@ -90,6 +90,40 @@ func TestAmountsAreReadAgain(t *testing.T) {
 	}
 }
 
+// 0049 has documents with an amount read again, to learn what it is. What people
+// have said about it stays.
+func TestAmountKinds(t *testing.T) {
+	t.Parallel()
+	e := start(t)
+	anna := e.User("Anna")
+	add := func(name, text string) model.ID { return e.add(anna, name+".pdf", textPDF(text)).ID }
+	bill, offer, said, plain := add("rechnung", letter), add("angebot", "Angebot Nr. 7\n"+letter), add("auto", "Angebot Nr. 8\n"+letter), add("brief", "Liebe Anna, bis bald.")
+	kinds := func() string {
+		return facts(e.get(anna, bill))["amount_kind"] + " " + facts(e.get(anna, offer))["amount_kind"] + " " + facts(e.get(anna, said))["amount_kind"] + " " + facts(e.get(anna, plain))["amount_kind"]
+	}
+	if got := kinds(); got != "cost offer offer " {
+		t.Errorf("new ones: %q", got)
+	}
+	e.Exec(`delete from facts where key = 'amount_kind' and document_id <> $1`, said)
+	e.Exec(`update facts set value = 'financed', source = 'user' where key = 'amount_kind'`)
+	e.Exec(`update document_ingest set auto = jsonb_set(auto, '{facts}', (auto->'facts') - 'amount_kind') where auto ? 'facts'`)
+	before := e.count(`select count(*) from jobs where kind = 'classify'`)
+	sql, err := fs.ReadFile(migrations.Files, "0049_amount_kinds.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 { // the second time there is nothing left to do
+		e.Exec(string(sql))
+		e.WaitForJobs()
+	}
+	if n := e.count(`select count(*) from jobs where kind = 'classify'`) - before; n != 2 {
+		t.Errorf("%d documents are read again", n)
+	}
+	if got := kinds(); got != "cost offer financed " {
+		t.Errorf("old ones: %q", got)
+	}
+}
+
 // 0045 takes the warning from mails with an appointment, and only from these.
 func TestAppointmentsAreNoProblem(t *testing.T) {
 	t.Parallel()

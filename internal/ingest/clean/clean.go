@@ -5,6 +5,7 @@ package clean
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -92,7 +93,7 @@ func Fact(f model.Fact, text string) (model.Fact, bool) {
 		f.Currency = ""
 	}
 	f.Confidence = min(max(f.Confidence, 0), 1)
-	ok := true
+	var ok bool
 	switch f.Type {
 	case model.FactMoney:
 		f.Value, ok = Amount(v, text)
@@ -113,6 +114,7 @@ func Fact(f model.Fact, text string) (model.Fact, bool) {
 		ok = ValidIBAN(f.Value)
 	case model.FactText:
 		f.Value = Line(v, MaxValue)
+		ok = f.Key != model.FactAmountKind || slices.Contains(model.AmountKinds, f.Value)
 	default:
 		return f, false
 	}

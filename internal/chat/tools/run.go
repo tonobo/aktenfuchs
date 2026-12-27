@@ -85,6 +85,7 @@ type arguments struct {
 	AmountMin     looseText  `json:"amount_min"`
 	AmountMax     looseText  `json:"amount_max"`
 	Key           string     `json:"key"`
+	AmountKind    string     `json:"amount_kind"`
 	Aggregate     string     `json:"aggregate"`
 	GroupBy       looseTexts `json:"group_by"`
 	Owner         string     `json:"owner"`
@@ -706,17 +707,20 @@ func (b *Box) facts(ctx context.Context, c Call, a arguments) (Output, error) {
 	if err != nil || wrong != "" {
 		return invalid(wrong), err
 	}
+	if a.Key == model.FactAmountKind { // meant is the amount of this kind
+		a.Key = model.FactGross
+	}
 	key := cmp.Or(a.Key, model.FactGross)
 	if _, ok := model.FactTypes[key]; !ok {
 		return invalid("There is no such key."), nil
 	}
 	// All documents, not only those with an amount.
-	every := a.Key == "" && (a.Aggregate == model.AggregateCount || a.Aggregate == model.AggregateList && f.Status != "")
+	every := a.Key == "" && a.AmountKind == "" && (a.Aggregate == model.AggregateCount || a.Aggregate == model.AggregateList && f.Status != "")
 	if every {
 		key = ""
 	}
 	var summary []string
-	for _, s := range append([]string{key, a.Aggregate, a.Status, a.Category, a.Correspondent, a.Tag, a.From, a.To}, a.GroupBy...) {
+	for _, s := range append([]string{key, a.AmountKind, a.Aggregate, a.Status, a.Category, a.Correspondent, a.Tag, a.From, a.To}, a.GroupBy...) {
 		if s != "" {
 			summary = append(summary, s)
 		}
@@ -727,14 +731,14 @@ func (b *Box) facts(ctx context.Context, c Call, a arguments) (Output, error) {
 		out.Summary = strings.Join(summary, " · ")
 		return out, err
 	}
-	r, err := b.App.Services.Facts().Query(ctx, model.FactsQuery{Filter: f, Key: key, Aggregate: a.Aggregate, GroupBy: a.GroupBy, ExcludeNoAI: true, Limit: 100})
+	r, err := b.App.Services.Facts().Query(ctx, model.FactsQuery{Filter: f, Key: key, AmountKind: a.AmountKind, Aggregate: a.Aggregate, GroupBy: a.GroupBy, ExcludeNoAI: true, Limit: 100})
 	if err != nil {
 		return Output{}, err
 	}
 	out := Output{Excluded: r.ExcludedNoAI, Documents: r.Documents}
 	out.Summary = strings.Join(summary, " · ")
 	for _, row := range r.Rows {
-		o := Row{Group: row.Group, Value: row.Value, Currency: row.Currency, Count: row.Count, Document: row.DocumentID, Title: row.Title}
+		o := Row{Group: row.Group, Value: row.Value, Currency: row.Currency, Count: row.Count, Document: row.DocumentID, Title: row.Title, AmountKind: row.AmountKind}
 		if row.Date != nil {
 			o.Date = string(*row.Date)
 		}

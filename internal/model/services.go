@@ -247,6 +247,7 @@ type SearchResponse struct {
 type FactsQuery struct {
 	Filter      DocumentFilter
 	Key         string // a fact key, usually gross
+	AmountKind  string // of amounts: only this one. Empty: a list has all, everything else only costs
 	Aggregate   string
 	GroupBy     []string
 	OwnOnly     bool // without documents shared with the viewer
@@ -259,6 +260,7 @@ type FactsRow struct {
 	Key        *string           // built-in key of the category when grouped by it
 	Currency   string            // amounts of different currencies are never added
 	Value      string            // decimal; for list the value of the fact
+	AmountKind string            // only for list of amounts, empty if unknown
 	Count      int               // documents behind the value
 	DocumentID ID                // only for list
 	Title      string            // only for list

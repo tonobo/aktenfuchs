@@ -142,17 +142,18 @@ type Fact struct {
 
 // Row is a line of a calculation.
 type Row struct {
-	Group     map[string]string `json:"group,omitempty"`
-	Value     string            `json:"value"`
-	Currency  string            `json:"currency,omitempty"`
-	Count     int               `json:"count,omitzero"`
-	Document  model.ID          `json:"document_id,omitempty"`
-	Status    string            `json:"status,omitempty"`
-	Title     string            `json:"title,omitempty"`
-	MailTitle bool              `json:"mail_title,omitzero"`
-	Date      string            `json:"date,omitempty"`
-	URL       string            `json:"url,omitempty"`
-	Shared    bool              `json:"shared_by_others,omitzero"`
+	Group      map[string]string `json:"group,omitempty"`
+	Value      string            `json:"value"`
+	Currency   string            `json:"currency,omitempty"`
+	AmountKind string            `json:"amount_kind,omitempty"`
+	Count      int               `json:"count,omitzero"`
+	Document   model.ID          `json:"document_id,omitempty"`
+	Status     string            `json:"status,omitempty"`
+	Title      string            `json:"title,omitempty"`
+	MailTitle  bool              `json:"mail_title,omitzero"`
+	Date       string            `json:"date,omitempty"`
+	URL        string            `json:"url,omitempty"`
+	Shared     bool              `json:"shared_by_others,omitzero"`
 }
 
 // Name is a tag or a correspondent.

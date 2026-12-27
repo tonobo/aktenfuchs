@@ -5,7 +5,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { queries, type Document } from '@/api'
 import { DocumentAmount, DocumentBadges, DocumentByline, DocumentThumb, TagChip, TenantLabel } from '@/components/document'
-import { AmountField, CategoryField, DateField, SenderField, TagsField, TitleField, UnsureHint } from '@/components/document/fields'
+import { AmountField, AmountKindField, CategoryField, DateField, SenderField, TagsField, TitleField, UnsureHint } from '@/components/document/fields'
+import { amountKind, hasAmount } from '@/components/document/values'
 import { FailureNotice, isUnreadable, SuggestionRows } from '@/components/document/notices'
 import { useMe } from '@/app/session'
 import { cn } from '@/lib/cn'
@@ -105,6 +106,7 @@ function Open({ doc, preview, unreadable, onFile, onTrash, onNext }: Omit<CardAc
             <AmountField doc={doc} />
             <UnsureHint fact={doc.facts.find((f) => f.key === 'gross')} />
           </div>
+          {hasAmount(doc) && amountKind(doc) !== 'cost' && <AmountKindField doc={doc} className="col-span-2" />}
           <TagsField doc={doc} className="col-span-2" />
         </div>
         <Extra doc={doc} className={cn(!preview && 'md:hidden')} />

@@ -95,6 +95,7 @@ func (v *Vocabulary) definitions(s Scope, archive bool) []model.ToolDef {
 		"aggregate": oneOf("sum, avg, min and max calculate; count counts documents; list returns one row per document", []string{"sum", "count", "avg", "min", "max", "list"}),
 		"group_by":  object{"type": "array", "items": object{"type": "string", "enum": []string{"month", "year", "category", "correspondent", "tenant", "tag"}}, "description": "one row per value, e.g. per month"},
 	})
+	facts["amount_kind"] = oneOf("for amounts: only this kind; without it a list gives all kinds, and everything else counts only cost", model.AmountKinds)
 	if !s.OneDocument {
 		facts["page"] = object{"type": "integer", "description": "for list with status and without key, which gives all such documents in pages, also those without an amount"}
 	}

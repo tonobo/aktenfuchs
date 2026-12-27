@@ -1,6 +1,7 @@
 package stats
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -21,6 +22,9 @@ const (
 
 	// Money without a currency is taken for this one, like in the user interface.
 	defaultCurrency = "EUR"
+
+	// amountKind says what the amount of a document "d" is.
+	amountKind = `(select k.value from facts k where k.document_id = d.id and k.key = '` + model.FactAmountKind + `')`
 )
 
 // Service answers questions about facts. It implements app.Facts.
@@ -127,14 +131,15 @@ func base(q model.FactsQuery, noAI bool, prefix string, args *db.Args) string {
 			scope += " and not " + db.WithoutAI(f, args)
 		}
 	}
-	fact := `select null::numeric as num, null::date as date, '' as value, '' as currency, false as money`
+	fact := `select null::numeric as num, null::date as date, '' as value, '' as currency, false as money, '' as kind`
 	if q.Key != "" {
 		keys := []string{q.Key}
 		if q.Key == model.FactGross { // the net amount only where there is no other
 			keys = append(keys, model.FactNet)
 		}
 		fact = `select f.num, f.date, f.value, f.type = 'money' as money,
-				case when f.type = 'money' then coalesce(nullif(upper(btrim(f.currency)), ''), '` + defaultCurrency + `') else '' end as currency
+				case when f.type = 'money' then coalesce(nullif(upper(btrim(f.currency)), ''), '` + defaultCurrency + `') else '' end as currency,
+				case when f.type = 'money' then coalesce(` + amountKind + `, '') else '' end as kind
 			from facts f where f.document_id = d.id and f.key = any (` + args.Add(keys) + `::text[])`
 		switch q.Aggregate {
 		case model.AggregateSum, model.AggregateAvg:
@@ -142,13 +147,22 @@ func base(q model.FactsQuery, noAI bool, prefix string, args *db.Args) string {
 		case model.AggregateMin, model.AggregateMax:
 			fact += ` and (f.num is not null or f.date is not null)`
 		}
+		if q.Key == model.FactGross || q.Key == model.FactNet {
+			wanted := q.AmountKind
+			if q.Aggregate != model.AggregateList {
+				wanted = cmp.Or(wanted, model.AmountCost)
+			}
+			if wanted != "" {
+				fact += ` and coalesce(` + amountKind + `, '` + model.AmountCost + `') = ` + args.Add(wanted)
+			}
+		}
 		fact += ` order by f.key <> ` + args.Add(q.Key) + `::text limit 1`
 	}
 	rest := db.DocumentWhere(model.DocumentFilter{Status: f.Status, Tags: f.Tags, Correspondent: f.Correspondent, Category: f.Category,
 		From: f.From, To: f.To, AmountMin: f.AmountMin, AmountMax: f.AmountMax, MIME: f.MIME, Source: f.Source}, args)
 	return prefix + `one as materialized (
 			select distinct on (coalesce(d.original_sha256, d.id::text)) coalesce(d.original_sha256, d.id::text) as file,
-				d.id, d.tenant_id = any ((select app_read_tenants())::uuid[]) as own, v.num, v.date, v.value, v.currency, v.money
+				d.id, d.tenant_id = any ((select app_read_tenants())::uuid[]) as own, v.num, v.date, v.value, v.currency, v.money, v.kind
 			from documents d cross join lateral (` + fact + `) v
 			where ` + scope + `
 			order by 1, 3 desc, d.added_at, d.id),
@@ -173,6 +187,9 @@ func query(ctx context.Context, tx pgx.Tx, q model.FactsQuery) (res result, err 
 	if number := kind == model.FactMoney || kind == model.FactNumber; known && !number &&
 		(q.Aggregate == model.AggregateSum || q.Aggregate == model.AggregateAvg) {
 		return res, badQuery("aggregate", q.Aggregate+" of "+q.Key)
+	}
+	if q.AmountKind != "" && !slices.Contains(model.AmountKinds, q.AmountKind) {
+		return res, badQuery("amountKind", q.AmountKind)
 	}
 	limit := q.Limit
 	if limit <= 0 {
@@ -200,14 +217,14 @@ func query(ctx context.Context, tx pgx.Tx, q model.FactsQuery) (res result, err 
 
 func list(ctx context.Context, tx pgx.Tx, with string, args db.Args, limit int, res *result) error {
 	rows, err := tx.Query(ctx, with+` select x.id, x.title, x.day::text, x.currency,
-			case when x.money then round(x.num, greatest(2, min_scale(x.num)))::text else x.value end
+			case when x.money then round(x.num, greatest(2, min_scale(x.num)))::text else x.value end, x.kind
 		from x order by x.day desc, x.id limit `+args.Add(limit+1), args...)
 	if err != nil {
 		return err
 	}
 	var r row
 	var day model.Date
-	_, err = pgx.ForEachRow(rows, []any{&r.DocumentID, &r.Title, &day, &r.Currency, &r.Value}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&r.DocumentID, &r.Title, &day, &r.Currency, &r.Value, &r.AmountKind}, func() error {
 		if len(res.rows) == limit {
 			res.truncated = true
 			return nil
