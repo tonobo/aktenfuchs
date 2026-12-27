@@ -31,6 +31,7 @@ type jmapPart struct {
 	PartID string `json:"partId"`
 	Name   string `json:"name"`
 	Type   string `json:"type"`
+	Size   int64  `json:"size"`
 }
 
 // jmapHead is what the list needs of a mail.
@@ -216,7 +217,7 @@ func (j *jmapClient) listNew(ctx context.Context, t *taker, st *listState, ids [
 // text. broken are those that still fail, once another one could be read.
 func (j *jmapClient) heads(ctx context.Context, ids, properties []string) (heads []jmapHead, broken []string, err error) {
 	read := func(ids []string, text bool) error {
-		args, properties := map[string]any{"bodyProperties": []string{"partId", "name", "type"}}, properties
+		args, properties := map[string]any{"bodyProperties": []string{"partId", "name", "type", "size"}}, properties
 		if text {
 			args["fetchTextBodyValues"], args["maxBodyValueBytes"] = true, judgeBytes
 			properties = append(slices.Clone(properties), "bodyValues")
@@ -332,7 +333,7 @@ func (st *listState) jmapRow(m jmapHead, own []string, inText, unsearched bool) 
 	}
 	parts := make([]attached, len(m.Attachments))
 	for i, p := range m.Attachments {
-		parts[i] = attached{p.Name, p.Type}
+		parts[i] = attached{p.Name, p.Type, p.Size}
 	}
 	return r.complete(m.ReceivedAt, parts, own, inText || inTextWords.MatchString(m.Subject+" "+m.text(judgeBytes)))
 }

@@ -14,6 +14,9 @@ const (
 	signLikely  = "likely"
 	signUnclear = "unclear"
 	signNothing = "nothing"
+
+	// Logos and signatures are smaller, scans and photos of papers larger.
+	minPicture = 100_000
 )
 
 var (
@@ -28,9 +31,10 @@ var (
 		"rechnung", "quittung", "zahlungsbeleg", "kaufbeleg", "gutschrift", "mahnung", "zahlungserinnerung", "invoice", "receipt",
 		"vertrag", "verträge", "versicherungsschein", "kündigung", "contract", "agreement",
 	}
-	// Files that are papers. Pictures are mostly logos.
-	paperExts  = []string{".pdf", ".doc", ".docx", ".odt", ".rtf", ".xls", ".xlsx", ".ods", ".xml", ".zip", ".p7m", ".eml"}
-	paperTypes = []string{"application/pdf", "application/msword", "application/rtf", "application/xml", "text/xml", "application/zip", "message/rfc822"}
+	// Files that are papers. For pictures see minPicture.
+	paperExts   = []string{".pdf", ".doc", ".docx", ".odt", ".rtf", ".xls", ".xlsx", ".ods", ".xml", ".zip", ".p7m", ".eml"}
+	paperTypes  = []string{"application/pdf", "application/msword", "application/rtf", "application/xml", "text/xml", "application/zip", "message/rfc822"}
+	pictureExts = []string{".jpg", ".jpeg", ".png", ".tif", ".tiff", ".heic", ".heif", ".webp", ".bmp"}
 )
 
 // bulkSender are addresses of newsletters, and of servers that send a mail back.
@@ -54,7 +58,15 @@ func ascii(words []string) []string {
 }
 
 // attached is a part of a mail.
-type attached struct{ name, kind string }
+type attached struct {
+	name, kind string
+	size       int64 // decoded, in bytes
+}
+
+func (p attached) isPicture() bool {
+	kind := strings.ToLower(p.kind)
+	return p.size >= minPicture && (strings.HasPrefix(kind, "image/") && kind != "image/gif" || slices.Contains(pictureExts, strings.ToLower(path.Ext(p.name))))
+}
 
 func partsOf(mail imap.BodyStructure) (parts []attached) {
 	if mail == nil {
@@ -62,7 +74,11 @@ func partsOf(mail imap.BodyStructure) (parts []attached) {
 	}
 	mail.Walk(func(_ []int, part imap.BodyStructure) bool {
 		if single, ok := part.(*imap.BodyStructureSinglePart); ok {
-			parts = append(parts, attached{single.Filename(), single.MediaType()})
+			size := int64(single.Size)
+			if strings.EqualFold(single.Encoding, "base64") {
+				size = size * 3 / 4
+			}
+			parts = append(parts, attached{single.Filename(), single.MediaType(), size})
 		}
 		return true
 	})
@@ -72,12 +88,13 @@ func partsOf(mail imap.BodyStructure) (parts []attached) {
 // signOf says what subject, names and kinds of attachments tell. inText means
 // that the server has found one of the words somewhere in the mail.
 func signOf(subject string, parts []attached, sender string, inText bool) (sign string, files []string) {
-	paper := false
+	paper, picture := false, false
 	for _, p := range parts {
 		if p.name != "" {
 			files = append(files, p.name)
 		}
 		paper = paper || slices.Contains(paperExts, strings.ToLower(path.Ext(p.name))) || slices.Contains(paperTypes, strings.ToLower(p.kind))
+		picture = picture || p.isPicture()
 	}
 	named := slices.ContainsFunc(append([]string{subject}, files...), func(s string) bool {
 		s = strings.ToLower(s)
@@ -88,7 +105,7 @@ func signOf(subject string, parts []attached, sender string, inText bool) (sign 
 		return signLikely, files
 	case !named && returned.MatchString(sender): // it holds the mail that came back
 		return signNothing, files
-	case named || paper || inText && !bulkSender.MatchString(sender): // advertising is full of such words
+	case named || paper || (inText || picture) && !bulkSender.MatchString(sender): // advertising is full of both
 		return signUnclear, files
 	}
 	return signNothing, files

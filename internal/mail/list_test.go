@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"regexp"
 	"slices"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"aktenfuchs/internal/channels/feed/feedtest"
 	"aktenfuchs/internal/dbtest"
 	"aktenfuchs/internal/model"
+	"aktenfuchs/migrations"
 )
 
 // withFile is a mail with a file.
@@ -40,6 +42,11 @@ Content-Disposition: attachment; filename="%s"
 x
 --b--
 `, id, subject, text, kind, name, name), "\n", "\r\n")
+}
+
+// withScan has a picture that is larger than a logo.
+func withScan(id, subject string) string {
+	return strings.Replace(withFile(id, subject, "Hallo", "image/jpeg", "img-0001.jpg"), "\r\n\r\nx\r\n", "\r\n\r\n"+strings.Repeat(strings.Repeat("x", 70)+"\r\n", 2000), 1)
 }
 
 func plain(id, subject, text string) string {
@@ -84,12 +91,14 @@ func TestMailboxList(t *testing.T) {
 		plain("2", "Winterschuhe", "bequem auf Rechnung zahlen"),
 		withFile("3", "Protokoll", "Anbei.", "application/pdf", "protokoll.pdf"),
 		withFile("4", "Gruss", "Hallo", "image/jpeg", "strand.jpg"),
+		withScan("6", "Dell"),
+		strings.Replace(withScan("7", "Mode"), "Laden@", "newsletter@", 1),
 		plain("5", "Your invoice", "Hello"),
 	} {
 		x.add(t, m, now)
 	}
 	x.all(t)
-	want := map[string]string{"Ihre Rechnung Nr. 4711": "take likely", "Winterschuhe": "unsure unclear", "Protokoll": "unsure unclear", "Gruss": "leave nothing", "Your invoice": "unsure unclear"}
+	want := map[string]string{"Ihre Rechnung Nr. 4711": "take likely", "Winterschuhe": "unsure unclear", "Protokoll": "unsure unclear", "Gruss": "leave nothing", "Dell": "unsure unclear", "Mode": "leave nothing", "Your invoice": "unsure unclear"}
 	if got := x.choices(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("list: %v", got)
 	}
@@ -113,7 +122,7 @@ func TestMailboxList(t *testing.T) {
 	if n := dbtest.Get[int](x.Env, `select count(*) from mailbox_mails where taken_at is not null and problem is null`); n != 2 {
 		t.Errorf("%d noted as taken", n)
 	}
-	if n := x.count(t, "INBOX"); n != 7 {
+	if n := x.count(t, "INBOX"); n != 9 {
 		t.Errorf("%d mails in the mailbox", n)
 	}
 }
@@ -524,5 +533,24 @@ func TestNewsletters(t *testing.T) {
 	x.all(t)
 	if got := x.choices(); got["Winterschuhe"] != "leave nothing" || got["Ihre Rechnung"] != "unsure unclear" || got["Hallo"] != "unsure unclear" {
 		t.Error(got)
+	}
+}
+
+// 0044 looks once more at mails with large pictures, which were sorted out.
+func TestPicturesAreNotSortedOut(t *testing.T) {
+	t.Parallel()
+	x := startList(t)
+	for _, m := range []string{withScan("1", "Dell"), withFile("2", "Gruss", "Hallo", "image/jpeg", "logo.jpg"), strings.Replace(withScan("3", "Mode"), "Laden@", "newsletter@", 1), plain("4", "Hallo", "Hallo")} {
+		x.add(t, m, time.Now())
+	}
+	x.all(t)
+	x.Exec(`update mailbox_mails set sign = 'nothing'`)
+	sql, err := fs.ReadFile(migrations.Files, "0044_pictures.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.Exec(string(sql))
+	if got := dbtest.Get[string](x.Env, `select string_agg(subject, ', ') from mailbox_mails where sign = 'unclear'`); got != "Dell" {
+		t.Errorf("open again: %s", got)
 	}
 }
