@@ -32,11 +32,13 @@ export const PROVIDERS: Record<MailProvider, Provider> = {
 }
 export const PROVIDER_KEYS = Object.keys(PROVIDERS) as MailProvider[]
 export const isProvider = (s: unknown): s is MailProvider => typeof s === 'string' && s in PROVIDERS
-/** The provider and the sign-in of a channel. */
-export const mailboxOf = ({ config: { provider, auth } }: Pick<Channel, 'config'>) => ({ provider: isProvider(provider) ? provider : ('other' as const), auth: isAuth(auth) ? auth : undefined })
-export const AUTH_NAME: Record<MailAuth, string> = { google: 'Google', microsoft: 'Microsoft' }
-export const isAuth = (s: unknown): s is MailAuth => s === 'google' || s === 'microsoft'
-export const providerOf = (auth: MailAuth): MailProvider => (auth === 'google' ? 'gmail' : 'outlook')
+export const hostOf = (url: unknown) => (typeof url === 'string' ? url : '').trim().replace(/^https?:\/\//i, '').split('/')[0]
+/** The provider and the sign-in of a channel; `signer` names where people sign in. */
+export const mailboxOf = ({ config: { provider, auth, url } }: Pick<Channel, 'config'>) => ({ provider: isProvider(provider) ? provider : ('other' as const), auth: isAuth(auth) ? auth : undefined, signer: isAuth(auth) ? AUTH_NAME[auth] || hostOf(url) : undefined })
+/** A mail server goes by its host. */
+export const AUTH_NAME: Record<MailAuth, string> = { google: 'Google', microsoft: 'Microsoft', server: '' }
+export const isAuth = (s: unknown): s is MailAuth => typeof s === 'string' && s in AUTH_NAME
+export const providerOf = (auth: MailAuth): MailProvider => ({ google: 'gmail', microsoft: 'outlook', server: 'other' } as const)[auth]
 
 export const REASONS = ['cancelled', 'late', 'scope', 'mailbox', 'operator', 'policy', 'failed'] as const
 export const reasonOf = (s?: string) => REASONS.find((r) => r === s) ?? 'failed'

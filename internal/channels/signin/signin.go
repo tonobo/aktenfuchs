@@ -1,6 +1,7 @@
-// Package signin lets people sign in to their mailbox at Google and Microsoft
-// instead of typing a password here. It keeps the tokens fresh. The addresses of
-// the two are fixed, so a token can go nowhere else.
+// Package signin lets people sign in to their mailbox at Google, at Microsoft or
+// at a mail server that offers it, instead of typing a password here. It keeps
+// the tokens fresh. The addresses of the two are fixed; a token of a mail server
+// goes to that server only.
 package signin
 
 import (
@@ -25,6 +26,8 @@ import (
 const (
 	Google    = "google"
 	Microsoft = "microsoft"
+	// MailServer is the mail server itself, see server.go.
+	MailServer = "server"
 )
 
 const (
@@ -35,6 +38,9 @@ const (
 	// An access token must live as long as a fetch takes to sign in.
 	early = 2 * time.Minute
 )
+
+// over are the errors after which only a new sign-in helps.
+var over = []string{"invalid_grant", "interaction_required", "consent_required", "login_required"}
 
 // Errors of Exchange that people can do something about.
 var (
@@ -138,6 +144,9 @@ func Exchange(ctx context.Context, cfg *config.Config, auth, code, verifier stri
 // is about to end, or in any case with renew; fresh says that it did. Errors
 // about the sign-in are feed.Problems.
 func Access(ctx context.Context, a *app.App, c feed.Channel, renew bool) (token string, fresh bool, err error) {
+	if c.Config.Auth == MailServer {
+		return serverAccess(ctx, a, c, renew)
+	}
 	p, ok := find(a.Config, c.Config.Auth)
 	if !ok {
 		return "", false, feed.Coded{Code: feed.CodeOperator, Text: "Signing in at " + feed.Problem(p.name) + " is not set up on this server any more."}
@@ -164,7 +173,7 @@ func Access(ctx context.Context, a *app.App, c feed.Channel, renew bool) (token 
 		refreshed("operator")
 		a.Log.Error("refresh sign-in: the provider refuses this instance", "provider", p.name, "err", reason(err))
 		return "", false, feed.Coded{Code: feed.CodeOperator, Text: feed.Problem(p.name) + " no longer accepts this server. Its administrator has to renew the registration there."}
-	case errors.As(err, &refused) && slices.Contains([]string{"invalid_grant", "interaction_required", "consent_required", "login_required"}, refused.ErrorCode):
+	case errors.As(err, &refused) && slices.Contains(over, refused.ErrorCode):
 		refreshed("ended")
 		a.Log.Warn("a sign-in has ended", "channel", c.ID, "provider", p.name, "err", reason(err))
 		last := c.Token

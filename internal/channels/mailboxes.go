@@ -68,6 +68,9 @@ type flow struct {
 	User     model.ID  `json:"u"`
 	Session  string    `json:"h"` // hash
 	Expires  time.Time `json:"e"`
+
+	// Of a sign-in at a mail server.
+	Server *serverFlow `json:"o,omitempty"`
 }
 
 type loginAnswer struct {
@@ -199,7 +202,9 @@ func (l login) answer() loginAnswer {
 func (m *module) keep(ctx context.Context, l login) error {
 	var secret, token []byte
 	var err error
+	ttl := loginTTL
 	if l.Config.Auth != "" {
+		ttl = min(ttl, time.Until(l.Token.Expires))
 		token, err = l.Token.Seal(m.app, loginTokenContext(l.ID))
 	} else {
 		secret, err = m.app.Config.Seal(loginContext(l.ID), []byte(l.Password))
@@ -210,7 +215,7 @@ func (m *module) keep(ctx context.Context, l login) error {
 	return m.app.DB.Tx(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `insert into mailbox_logins (id, user_id, kind, config, secret, token, expires_at)
 			values ($1, app_user(), $2, $3::jsonb, $4, $5, now() + make_interval(secs => $6))`,
-			l.ID, string(l.Kind), db.JSON(l.Config), secret, token, loginTTL.Seconds())
+			l.ID, string(l.Kind), db.JSON(l.Config), secret, token, ttl.Seconds())
 		return err
 	})
 }
@@ -240,7 +245,7 @@ func (m *module) kept(ctx context.Context, id model.ID) (l login, err error) {
 // and what happens there, the server stays the one that was signed in to.
 func (m *module) use(ctx context.Context, channel, id model.ID, kind model.ChannelKind, in map[string]any, wrong map[string]string) (out settings, err error) {
 	l, err := m.kept(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && l.Kind != kind {
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && (l.Kind != kind || l.Config.Auth == signin.MailServer) {
 		wrong["login"] = "invalid"
 		return out, nil
 	}
@@ -404,6 +409,7 @@ func (m *module) signIn(w http.ResponseWriter, r *http.Request) error {
 		Auth      string   `json:"auth"`
 		Address   string   `json:"address"`
 		ChannelID model.ID `json:"channelId"` // to sign in again
+		serverBody
 	}](r)
 	if err != nil {
 		return err
@@ -411,10 +417,11 @@ func (m *module) signIn(w http.ResponseWriter, r *http.Request) error {
 	if err := limit(r, m.tries); err != nil {
 		return err
 	}
-	if !signin.Available(m.app.Config, in.Auth) {
+	if in.Auth != signin.MailServer && !signin.Available(m.app.Config, in.Auth) {
 		return httpx.ErrConflict.With("Signing in there is not set up on this server.")
 	}
 	actor, _ := tenancy.For(r.Context())
+	var old feed.Channel
 	if in.ChannelID != "" {
 		err := m.app.DB.Tx(r.Context(), func(ctx context.Context, tx pgx.Tx) error {
 			c, err := feed.Get(ctx, m.app, tx, in.ChannelID)
@@ -425,7 +432,7 @@ func (m *module) signIn(w http.ResponseWriter, r *http.Request) error {
 			if !actor.CanAdmin(c.Tenant) {
 				return httpx.ErrForbidden
 			}
-			in.Address = c.Config.Username
+			in.Address, old = c.Config.Username, c
 			return nil
 		})
 		if err != nil {
@@ -433,15 +440,23 @@ func (m *module) signIn(w http.ResponseWriter, r *http.Request) error {
 		}
 	}
 	in.Address = strings.TrimSpace(in.Address)
+	f := flow{State: rand.Text(), Verifier: oauth2.GenerateVerifier(), Auth: in.Auth, Address: in.Address, Channel: in.ChannelID,
+		User: actor.UserID, Session: session(r), Expires: time.Now().Add(flowTTL)}
+	if in.Auth == signin.MailServer {
+		return m.signInAtServer(w, r, f, in.serverBody, old)
+	}
 	if _, wrong := feed.ParseConfig(model.ChannelIMAP, map[string]any{"host": "example.org", "username": in.Address}); len(wrong) > 0 || !strings.Contains(in.Address, "@") {
 		return httpx.Invalid("address", "invalid")
 	}
-	f := flow{State: rand.Text(), Verifier: oauth2.GenerateVerifier(), Auth: in.Auth, Address: in.Address, Channel: in.ChannelID,
-		User: actor.UserID, Session: session(r), Expires: time.Now().Add(flowTTL)}
 	target, err := signin.URL(m.app.Config, in.Auth, f.State, f.Verifier, in.Address)
 	if err != nil {
 		return err
 	}
+	return m.leave(w, f, target)
+}
+
+// leave sends the browser to the provider.
+func (m *module) leave(w http.ResponseWriter, f flow, target string) error {
 	b, err := json.Marshal(f)
 	if err != nil {
 		return err
@@ -492,16 +507,11 @@ func (m *module) callback(w http.ResponseWriter, r *http.Request) error {
 
 func (m *module) finish(r *http.Request, f flow) (id model.ID, code string, err error) {
 	q := r.URL.Query()
-	switch e := q.Get("error"); e {
-	case "":
-	case "access_denied": // also after Microsoft's page that asks for an administrator
-		return "", signinCancelled, errors.New(e)
-	case "admin_policy_enforced", "org_internal", "consent_required", "interaction_required":
-		return "", signinPolicy, errors.New(e)
-	case "invalid_client", "unauthorized_client", "redirect_uri_mismatch", "invalid_scope":
-		return "", signinOperator, errors.New(feed.Clean(e))
-	default:
-		return "", signinFailed, errors.New(feed.Clean(e))
+	if f.Auth == signin.MailServer {
+		return m.finishAtServer(r, f)
+	}
+	if code, err := refusal(q.Get("error")); err != nil {
+		return "", code, err
 	}
 	token, err := signin.Exchange(r.Context(), m.app.Config, f.Auth, q.Get("code"), f.Verifier)
 	switch {
@@ -523,6 +533,21 @@ func (m *module) finish(r *http.Request, f flow) (id model.ID, code string, err 
 		return "", signinFailed, err
 	}
 	return l.ID, "", m.keep(r.Context(), l)
+}
+
+// refusal explains the error that a provider has sent the browser back with.
+func refusal(e string) (code string, err error) {
+	switch e {
+	case "":
+		return "", nil
+	case "access_denied": // also after Microsoft's page that asks for an administrator
+		return signinCancelled, errors.New(e)
+	case "admin_policy_enforced", "org_internal", "consent_required", "interaction_required":
+		return signinPolicy, errors.New(e)
+	case "invalid_client", "unauthorized_client", "redirect_uri_mismatch", "invalid_scope":
+		return signinOperator, errors.New(feed.Clean(e))
+	}
+	return signinFailed, errors.New(feed.Clean(e))
 }
 
 func (m *module) readFlow(r *http.Request) (f flow, err error) {

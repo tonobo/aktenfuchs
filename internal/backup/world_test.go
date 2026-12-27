@@ -233,6 +233,8 @@ func (w *world) fillRest() {
 		{`insert into integrations (tenant_id, kind, config, secret) values ($1, 'firefly', '{"enabled": true}', '\x01')`, []any{a}},
 		{`insert into links (document_id, kind, url) values ($1, 'url', 'https://example.org')`, []any{doc}},
 		{`insert into mail_seen (tenant_id, channel_id, mail_key) select tenant_id, id, 'k' from channels where tenant_id = $1`, []any{a}},
+		{`insert into mail_clients (issuer, redirect_uri, client) values ('https://mail.example.org', 'r', '\x00')`, nil},
+		{`insert into mail_signins (user_id, token) values ($1, '\x00')`, []any{u}},
 		{`insert into mailbox_logins (user_id, kind, config, secret, expires_at) values ($1, 'imap', '{}', '\x00', now() + interval '1 hour')`, []any{u}},
 		{`insert into pdf_passwords (tenant_id, label, secret, sender) values ($1, 'Lohn', '\x00', '@example.org')`, []any{a}},
 		{`update document_files set protection = 'password' where document_id = $1 and role = 'original'`, []any{doc}},

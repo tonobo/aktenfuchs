@@ -8,17 +8,17 @@ import { refusal, useAct } from '../parts'
 import { toConfig, toDraft, type SetupKind } from './config'
 import { FolderPicker } from './folders'
 import { PasswordInput } from './form'
-import { AUTH_NAME, mailboxOf, PROVIDERS, reasonOf } from './providers'
+import { mailboxOf, PROVIDERS, reasonOf } from './providers'
 import { ProviderGuide, SignInButton, useAdvice } from './signin'
 
-/** The browser is back from Google or Microsoft: takes the new sign-in over, or says why there is none. */
+/** The browser is back from the sign-in: takes the new sign-in over, or says why there is none. */
 export function SignInResult({ channel }: { channel: Channel }) {
   const { t } = useTranslation('settings')
   const navigate = useNavigate()
   const { login, signin }: SettingsSearch = useSearch({ strict: false })
-  const { provider, auth } = mailboxOf(channel)
+  const { provider, signer } = mailboxOf(channel)
   const done = useRef('')
-  const name = auth ? AUTH_NAME[auth] : PROVIDERS[provider].name
+  const name = signer ?? PROVIDERS[provider].name
   const clear = () => void navigate({ to: '/settings/$section/$itemId', params: { section: 'channels', itemId: channel.id }, search: {}, replace: true })
   const use = useAct(
     async (id: string) => {
@@ -43,7 +43,7 @@ export function SignInResult({ channel }: { channel: Channel }) {
 export function Reconnect({ channel, kind, problem, manage }: { channel: Channel; kind: SetupKind; problem: ChannelProblem; manage: boolean }) {
   const { t } = useTranslation('settings')
   const advice = useAdvice()
-  const { provider, auth } = mailboxOf(channel)
+  const { provider, auth, signer } = mailboxOf(channel)
   const [password, setPassword] = useState('')
   const [guide, setGuide] = useState(false)
   const save = useAct(
@@ -63,9 +63,9 @@ export function Reconnect({ channel, kind, problem, manage }: { channel: Channel
   const again = problem === 'login_expired' || problem === 'mailbox_refused'
   return (
     <Banner tone="danger" title={t(`mailbox.problem.${problem}`)}>
-      <p>{advice(problem, provider, auth)}</p>
+      <p>{advice(problem, provider, signer)}</p>
       {(problem === 'login_expired' || problem === 'login_refused') && <p className="mt-1 text-ink-2">{t('mailbox.nothingLost')}</p>}
-      {manage && auth && again && <div className="mt-3"><SignInButton auth={auth} channelId={channel.id}>{t('mailbox.again', { name: AUTH_NAME[auth] })}</SignInButton></div>}
+      {manage && auth && again && <div className="mt-3"><SignInButton auth={auth} channelId={channel.id}>{t('mailbox.again', { name: signer })}</SignInButton></div>}
       {manage && !auth && problem === 'login_refused' && (
         <form className="mt-3 flex max-w-lg flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (password && !save.isPending) save.mutate() }}>
           {guide && <ProviderGuide provider={provider} />}

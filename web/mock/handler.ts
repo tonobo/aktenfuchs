@@ -925,6 +925,10 @@ export function createMock(options: MockOptions = {}) {
       if (known) return { provider: known.provider, host: known.host, port: 993, own: false } satisfies T.FoundMailbox
       return (domain === 'example.org' ? { provider: 'other', host: 'imap.example.org', port: 993, own: true } : { provider: '', own: true }) satisfies T.FoundMailbox
     }],
+    ['POST /mailboxes/server', async ({ body }) => {
+      const b = await body<{ address?: string } & T.MailServer>()
+      return { host: (b.host ?? b.address?.split('@')[1] ?? '').endsWith('example.org') ? 'mail.example.org' : '' }
+    }],
     ['POST /mailboxes/login', async ({ body }) => {
       const b = await body<{ provider: T.MailProvider; kind?: 'imap' | 'jmap'; config: T.Channel['config'] }>()
       if (b.config.password === 'falsch') return { problem: 'login_refused', detail: 'The mail server refuses user name or password.' }
@@ -934,10 +938,26 @@ export function createMock(options: MockOptions = {}) {
     ['POST /mailboxes/sign-in', async ({ body }) => {
       const b = await body<{ auth: T.MailAuth; address?: string; channelId?: string }>()
       const address = b.channelId ? String(by(db.channels, b.channelId).config.username) : (b.address ?? '')
+      if (b.auth === 'server') {
+        const l = keepLogin({ id: newId(), kind: 'jmap', provider: 'other', username: address || 'mara@example.org', auth: b.auth }, { url: 'https://mail.example.org' })
+        return { url: `/settings/channels/${b.channelId ?? 'new'}?auth=server&login=${l.id}` }
+      }
       const l = keepLogin({ id: newId(), kind: 'imap', provider: b.auth === 'google' ? 'gmail' : 'outlook', username: address, auth: b.auth }, { host: b.auth === 'google' ? 'imap.gmail.com' : 'outlook.office365.com', port: 993 })
       return { url: `/settings/channels/${b.channelId ?? 'new'}?auth=${b.auth}&login=${l.id}` }
     }],
     ['GET /mailboxes/:id', ({ p }) => mailbox(p.id).login],
+    ['GET /mailboxes/:id/accounts', ({ p }) => list(accountsOf(p.id))],
+    ['POST /mailboxes/:id/channels', async ({ p, body }) => {
+      const { accounts } = await body<{ accounts: { id: string; tenantId: string }[] }>()
+      const known = accountsOf(p.id)
+      const config = useLogin(p.id, { folder: 'INBOX', keyword: 'aktenfuchs', sinceDays: 30 })
+      const made = accounts.map(({ id, tenantId }): T.Channel => {
+        const name = by(known, id).name
+        return { id: newId(), tenantId, kind: 'jmap', name, enabled: false, aiPolicy: 'standard', defaultTagIds: [], autoFile: 'off', config: { ...config, username: name, accountId: id }, lastOkAt: null, lastError: null, problem: null, mine: true }
+      })
+      db.channels.push(...made)
+      return list(made)
+    }],
     ['GET /mailboxes/:id/folders', ({ p }) => list(mailbox(p.id).folders)],
     ['POST /mailboxes/:id/folders', async ({ p, body }) => void mailbox(p.id).folders.push({ name: (await body<{ name: string }>()).name, mails: 0 })],
     ['POST /mailboxes/:id/preview', async ({ p, body }) => {
@@ -1268,6 +1288,10 @@ export function createMock(options: MockOptions = {}) {
     if (!m) throw new Fail(404, 'not_found')
     return m
   }
+  const accountsOf = (id: string): T.MailAccount[] => [
+    { id: 'main', name: mailbox(id).login.username, main: true },
+    { id: 'club', name: 'verein@example.org', main: false },
+  ]
   function keepLogin(login: T.MailboxLogin, { password: _p, ...config }: T.Channel['config']) {
     mailboxes.set(login.id, { login, config: { ...config, username: login.username, provider: login.provider, hasPassword: !login.auth, ...(login.auth ? { auth: login.auth } : {}) }, folders: FOLDERS.map((f) => ({ ...f })) })
     return login

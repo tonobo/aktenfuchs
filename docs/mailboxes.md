@@ -1,6 +1,6 @@
 # Mailboxes: sign in with Google and Microsoft
 
-People connect a mailbox under Settings > Ways in > New way > Collect from a mailbox. Most providers need nothing from you: the page explains how to make an app password. This guide is for the person who runs aktenfuchs, and only about two providers:
+People connect a mailbox under Settings > Ways in > New way > Collect from a mailbox. Most providers need nothing from you: the page explains how to make an app password. This guide is for the person who runs aktenfuchs, and only about two providers. A mail server that signs people in by itself needs nothing from you either, see [below](#mail-servers-with-a-sign-in-of-their-own).
 
 | Provider | Without this setup | With it |
 | --- | --- | --- |
@@ -68,15 +68,32 @@ Pages: [register an app](https://learn.microsoft.com/en-us/entra/identity-platfo
 
 Both values of a provider belong together. Restart aktenfuchs; the buttons are there.
 
+## Mail servers with a sign-in of their own
+
+Some mail servers, Stalwart for example, let people sign in as Google does. There is nothing to set up: aktenfuchs asks the server what it offers and shows "Sign in at the mail server" if it can use that. The password stays possible.
+
+The server needs, all at the same address (`https://`, host and port):
+
+- its description at `/.well-known/oauth-authorization-server` ([RFC 8414](https://www.rfc-editor.org/rfc/rfc8414)), with itself as `issuer`,
+- a `registration_endpoint` where programs introduce themselves without a password ([RFC 7591](https://www.rfc-editor.org/rfc/rfc7591)),
+- PKCE with `S256`, refresh tokens, and `urn:ietf:params:oauth:scope:mail` among `scopes_supported`,
+- JMAP at `/.well-known/jmap` or `/jmap/session`, with `apiUrl` and `downloadUrl` on the same host.
+
+aktenfuchs looks at the server the person names. Otherwise it follows `_jmap._tcp` of the domain (RFC 8620), then tries the mail server it found, the domain itself and `mail.` in front of it.
+
+One sign-in can open several mailboxes, for example one's own and that of a club. The person chooses which to connect, and an archive for each. Each becomes a way in of its own. **They start switched off, nothing is fetched until somebody switches them on.** They share the sign-in: signing in again for one repairs the others too, and when the last one is deleted, the server forgets the tokens. aktenfuchs does not withdraw the sign-in at the mail server, as with Google; people do that in their account there.
+
+A server in a private network can be used only if an administrator of the instance connects it, or if it is in `CHANNEL_ALLOW`.
+
 ## What is stored
 
 - The tokens of a sign-in are encrypted with `AKTENFUCHS_SECRET_KEY`, like the passwords of mailboxes. The pages never get them.
-- Where people sign in and which mail server gets the tokens is fixed in the program and cannot be configured.
+- For Google and Microsoft, where people sign in and which mail server gets the tokens is fixed in the program and cannot be configured. Tokens of another mail server go only to the address where the person signed in; it follows no redirects and no names of other hosts.
 - A mailbox belongs to the person who signed in, also in an archive with several admins: nobody else can change its folder or look into its folders. When that person leaves the archive, the server forgets the login. The same when they are blocked, if the archive has another admin; otherwise the mailbox rests and goes on when they are let in again. Whoever only waits for approval keeps it.
 - To end a sign-in, delete the way in. To withdraw it at the provider: <https://myaccount.google.com/connections>, <https://account.live.com/consent/Manage> or <https://myapps.microsoft.com/>.
 
 ## How the provider is found
 
-From the mail address, with a table in the program. For other domains aktenfuchs asks the resolver of the server for the MX records and then for `_imaps._tcp` and `_imap._tcp` (RFC 6186). No other service is asked.
+From the mail address, with a table in the program. For other domains aktenfuchs asks the resolver of the server for the MX records and then for `_imaps._tcp` and `_imap._tcp` (RFC 6186). To learn about a sign-in, it asks the mail server itself, see above. No other service is asked.
 
 The mail servers and the steps on the page come from the help pages of the providers: [Gmail](https://support.google.com/accounts/answer/185833), [iCloud](https://support.apple.com/en-us/102654), [GMX](https://hilfe.gmx.net/pop-imap/einschalten.html), [WEB.DE](https://hilfe.web.de/pop-imap/einschalten.html), [T-Online](https://www.telekom.de/hilfe/apps-dienste/e-mail/app-programm-passwort), [Yahoo](https://help.yahoo.com/kb/SLN15241.html), [mailbox.org](https://kb.mailbox.org/en/private/security-and-privacy/e-mail-password/), [Posteo](https://posteo.de/en/blog/how-to-use-app-passwords-with-posteo), [Fastmail](https://www.fastmail.com/help/articles/360058752854).

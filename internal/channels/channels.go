@@ -15,6 +15,7 @@ import (
 
 	"aktenfuchs/internal/app"
 	"aktenfuchs/internal/channels/feed"
+	"aktenfuchs/internal/channels/signin"
 	"aktenfuchs/internal/db"
 	"aktenfuchs/internal/escl"
 	"aktenfuchs/internal/events"
@@ -257,7 +258,7 @@ func (m *module) update(w http.ResponseWriter, r *http.Request) error {
 		if in.Config != nil || in.Login != "" {
 			var next settings
 			if in.Login != "" {
-				next, err = m.again(ctx, old, in.Login, in.Config, wrong)
+				next, err = m.again(ctx, tx, old, in.Login, in.Config, wrong)
 			} else {
 				next, err = m.settings(actor, old, false, in.Config, wrong)
 			}
@@ -274,8 +275,8 @@ func (m *module) update(w http.ResponseWriter, r *http.Request) error {
 				// What was wrong may be right now, the next try will tell.
 				if _, err := tx.Exec(ctx, `update channels set config = $2::jsonb, address = nullif($3, ''), secret = $4, token = $5,
 						last_error = case when last_problem is null then last_error end, last_problem = null,
-						connected_by = case when $6 then app_user() else connected_by end where id = $1`,
-					old.ID, stored(next.Config), next.Address, next.secret, next.token, in.Login != ""); err != nil {
+						connected_by = case when $6 then app_user() else connected_by end, signin_id = nullif($7, '')::uuid where id = $1`,
+					old.ID, stored(next.Config), next.Address, next.secret, next.token, in.Login != "", string(next.signIn)); err != nil {
 					return err
 				}
 				if err := spend(ctx, tx, next.login); err != nil {
@@ -379,13 +380,17 @@ type settings struct {
 	feed.Config
 	secret    []byte   // sealed password
 	token     []byte   // sealed tokens, instead of the password
+	signIn    model.ID // which has the tokens, for a sign-in at the mail server
 	login     model.ID // where they are from
 	generated string   // password to show once
 }
 
 // again takes over a new login to the mailbox of a channel. Another mailbox would
 // need another channel: what was fetched is known by the numbers of this one.
-func (m *module) again(ctx context.Context, old feed.Channel, id model.ID, in map[string]any, wrong map[string]string) (out settings, err error) {
+func (m *module) again(ctx context.Context, tx pgx.Tx, old feed.Channel, id model.ID, in map[string]any, wrong map[string]string) (out settings, err error) {
+	if old.Config.Auth == signin.MailServer {
+		return m.againAtServer(ctx, tx, old, id, wrong)
+	}
 	if in == nil {
 		in = map[string]any{"folder": old.Config.Folder, "keyword": old.Config.Keyword, "moveTo": old.Config.MoveTo, "sinceDays": old.Config.SinceDays}
 		if old.Config.Choose {
@@ -445,7 +450,11 @@ func (m *module) settings(actor tenancy.Actor, old feed.Channel, created bool, i
 		if in["password"] != nil {
 			wrong["password"] = "unknown"
 		}
-		out.Auth = old.Config.Auth
+		out.Auth, out.AccountID = old.Config.Auth, old.Config.AccountID
+		if out.Auth == signin.MailServer {
+			out.signIn = old.SignIn
+			return out, nil
+		}
 		out.token, err = old.Token.Seal(m.app, feed.TokenContext(old.ID))
 		return out, err
 	}

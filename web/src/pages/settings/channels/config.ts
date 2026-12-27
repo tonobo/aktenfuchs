@@ -57,7 +57,7 @@ export const FIELDS: Record<SetupKind, FieldSpec[]> = {
 /** Where a mailbox is. Shown on demand once it is known. */
 export const PLACE: ConfigKey[] = ['host', 'port', 'url']
 export const FETCHING: ConfigKey[] = ['folder', 'keyword', 'moveTo', 'sinceDays']
-/** Belongs to a sign-in at Google or Microsoft and cannot change. */
+/** Belongs to a sign-in at a provider or mail server and cannot change. */
 export const SIGNED_IN: ConfigKey[] = [...PLACE, 'username', 'password', 'certSha256', 'allowLocal']
 export const isSetupKind = (kind: Channel['kind']): kind is SetupKind => kind in FIELDS
 
@@ -102,7 +102,7 @@ export function serverErrors(err: unknown): Partial<Record<string, DraftError>> 
 export const CONFIG_KEYS = [...new Set(Object.values(FIELDS).flat().map((f) => f.key))]
 
 /** Filled in by the server, so never sent. */
-const READ_ONLY = ['password', 'hasPassword', 'smtpHost', 'smtpPort', 'smtpSecurity', 'auth', 'provider']
+const READ_ONLY = ['password', 'hasPassword', 'smtpHost', 'smtpPort', 'smtpSecurity', 'auth', 'accountId', 'provider']
 
 /** Keeps keys this version does not know, and leaves an untouched password out. */
 export function toConfig(kind: SetupKind, draft: Draft, old: Channel['config'] = {}): Channel['config'] {

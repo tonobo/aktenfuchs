@@ -109,6 +109,8 @@ func seedEverything(e *dbtest.Env) (anna dbtest.Person, doc model.ID) {
 			values ($1, $2, '1', 'x', 1, 'EUR', '2026-01-31', 0.5)`, []any{a, doc}},
 		{`insert into import_items (tenant_id, source, external_id, sha256) values ($1, 'paperless', '1', $2)`, []any{a, sha}},
 		{`insert into ingest_mails (tenant_id, mail_key, document_id) values ($1, $2, $3)`, []any{a, sha, doc}},
+		{`insert into mail_clients (issuer, redirect_uri, client) values ('https://mail.example.org', 'r', '\x00')`, nil},
+		{`insert into mail_signins (user_id, token) values ($1, '\x00')`, []any{u}},
 		{`insert into mailbox_logins (user_id, kind, config, secret, expires_at) values ($1, 'imap', '{}', '\x00', now() + interval '1 hour')`, []any{u}},
 		{`insert into search_usage (user_id, at) values ($1, array[now()])`, []any{u}},
 		{`insert into mailbox_mails (tenant_id, channel_id, mail_key, uid, sent_at, sign) select tenant_id, id, 'k', 1, now(), 'likely' from channels where tenant_id = $1`, []any{a}},

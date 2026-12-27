@@ -131,7 +131,7 @@ type Metrics struct {
 	ChannelPolls    *prometheus.CounterVec   // kind, result: ok, error
 	ChannelDuration *prometheus.HistogramVec // kind
 	Mails           *prometheus.CounterVec   // via: imap, jmap, smtp; result: taken, known, refused, failed
-	TokenRefreshes  *prometheus.CounterVec   // provider: google, microsoft; result: ok, ended, operator, error
+	TokenRefreshes  *prometheus.CounterVec   // provider: google, microsoft, server; result: ok, ended, operator, error
 	SMTPConnections prometheus.Gauge
 	SMTPLogins      *prometheus.CounterVec // result: ok, refused, limited, error
 	SMTPRefused     *prometheus.CounterVec // reason: unknown, not_ready, login, sender

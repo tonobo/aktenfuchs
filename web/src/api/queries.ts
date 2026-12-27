@@ -69,6 +69,8 @@ export const queries = {
   shares: () => queryOptions({ queryKey: keys.shares(), queryFn: api.shares.list }),
   mailboxWays: () => queryOptions({ queryKey: keys.mailboxes('ways'), queryFn: api.mailboxes.ways }),
   mailbox: (id: string) => queryOptions({ queryKey: keys.mailboxes(id), queryFn: () => api.mailboxes.get(id), staleTime: Infinity }),
+  mailServer: (body: Parameters<typeof api.mailboxes.server>[0] | null) => queryOptions({ queryKey: keys.mailboxes('server', JSON.stringify(body)), queryFn: () => api.mailboxes.server(body!), enabled: body !== null, staleTime: 300_000, retry: false }),
+  mailAccounts: (id: string) => queryOptions({ queryKey: keys.mailboxes(id, 'accounts'), queryFn: () => api.mailboxes.accounts(id), staleTime: Infinity }),
   mailFolders: (of: MailboxRef) => queryOptions({ queryKey: keys.mailboxes(of.id, 'folders'), queryFn: () => api.mailFolders.list(of), staleTime: 60_000 }),
   mailPreview: (id: string, folder: string, sinceDays: number) =>
     queryOptions({ queryKey: keys.mailboxes(id, 'preview', folder, String(sinceDays)), queryFn: ({ signal }) => api.mailboxes.preview(id, { folder, sinceDays }, signal), staleTime: 60_000 }),

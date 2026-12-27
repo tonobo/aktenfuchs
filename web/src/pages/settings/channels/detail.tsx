@@ -18,7 +18,7 @@ import { checkDraft, configText, CONFIG_KEYS, health, isSetupKind, PLACE, server
 import { ConfigFields, RuleFields } from './form'
 import { PrinterGuide } from './guide'
 import { ChooseMails } from './mails'
-import { AUTH_NAME, mailboxOf } from './providers'
+import { mailboxOf } from './providers'
 import { PickFolder, Reconnect, SignInResult } from './reconnect'
 import { DeafNotice, useDeaf } from './receiver'
 import { ScanButton } from './scan'
@@ -194,7 +194,7 @@ function Connection({ channel, kind, onMade }: { channel: Channel; kind: SetupKi
   const [draft, setDraft] = useState(start)
   const [tried, setTried] = useState(false)
   const hasPassword = channel.config.hasPassword === true
-  const { auth } = mailboxOf(channel)
+  const { auth, signer } = mailboxOf(channel)
   const mailbox = kind === 'imap' || kind === 'jmap'
   const [renewing, setRenewing] = useState(false)
   const errors = checkDraft(kind, draft, channel.config)
@@ -224,7 +224,7 @@ function Connection({ channel, kind, onMade }: { channel: Channel; kind: SetupKi
         }}
       >
         <Field label={t('name')}><Input value={name} maxLength={100} onChange={(e) => setName(e.target.value)} /></Field>
-        {auth && <p className="text-sm text-ink-2">{t('mailbox.signedInAs', { address: configText(channel.config, 'username'), name: AUTH_NAME[auth] })}</p>}
+        {auth && <p className="text-sm text-ink-2">{t('mailbox.signedInAs', { address: configText(channel.config, 'username'), name: signer })}</p>}
         {kind === 'watch' && !user.isAdmin ? (
           <p className="text-sm text-ink-2">{t('config.folderAsk', { path: configText(channel.config, 'path') })}</p>
         ) : (
