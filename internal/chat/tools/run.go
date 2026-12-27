@@ -355,8 +355,13 @@ func (b *Box) search(ctx context.Context, c Call, a arguments) (Output, error) {
 		}
 		out.Items = append(out.Items, item)
 	}
-	if b.Archive && len(found.Items) == searchLimit && out.Note == "" {
-		out.Note = "These are the best results, there may be more. For all documents of a period, sender or category use list_documents."
+	if len(found.Items) == searchLimit && out.Note == "" && !c.Scope.OneDocument {
+		out.Note = "These are the best results, there may be more. For all documents of a period, sender or category use "
+		if b.Archive {
+			out.Note += "list_documents."
+		} else {
+			out.Note += `query_facts with "list", or search with other words.`
+		}
 	}
 	return out, nil
 }
