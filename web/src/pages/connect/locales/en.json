@@ -1,0 +1,44 @@
+{
+  "loading": "Who is asking?",
+  "title": "May “{{name}}” read your documents?",
+  "goes": {
+    "web": "Whoever is behind this address gets access. The app chose its name itself.",
+    "device": "A program on this device gets access. It chose its name itself."
+  },
+  "describedAt": {"web": "The app is described at {{host}}.", "device": "It refers to {{host}}. Any program on this device can claim that."},
+  "warn": {
+    "web": "Allow this only if you have just started the connection yourself and know {{host}}.",
+    "device": "Allow this only if you have just started the connection yourself in a program on this device."
+  },
+  "may": "The app may search and read your documents, including those that others share with you.",
+  "mayNot": "It cannot change, delete or share anything.",
+  "noAi": "It never sees documents without AI.",
+  "provider": "What it reads goes to its provider, who decides what happens to it there.",
+  "whose": "Whose documents?",
+  "group": "What is shared in the group",
+  "whoseAll": "All of them, including any that are added later.",
+  "whoseSome": "Only the selected ones, even if others are added later.",
+  "whoseNone": "Select at least one.",
+  "whoseOne": "It only sees what is in “{{name}}” or shared with it. Groups or other archives that come later are not included.",
+  "allow": "Allow",
+  "refuse": "Refuse",
+  "signedIn": "You are signed in as {{name}}.",
+  "later": "You can disconnect the app at any time under Settings, Connections.",
+  "done": {
+    "allowed": "The app is connected",
+    "refused": "You have refused",
+    "text": "Continue in the app. You can close this page."
+  },
+  "back": "Back to {{host}}",
+  "home": "To aktenfuchs",
+  "failed": {
+    "title": "That did not work",
+    "retry": "Try again",
+    "request": "The app asked for something that aktenfuchs does not allow. It got no access.",
+    "unknown_app": "aktenfuchs no longer knows this app. Remove the connection in the app and add it again.",
+    "app_unreachable": "The app describes itself at an address that cannot be read right now. Try again later.",
+    "bad_redirect": "The app wanted to send you to an address that is not its own, so this ends here. It got no access.",
+    "bad_app_request": "The request of the app is incomplete. Start the connection in the app again.",
+    "not_found": "Connecting apps is switched off on this server."
+  }
+}

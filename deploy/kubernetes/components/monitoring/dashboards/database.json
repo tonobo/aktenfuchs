@@ -1,0 +1,3814 @@
+{
+ "annotations": {
+  "list": []
+ },
+ "description": "Postgres holds all documents, so its disk, its replicas and its backups count more than anything else. The upper rows come from aktenfuchs, the lower ones need CloudNativePG.",
+ "editable": true,
+ "graphTooltip": 1,
+ "links": [
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Overview",
+   "tooltip": "Is everything fine?",
+   "type": "link",
+   "url": "/d/aktenfuchs"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Use",
+   "tooltip": "Who uses it, and how much?",
+   "type": "link",
+   "url": "/d/aktenfuchs-use"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Fips and AI",
+   "tooltip": "What does the AI cost, and does it answer?",
+   "type": "link",
+   "url": "/d/aktenfuchs-fips"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Performance",
+   "tooltip": "Is it fast, and what does it need?",
+   "type": "link",
+   "url": "/d/aktenfuchs-performance"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Import",
+   "tooltip": "Do documents arrive from everywhere?",
+   "type": "link",
+   "url": "/d/aktenfuchs-import"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Backups",
+   "tooltip": "Could the documents be brought back?",
+   "type": "link",
+   "url": "/d/aktenfuchs-backups"
+  }
+ ],
+ "panels": [
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "id": 1,
+   "panels": [],
+   "title": "State",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Whether every process of aktenfuchs can read the database. If not, nobody can open documents: check Postgres and the migration.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "options": {
+        "-1": {
+         "color": "#8e8e8e",
+         "index": 0,
+         "text": "No data"
+        },
+        "0": {
+         "color": "#dc3c3d",
+         "index": 1,
+         "text": "Not reachable"
+        },
+        "1": {
+         "color": "#0aac23",
+         "index": 2,
+         "text": "Reachable"
+        }
+       },
+       "type": "value"
+      }
+     ],
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 0,
+    "y": 1
+   },
+   "id": 2,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "min(aktenfuchs_database_up{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Database",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Share of what Postgres allows that aktenfuchs has open. At 100 % new requests fail: lower DATABASE_MAX_CONNS or raise max_connections.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 0.7
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 0.9
+       }
+      ]
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 4,
+    "y": 1
+   },
+   "id": 3,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum(max by (state) (aktenfuchs_database_connections{namespace=~\"$namespace\",job=~\"$job\"})) / max(aktenfuchs_database_connections_max{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Connections",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "The longest one that is open now. Usually seconds, longer during an export or a backup. For hours it keeps Postgres from cleaning up.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "None is open",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 3600
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 8,
+    "y": 1
+   },
+   "id": 4,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(aktenfuchs_database_oldest_transaction_seconds{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Oldest transaction",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "All tables and indexes. Compare it with the size of the volume.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 12,
+    "y": 1
+   },
+   "id": 5,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(aktenfuchs_database_bytes{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Size",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "How far the slowest replica is behind. Under a second is normal. After a failover the missing part would be lost. Needs CloudNativePG.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No replica",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 10
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 60
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 16,
+    "y": 1
+   },
+   "id": 6,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(cnpg_pg_stat_replication_replay_lag_seconds{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Replication lag",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Age of the last one CloudNativePG made, not of the backups of aktenfuchs. It should be younger than the time between two of them.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "Not reported",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 172800
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 604800
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 20,
+    "y": 1
+   },
+   "id": 7,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - (max({__name__=~\"barman_cloud_cloudnative_pg_io_last_available_backup_timestamp|cnpg_collector_last_available_backup_timestamp\",namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"}) \u003e 0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Last base backup",
+   "type": "stat"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 5
+   },
+   "id": 8,
+   "panels": [],
+   "title": "Load",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Idle ones are the pool and cost little. waiting: for a lock of somebody else. idle_in_transaction holds locks and does nothing: look for a request that hangs.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "active"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "busy"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "failing"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "idle"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "idle_in_transaction"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "max"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "off"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ok"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "total"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "used"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "waiting"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 6
+   },
+   "id": 9,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (state) (aktenfuchs_database_connections{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "{{state}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Connections of aktenfuchs by state",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "0 nearly always. If it stays above, one transaction blocks the others: compare with the oldest transaction.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#338ced",
+      "mode": "fixed"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 6
+   },
+   "id": 10,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(aktenfuchs_database_locks_waiting{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "waiting",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Locks that somebody waits for",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "A steady number of undone ones is normal: every process asks for new jobs each second and ends without one. If they rise far above that, requests or jobs fail: see the log.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "ops"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "finished"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "undone"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 14
+   },
+   "id": 11,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (result) (rate(aktenfuchs_database_transactions_total{namespace=~\"$namespace\",job=~\"$job\",result=\"commit\"}[$__rate_interval]))",
+     "instant": false,
+     "legendFormat": "finished",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (result) (rate(aktenfuchs_database_transactions_total{namespace=~\"$namespace\",job=~\"$job\",result=\"rollback\"}[$__rate_interval]))",
+     "instant": false,
+     "legendFormat": "undone",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "Transactions per second",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "conflict and permission can be normal. deadlock and serialization are tried again. timeout and lock_timeout: something is slow or blocked. connection: Postgres was away.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No statement has failed",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "answer"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "budget"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "canceled"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "conflict"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "connection"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "deadlock"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "empty"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "internal"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "key"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "limit"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "lock_timeout"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "login"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "not_configured"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "not_ready"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "other"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "outage"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8a76ea",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "permission"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "provider"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8a76ea",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rate_limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "refused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#0aac23",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "sender"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "serialization"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "timeout"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "too_large"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "unknown"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "unsupported"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 14
+   },
+   "id": 12,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (reason) (increase(aktenfuchs_db_errors_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_db_errors_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) unless last_over_time(aktenfuchs_db_errors_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "{{reason}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Failed statements by reason",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 22
+   },
+   "id": 13,
+   "panels": [],
+   "title": "What is slow",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "module is a directory in internal. Work on the one with the most time in all.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "align": "auto",
+      "filterable": false,
+      "minWidth": 90
+     },
+     "noValue": "No statement in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Module"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Time in all"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Statements"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "95 of 100"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "text",
+           "value": null
+          },
+          {
+           "color": "#d28e05",
+           "value": 0.5
+          },
+          {
+           "color": "#dc3c3d",
+           "value": 2
+          }
+         ]
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Transactions, 95 of 100"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 23
+   },
+   "id": 14,
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true,
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Time in all"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (module) (increase(aktenfuchs_db_query_duration_seconds_sum{namespace=~\"$namespace\",job=~\"$job\"}[$__range])) \u003e 0 or (label_replace(vector(0), \"module\", \"No statement in this time\", \"\", \"\") unless on () (sum by (module) (increase(aktenfuchs_db_query_duration_seconds_sum{namespace=~\"$namespace\",job=~\"$job\"}[$__range])) \u003e 0))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (module) (increase(aktenfuchs_db_query_duration_seconds_count{namespace=~\"$namespace\",job=~\"$job\"}[$__range])) \u003e 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (module, le) (rate(aktenfuchs_db_query_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[$__range]))) \u003e= 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (module, le) (rate(aktenfuchs_db_transaction_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[$__range]))) \u003e= 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "D"
+    }
+   ],
+   "title": "Statements by module in the time range",
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "Value #A": 1,
+       "Value #B": 2,
+       "Value #C": 3,
+       "Value #D": 4,
+       "module": 0
+      },
+      "renameByName": {
+       "Value #A": "Time in all",
+       "Value #B": "Statements",
+       "Value #C": "95 of 100",
+       "Value #D": "Transactions, 95 of 100",
+       "module": "Module"
+      }
+     }
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Of all modules. Milliseconds are normal. If both rise, Postgres is short of memory, CPU or disk.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No statement in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "half of them"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "95 of 100"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 31
+   },
+   "id": 15,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(aktenfuchs_db_query_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[$__rate_interval]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "half of them",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(aktenfuchs_db_query_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[$__rate_interval]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "95 of 100",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "Time of the statements",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Share of the blocks that were in shared_buffers. Above 95 % is good. Lower for a longer time: raise shared_buffers and the memory. Reading many files, as a backup does, lowers it too.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#338ced",
+      "mode": "fixed"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "max": 1,
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 31
+   },
+   "id": 16,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (from) (rate(aktenfuchs_database_blocks_total{namespace=~\"$namespace\",job=~\"$job\",from=\"cache\"}[$__rate_interval])) / ignoring (from) (sum(max by (from) (rate(aktenfuchs_database_blocks_total{namespace=~\"$namespace\",job=~\"$job\"}[$__rate_interval]))) \u003e 0)",
+     "instant": false,
+     "legendFormat": "from memory",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Blocks read from memory",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "At max every new request waits: raise DATABASE_MAX_CONNS, or find what keeps the connections in the table above.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "active"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "busy"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "failing"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "idle"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "idle_in_transaction"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "max"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "off"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ok"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "total"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "used"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "waiting"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 39
+   },
+   "id": 17,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (state) (aktenfuchs_db_pool_connections{namespace=~\"$namespace\",job=~\"$job\",state=~\"used|max\"})",
+     "instant": false,
+     "legendFormat": "{{state}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Connections of the fullest pool",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Time until the pool gives one. Longer than some milliseconds: the pool is too small.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "Nobody had to wait",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "half of them"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "95 of 100"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 39
+   },
+   "id": 18,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(aktenfuchs_db_pool_wait_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[$__rate_interval]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "half of them",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(aktenfuchs_db_pool_wait_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[$__rate_interval]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "95 of 100",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "Wait for a connection",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Temporary files of large sorts. Short peaks are fine. If it goes on while people search, raise work_mem.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#338ced",
+      "mode": "fixed"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "Bps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 39
+   },
+   "id": 19,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(rate(aktenfuchs_database_temp_bytes_total{namespace=~\"$namespace\",job=~\"$job\"}[$__rate_interval]))",
+     "instant": false,
+     "legendFormat": "written",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Sorted on disk instead of in memory",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 47
+   },
+   "id": 20,
+   "panels": [],
+   "title": "Tables and indexes",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Dead rows wait for vacuum: above 20 % for a longer time it does not keep up. Read whole: how often the table was read from beginning to end in the time range; with many rows an index is missing.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "align": "auto",
+      "filterable": false,
+      "minWidth": 90
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Table"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Size"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Indexes"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Rows"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Dead rows"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percentunit"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "text",
+           "value": null
+          },
+          {
+           "color": "#d28e05",
+           "value": 0.2
+          }
+         ]
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Read whole"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Vacuum"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 48
+   },
+   "id": 21,
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true,
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Size"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (table) (max by (table, part) (aktenfuchs_table_bytes{namespace=~\"$namespace\",job=~\"$job\"})) or (label_replace(vector(0), \"table\", \"No metrics of aktenfuchs\", \"\", \"\") unless on () (sum by (table) (max by (table, part) (aktenfuchs_table_bytes{namespace=~\"$namespace\",job=~\"$job\"}))))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (table) (aktenfuchs_table_bytes{namespace=~\"$namespace\",job=~\"$job\",part=\"indexes\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (table) (aktenfuchs_table_rows{namespace=~\"$namespace\",job=~\"$job\",state=\"live\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (table) (aktenfuchs_table_rows{namespace=~\"$namespace\",job=~\"$job\",state=\"dead\"}) / (sum by (table) (max by (table, state) (aktenfuchs_table_rows{namespace=~\"$namespace\",job=~\"$job\"})) \u003e 1000)",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (table) (increase(aktenfuchs_table_scans_total{namespace=~\"$namespace\",job=~\"$job\",by=\"all\"}[$__range]))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - max by (table) (aktenfuchs_table_vacuumed_timestamp_seconds{namespace=~\"$namespace\",job=~\"$job\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "F"
+    }
+   ],
+   "title": "Tables",
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "Value #A": 1,
+       "Value #B": 2,
+       "Value #C": 3,
+       "Value #D": 4,
+       "Value #E": 5,
+       "Value #F": 6,
+       "table": 0
+      },
+      "renameByName": {
+       "Value #A": "Size",
+       "Value #B": "Indexes",
+       "Value #C": "Rows",
+       "Value #D": "Dead rows",
+       "Value #E": "Read whole",
+       "Value #F": "Vacuum",
+       "table": "Table"
+      }
+     }
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "One that is large and was not used since the statistics began is useless, unless it keeps values unique.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "align": "auto",
+      "filterable": false,
+      "minWidth": 90
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Index"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Size"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Uses"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 57
+   },
+   "id": 22,
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true,
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Size"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (index) (aktenfuchs_index_bytes{namespace=~\"$namespace\",job=~\"$job\"}) or (label_replace(vector(0), \"index\", \"No metrics of aktenfuchs\", \"\", \"\") unless on () (max by (index) (aktenfuchs_index_bytes{namespace=~\"$namespace\",job=~\"$job\"})))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (index) (aktenfuchs_index_scans_total{namespace=~\"$namespace\",job=~\"$job\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "B"
+    }
+   ],
+   "title": "Largest indexes",
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "Value #A": 1,
+       "Value #B": 2,
+       "index": 0
+      },
+      "renameByName": {
+       "Value #A": "Size",
+       "Value #B": "Uses",
+       "index": "Index"
+      }
+     }
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Follows the documents. If it grows without new ones, look in the table above for what does.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#338ced",
+      "mode": "fixed"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 57
+   },
+   "id": 23,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(aktenfuchs_database_bytes{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "size",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Size of the database",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Postgres cleans up from 200 million on by itself. Above 1000 million it does not manage to: look for old transactions and replication slots. At 2000 million it stops.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#338ced",
+      "mode": "fixed"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of aktenfuchs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 57
+   },
+   "id": 24,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(aktenfuchs_database_transaction_id_age{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "age",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Oldest transaction number",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 65
+   },
+   "id": 25,
+   "panels": [],
+   "title": "Instances (needs CloudNativePG)",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "A change is a failover or an update. Two primaries at once would be a fault.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#8e8e8e",
+      "mode": "fixed"
+     },
+     "custom": {
+      "fillOpacity": 90,
+      "lineWidth": 0
+     },
+     "mappings": [
+      {
+       "options": {
+        "-1": {
+         "color": "#8e8e8e",
+         "index": 0,
+         "text": "No data"
+        },
+        "0": {
+         "color": "#338ced",
+         "index": 1,
+         "text": "Primary"
+        },
+        "1": {
+         "color": "#8e8e8e",
+         "index": 2,
+         "text": "Replica"
+        }
+       },
+       "type": "value"
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 66
+   },
+   "id": 26,
+   "options": {
+    "alignValue": "left",
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "mergeValues": true,
+    "rowHeight": 0.7,
+    "showValue": "never",
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (pod) (cnpg_pg_replication_in_recovery{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"})",
+     "instant": false,
+     "legendFormat": "{{pod}}",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "0 * max(aktenfuchs_database_up{namespace=~\"$namespace\",job=~\"$job\"}) - 1 unless on () (max by (pod) (cnpg_pg_replication_in_recovery{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"}))",
+     "instant": false,
+     "legendFormat": "No metrics of CloudNativePG",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "Which instance is the primary",
+   "type": "state-timeline"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "What each replica has not yet replayed. Peaks during an import are normal, a line that rises is not.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No replica",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 66
+   },
+   "id": 27,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (application_name) (cnpg_pg_stat_replication_replay_diff_bytes{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"})",
+     "instant": false,
+     "legendFormat": "{{application_name}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Replicas behind the primary",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Working set of the Postgres containers. At the dashed line the system ends the process. Needs the metrics of the kubelet.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No container metrics",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "bytes"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "limit"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "dash": [
+          6,
+          6
+         ],
+         "fill": "dash"
+        }
+       },
+       {
+        "id": "custom.lineWidth",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 74
+   },
+   "id": 28,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (pod) (container_memory_working_set_bytes{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\",container=\"postgres\"})",
+     "instant": false,
+     "legendFormat": "{{pod}}",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(container_spec_memory_limit_bytes{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\",container=\"postgres\"} \u003e 0)",
+     "instant": false,
+     "legendFormat": "limit",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "Memory of the instances",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Cores in use. Needs the metrics of the kubelet.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No container metrics",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 8,
+    "y": 74
+   },
+   "id": 29,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\",container=\"postgres\"}[$__rate_interval]))",
+     "instant": false,
+     "legendFormat": "{{pod}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "CPU of the instances",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Postgres stops when its volume is full. Enlarge it above 80 %. Needs the volume metrics of the kubelet, which not every storage driver delivers.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "max": 1,
+     "noValue": "Not reported by the storage driver",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 0.8
+       }
+      ]
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 16,
+    "y": 74
+   },
+   "id": 30,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"$namespace\",persistentvolumeclaim=~\"$cluster-[0-9]+.*\"} / kubelet_volume_stats_capacity_bytes)",
+     "instant": false,
+     "legendFormat": "{{persistentvolumeclaim}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Volumes in use",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 82
+   },
+   "id": 31,
+   "panels": [],
+   "title": "Write-ahead log and its archive (needs CloudNativePG)",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Follows the import of documents. The archive and the replicas have to keep up with it.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#338ced",
+      "mode": "fixed"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of CloudNativePG",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "Bps"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 83
+   },
+   "id": 32,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum(rate((cnpg_collector_wal_bytes{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} + 0)[$__rate_interval:30s]) and on (pod) cnpg_pg_replication_in_recovery{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} == 0)",
+     "instant": false,
+     "legendFormat": "written",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Write-ahead log written",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Stays level in normal use. If it only grows, the archive or a replica does not follow and the volume fills up.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No metrics of CloudNativePG",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "bytes"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 83
+   },
+   "id": 33,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (pod) (cnpg_collector_pg_wal{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\",value=\"size\"})",
+     "instant": false,
+     "legendFormat": "{{pod}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Write-ahead log on disk",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Without new documents Postgres still archives one file every few minutes. Failed ones are tried again; many in a row mean the archive cannot be reached, and a restore would lose the newest changes.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No metrics of CloudNativePG",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "archived"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "failed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 91
+   },
+   "id": 34,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum(increase((cnpg_pg_stat_archiver_archived_count{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} + 0)[$__interval:1m]))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "archived",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum(increase((cnpg_pg_stat_archiver_failed_count{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} + 0)[$__interval:1m]))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "failed",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "Archived and failed WAL files",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Those by time are normal. Many on request mean that more is written than fits into max_wal_size: raise it.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No metrics of CloudNativePG",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "by time"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "on request"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 91
+   },
+   "id": 35,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum(increase((cnpg_pg_stat_checkpointer_checkpoints_timed{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} + 0)[$__interval:1m]))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "by time",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum(increase((cnpg_pg_stat_checkpointer_checkpoints_req{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} + 0)[$__interval:1m]))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "on request",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "Checkpoints",
+   "type": "timeseries"
+  }
+ ],
+ "refresh": "1m",
+ "schemaVersion": 41,
+ "tags": [
+  "aktenfuchs"
+ ],
+ "templating": {
+  "list": [
+   {
+    "current": {},
+    "label": "Data source",
+    "name": "datasource",
+    "query": "prometheus",
+    "refresh": 1,
+    "type": "datasource"
+   },
+   {
+    "current": {},
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(aktenfuchs_database_up, namespace)",
+    "includeAll": false,
+    "label": "Namespace",
+    "multi": false,
+    "name": "namespace",
+    "query": {
+     "query": "label_values(aktenfuchs_database_up, namespace)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   },
+   {
+    "current": {},
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(aktenfuchs_database_up{namespace=~\"$namespace\"}, job)",
+    "includeAll": false,
+    "label": "Job",
+    "multi": false,
+    "name": "job",
+    "query": {
+     "query": "label_values(aktenfuchs_database_up{namespace=~\"$namespace\"}, job)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   },
+   {
+    "current": {
+     "text": "aktenfuchs-db",
+     "value": "aktenfuchs-db"
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(cnpg_collector_up{namespace=~\"$namespace\"}, cluster)",
+    "includeAll": false,
+    "label": "Database cluster (CloudNativePG)",
+    "multi": false,
+    "name": "cluster",
+    "query": {
+     "query": "label_values(cnpg_collector_up{namespace=~\"$namespace\"}, cluster)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   }
+  ]
+ },
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "timezone": "",
+ "title": "aktenfuchs / Database",
+ "uid": "aktenfuchs-database",
+ "version": 1
+}

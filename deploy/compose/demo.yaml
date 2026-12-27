@@ -1,0 +1,43 @@
+# The demo: invented people and documents, a fake AI, nothing leaves this
+# machine. Start with: make demo. Remove with: make demo-down
+name: aktenfuchs-demo
+
+services:
+  db:
+    image: pgvector/pgvector:pg18-trixie
+    environment:
+      POSTGRES_PASSWORD: demo
+    tmpfs: [/var/lib/postgresql]
+    networks: [internal]
+    shm_size: 256mb
+    healthcheck:
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, postgres]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  demo:
+    image: ${AKTENFUCHS_IMAGE:-aktenfuchs:local}
+    build:
+      context: ../..
+    command: [demo]
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:mode=1777"]
+    environment:
+      # The demo makes its own roles and database, so it gets the superuser.
+      AKTENFUCHS_DATABASE_URL: postgres://postgres:demo@db:5432/postgres?sslmode=disable
+      AKTENFUCHS_BASE_URL: http://localhost:${DEMO_PORT:-8080}
+      AKTENFUCHS_LISTEN: :8080
+      AKTENFUCHS_LOG_FORMAT: text
+    ports: ["127.0.0.1:${DEMO_PORT:-8080}:8080"]
+    networks: [default, internal]
+    depends_on:
+      db: {condition: service_healthy}
+
+networks:
+  default:
+  internal:
+    internal: true

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Unusual prefixes on purpose: only the namespaces count. -->
+<inv:CrossIndustryInvoice xmlns:inv="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:t="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+  <inv:ExchangedDocumentContext>
+    <BusinessProcessSpecifiedDocumentContextParameter>
+      <ID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</ID>
+    </BusinessProcessSpecifiedDocumentContextParameter>
+    <GuidelineSpecifiedDocumentContextParameter>
+      <ID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</ID>
+    </GuidelineSpecifiedDocumentContextParameter>
+  </inv:ExchangedDocumentContext>
+  <inv:ExchangedDocument>
+    <ID>GS-2026-0042</ID>
+    <TypeCode>381</TypeCode>
+    <IssueDateTime>
+      <t:DateTimeString format="102">20261112</t:DateTimeString>
+    </IssueDateTime>
+    <IncludedNote>
+      <Content>Gutschrift für eine beschädigte Lieferung.</Content>
+      <SubjectCode>AAI</SubjectCode>
+    </IncludedNote>
+  </inv:ExchangedDocument>
+  <inv:SupplyChainTradeTransaction>
+    <IncludedSupplyChainTradeLineItem>
+      <AssociatedDocumentLineDocument>
+        <LineID>1</LineID>
+      </AssociatedDocumentLineDocument>
+      <SpecifiedTradeProduct>
+        <Name>Kopierpapier A4, 2500 Blatt</Name>
+      </SpecifiedTradeProduct>
+      <SpecifiedLineTradeAgreement>
+        <NetPriceProductTradePrice>
+          <ChargeAmount>12.40</ChargeAmount>
+        </NetPriceProductTradePrice>
+      </SpecifiedLineTradeAgreement>
+      <SpecifiedLineTradeDelivery>
+        <BilledQuantity unitCode="XCT">5</BilledQuantity>
+      </SpecifiedLineTradeDelivery>
+      <SpecifiedLineTradeSettlement>
+        <ApplicableTradeTax>
+          <TypeCode>VAT</TypeCode>
+          <CategoryCode>S</CategoryCode>
+          <RateApplicablePercent>19</RateApplicablePercent>
+        </ApplicableTradeTax>
+        <SpecifiedTradeSettlementLineMonetarySummation>
+          <LineTotalAmount>62.00</LineTotalAmount>
+        </SpecifiedTradeSettlementLineMonetarySummation>
+      </SpecifiedLineTradeSettlement>
+    </IncludedSupplyChainTradeLineItem>
+    <ApplicableHeaderTradeAgreement>
+      <BuyerReference>04011000-12345-34</BuyerReference>
+      <SellerTradeParty>
+        <Name>Papierhaus Lindgrün GmbH</Name>
+        <DefinedTradeContact>
+          <PersonName>Oskar Lind</PersonName>
+          <TelephoneUniversalCommunication>
+            <CompleteNumber>+49 30 23125 000</CompleteNumber>
+          </TelephoneUniversalCommunication>
+          <EmailURIUniversalCommunication>
+            <URIID>rechnung@lindgruen.example.org</URIID>
+          </EmailURIUniversalCommunication>
+        </DefinedTradeContact>
+        <PostalTradeAddress>
+          <PostcodeCode>10115</PostcodeCode>
+          <LineOne>Bogenstraße 3</LineOne>
+          <CityName>Berlin</CityName>
+          <CountryID>DE</CountryID>
+        </PostalTradeAddress>
+        <URIUniversalCommunication>
+          <URIID schemeID="EM">rechnung@lindgruen.example.org</URIID>
+        </URIUniversalCommunication>
+        <SpecifiedTaxRegistration>
+          <ID schemeID="VA">DE987654321</ID>
+        </SpecifiedTaxRegistration>
+      </SellerTradeParty>
+      <BuyerTradeParty>
+        <Name>Sonnenberg Gartenbau</Name>
+        <PostalTradeAddress>
+          <PostcodeCode>12345</PostcodeCode>
+          <LineOne>Birkenallee 14</LineOne>
+          <CityName>Musterstadt</CityName>
+          <CountryID>DE</CountryID>
+        </PostalTradeAddress>
+        <URIUniversalCommunication>
+          <URIID schemeID="EM">buero@sonnenberg.example.org</URIID>
+        </URIUniversalCommunication>
+      </BuyerTradeParty>
+      <BuyerOrderReferencedDocument>
+        <IssuerAssignedID>B-778</IssuerAssignedID>
+      </BuyerOrderReferencedDocument>
+    </ApplicableHeaderTradeAgreement>
+    <ApplicableHeaderTradeDelivery>
+      <ActualDeliverySupplyChainEvent>
+        <OccurrenceDateTime>
+          <t:DateTimeString format="102">20261103</t:DateTimeString>
+        </OccurrenceDateTime>
+      </ActualDeliverySupplyChainEvent>
+    </ApplicableHeaderTradeDelivery>
+    <ApplicableHeaderTradeSettlement>
+      <InvoiceCurrencyCode>EUR</InvoiceCurrencyCode>
+      <SpecifiedTradeSettlementPaymentMeans>
+        <TypeCode>58</TypeCode>
+        <PayeePartyCreditorFinancialAccount>
+          <IBANID>DE02120300000000202051</IBANID>
+        </PayeePartyCreditorFinancialAccount>
+      </SpecifiedTradeSettlementPaymentMeans>
+      <ApplicableTradeTax>
+        <CalculatedAmount>11.78</CalculatedAmount>
+        <TypeCode>VAT</TypeCode>
+        <BasisAmount>62.00</BasisAmount>
+        <CategoryCode>S</CategoryCode>
+        <RateApplicablePercent>19</RateApplicablePercent>
+      </ApplicableTradeTax>
+      <SpecifiedTradePaymentTerms>
+        <Description>Der Betrag wird mit der nächsten Rechnung verrechnet.</Description>
+      </SpecifiedTradePaymentTerms>
+      <SpecifiedTradeSettlementHeaderMonetarySummation>
+        <LineTotalAmount>62.00</LineTotalAmount>
+        <TaxBasisTotalAmount>62.00</TaxBasisTotalAmount>
+        <TaxTotalAmount currencyID="EUR">11.78</TaxTotalAmount>
+        <GrandTotalAmount>73.78</GrandTotalAmount>
+        <DuePayableAmount>73.78</DuePayableAmount>
+      </SpecifiedTradeSettlementHeaderMonetarySummation>
+      <InvoiceReferencedDocument>
+        <IssuerAssignedID>RE-2026-0815</IssuerAssignedID>
+      </InvoiceReferencedDocument>
+    </ApplicableHeaderTradeSettlement>
+  </inv:SupplyChainTradeTransaction>
+</inv:CrossIndustryInvoice>

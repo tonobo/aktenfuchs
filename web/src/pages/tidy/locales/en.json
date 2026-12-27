@@ -1,0 +1,38 @@
+{
+  "title": "Tidy up",
+  "open": {
+    "title": "Do these pages belong together?",
+    "text": "I am not sure about these. Joining keeps the single documents, and you can take them apart at any time.",
+    "count_one": "{{count}} document",
+    "count_other": "{{count}} documents",
+    "missing_one": "Page {{pages}} is missing.",
+    "missing_other": "Pages {{pages}} are missing.",
+    "verdict": { "yes": "I think so.", "no": "I rather think not." },
+    "all_one": "Join {{count}} likely stack",
+    "all_other": "Join all {{count}} likely ones",
+    "allDone_one": "{{count}} stack joined",
+    "allDone_other": "{{count}} stacks joined",
+    "allFailed_one": "{{count}} did not work, it is still here.",
+    "allFailed_other": "{{count}} did not work, they are still here.",
+    "undoFailed_one": "{{count}} stack could not be taken apart. You find it in the inbox or archive.",
+    "undoFailed_other": "{{count}} stacks could not be taken apart. You find them in the inbox or archive.",
+    "mixed": "These documents are shared differently, not all of them are open to the AI, or one is joined already. Together the stricter rule is for all.",
+    "join": "Join",
+    "change": "Change",
+    "refuse": "No",
+    "refused": "All right, I will not ask again",
+    "joined": "Joined"
+  },
+  "joined": {
+    "title": "Joined by aktenfuchs",
+    "text": "These were clear, for example from their page numbers. They are listed here for 30 days.",
+    "from_one": "from {{count}} document",
+    "from_other": "from {{count}} documents",
+    "apart": "Take apart",
+    "apartNamed": "Take “{{title}}” apart",
+    "done": "Taken apart, the single documents are back"
+  },
+  "none": "Nothing to do here",
+  "noneText": "When single pages may belong together, I ask you here.",
+  "retry": "Try again"
+}

@@ -1,0 +1,33 @@
+# For the Prometheus operator. Many installations select by label: add the ones
+# yours wants. The dashboards are one ConfigMap each, because all of them
+# together are too large for "kubectl apply". Their label follows the convention
+# of the Grafana sidecar. With the Grafana operator, see docs/operations.md;
+# without either import the files by hand.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - servicemonitor.yaml
+  - rules.yaml
+  - networkpolicy.yaml
+
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+
+configMapGenerator:
+  - name: aktenfuchs-dashboard-overview
+    files: [aktenfuchs-overview.json=dashboards/overview.json]
+  - name: aktenfuchs-dashboard-use
+    files: [aktenfuchs-use.json=dashboards/use.json]
+  - name: aktenfuchs-dashboard-fips
+    files: [aktenfuchs-fips.json=dashboards/fips.json]
+  - name: aktenfuchs-dashboard-performance
+    files: [aktenfuchs-performance.json=dashboards/performance.json]
+  - name: aktenfuchs-dashboard-database
+    files: [aktenfuchs-database.json=dashboards/database.json]
+  - name: aktenfuchs-dashboard-import
+    files: [aktenfuchs-import.json=dashboards/import.json]
+  - name: aktenfuchs-dashboard-backups
+    files: [aktenfuchs-backups.json=dashboards/backups.json]

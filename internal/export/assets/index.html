@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{.M.Tenant.Name}} – aktenfuchs</title>
+<style>
+:root { color-scheme: light dark; --paper: light-dark(#fbf7f0, #1c1917); --card: light-dark(#fff, #292524); --ink: light-dark(#292524, #f5f0e8);
+  --soft: light-dark(#6b625a, #b8aea3); --line: light-dark(#e5dccf, #44403c); --fox: light-dark(#b45309, #fbbf24); --warn: light-dark(#fef3c7, #422006); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1 { font-size: 1.5rem; margin: 0; }
+.soft { color: var(--soft); font-size: .875rem; }
+.warn { background: var(--warn); border-radius: .5rem; padding: .625rem .875rem; margin: 1rem 0; }
+[hidden] { display: none !important; }
+form { display: flex; flex-wrap: wrap; gap: .5rem; position: sticky; top: 0; background: var(--paper); padding: .75rem 0; }
+input, select, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .5rem .75rem; min-height: 2.75rem; }
+input { flex: 1 1 14rem; }
+:focus-visible { outline: 2px solid var(--fox); outline-offset: 2px; }
+ul { list-style: none; margin: .5rem 0; padding: 0; }
+li { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: .75rem .875rem; margin: .5rem 0; display: flex; gap: .875rem; }
+li img { width: 3.5rem; height: 5rem; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: .25rem; background: #fff; }
+li div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+a { color: var(--fox); }
+li a.title { font-weight: 600; }
+.tag { border: 1px solid var(--line); border-radius: 1rem; padding: 0 .5rem; margin-right: .25rem; font-size: .8125rem; }
+mark { background: light-dark(#fde68a, #854d0e); color: inherit; }
+</style>
+</head>
+<body data-volume="{{.M.Volume}}" data-volumes="{{.M.Volumes}}" data-created="{{.M.CreatedAt.Format "2006-01-02"}}" data-since="{{.Since}}">
+<main>
+<h1>{{.M.Tenant.Name}}</h1>
+<p class="soft" id="about"></p>
+<p class="warn" id="warning"></p>
+<div id="plain">
+<p>Bleibt diese Seite leer, laufen hier keine Skripte: <a href="list.html">Liste aller Dokumente</a>. Aus einem ZIP heraus geöffnet? Dann entpacke es zuerst ganz.</p>
+<p lang="en">If this page stays empty, scripts do not run here: <a href="list.html">list of all documents</a>. Opened from inside a ZIP file? Then unpack all of it first.</p>
+</div>
+<form role="search">
+<input id="q" type="search" autocomplete="off">
+<select id="year"></select>
+</form>
+<p class="soft" id="status" role="status"></p>
+<ul id="list"></ul>
+<button id="more" type="button" hidden></button>
+</main>
+<script>
+'use strict'
+const words = {
+  de: { about: 'Export aus aktenfuchs vom {date}', volume: 'Teil {n} von {of}. Die Suche findet nur, was auf diesem Teil liegt.', since: 'Enthält nur neue und geänderte Dokumente.',
+    warning: 'Dieser Export ist nicht verschlüsselt. Wer die Dateien hat, kann alles lesen.', search: 'Suchen', year: 'Jahr', years: 'Alle Jahre',
+    found: '{n} Dokumente', one: '1 Dokument', none: 'Nichts gefunden', loading: 'Texte werden geladen …', failed: 'Ein Teil der Texte fehlt. Gesucht wird in Titeln, Tags und dem Rest.',
+    more: 'Mehr anzeigen', untitled: 'Ohne Titel', original: 'Original', archive: 'Version von aktenfuchs (PDF)', rendered: 'Ansicht',
+    password: ['Original (mit Passwort)', 'Version von aktenfuchs (ohne Passwort)'], restricted: ['Original (mit Einschränkungen)', 'Version von aktenfuchs (ohne Einschränkungen)'], details: 'Alle Angaben', noAI: 'ohne KI',
+    unpack: 'Die Dokumente fehlen neben dieser Seite. Wahrscheinlich hast du sie direkt im ZIP geöffnet: Entpacke zuerst das ganze ZIP und öffne dann index.html im entpackten Ordner.' },
+  en: { about: 'Export from aktenfuchs, {date}', volume: 'Part {n} of {of}. The search only finds what is on this part.', since: 'Holds only new and changed documents.',
+    warning: 'This export is not encrypted. Everybody who has the files can read everything.', search: 'Search', year: 'Year', years: 'All years',
+    found: '{n} documents', one: '1 document', none: 'Nothing found', loading: 'Loading texts …', failed: 'Some texts are missing. Titles, tags and the rest are searched.',
+    more: 'Show more', untitled: 'Untitled', original: 'Original', archive: 'Version made by aktenfuchs (PDF)', rendered: 'View',
+    password: ['Original (with password)', 'Version made by aktenfuchs (no password)'], restricted: ['Original (with restrictions)', 'Version made by aktenfuchs (no restrictions)'], details: 'All details', noAI: 'no AI',
+    unpack: 'The documents are missing next to this page. You have probably opened it inside the ZIP file: unpack all of the ZIP first, then open index.html in the unpacked folder.' },
+}
+const lang = (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en'
+document.documentElement.lang = lang
+const t = (key, values = {}) => words[lang][key].replace(/\{(\w+)\}/g, (_, k) => values[k])
+const $ = (id) => document.getElementById(id)
+const PAGE = 100
+let docs = [], texts = [], pending = 0, failed = false, shown = PAGE
+
+// Accents and case do not matter; "ß" is "ss", and "Mueller" stays different.
+const fold = (s) => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+// The data files call these.
+const AF = {
+  documents(list) {
+    docs = list.map((d, i) => ({ ...d, i, head: fold([d.t, d.c, d.k, d.m, d.d, ...(d.g || [])].filter(Boolean).join(' ')) }))
+  },
+  texts(list) { for (const s of list) texts.push({ raw: s, folded: fold(s) }) },
+}
+
+function el(tag, props = {}, ...children) {
+  const e = Object.assign(document.createElement(tag), props)
+  e.append(...children)
+  return e
+}
+
+function snippet(i, terms) {
+  const text = texts[i]
+  if (!text) return null
+  // Folding can change the length, so the place is only about right.
+  const term = terms.find((x) => text.folded.includes(x))
+  if (!term) return null
+  const at = Math.round(text.folded.indexOf(term) * (text.raw.length / text.folded.length))
+  const from = Math.max(0, at - 80)
+  const part = text.raw.slice(from, at + 160)
+  const p = el('p', { className: 'soft' })
+  p.append((from ? '… ' : ''))
+  // Which character of part each folded one comes from.
+  let folded = '', place = [], n = 0
+  for (const c of part) {
+    const f = fold(c)
+    folded += f
+    for (let k = 0; k < f.length; k++) place.push(n)
+    n += c.length
+  }
+  const hit = folded.indexOf(term)
+  if (hit < 0) p.append(part)
+  else {
+    const start = place[hit], end = hit + term.length < place.length ? place[hit + term.length] : part.length
+    p.append(part.slice(0, start), el('mark', {}, part.slice(start, end)), part.slice(end))
+  }
+  p.append(' …')
+  return p
+}
+
+function render() {
+  const q = $('q').value.trim(), year = $('year').value
+  const terms = fold(q).split(/\s+/).filter(Boolean)
+  const hits = []
+  for (const d of docs) {
+    if (year && !d.d.startsWith(year)) continue
+    let score = 0, all = true
+    for (const term of terms) {
+      if (d.head.includes(term)) score++
+      else if (!(texts[d.i] && texts[d.i].folded.includes(term))) { all = false; break }
+    }
+    if (all) hits.push([score, d])
+  }
+  hits.sort((a, b) => b[0] - a[0] || (a[1].d < b[1].d ? 1 : a[1].d > b[1].d ? -1 : 0))
+  const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' })
+  $('list').replaceChildren(...hits.slice(0, shown).map(([, d]) => {
+    const link = (path, text, cls) => el('a', { href: path, className: cls || '' }, text)
+    const body = el('div', {}, d.f.original ? link(d.f.rendered || (d.l && d.f.archive) || d.f.original, d.t || t('untitled'), 'title') : d.t || t('untitled'))
+    body.append(el('p', { className: 'soft', style: 'margin:.125rem 0' }, [date.format(new Date(d.d)), d.c, d.k, d.m, d.n && t('noAI')].filter(Boolean).join(' · ')))
+    if (d.g) body.append(el('p', { style: 'margin:.25rem 0' }, ...d.g.map((g) => el('span', { className: 'tag' }, g))))
+    if (terms.length) { const s = snippet(d.i, terms); if (s) body.append(s) }
+    const links = el('p', { className: 'soft', style: 'margin:.25rem 0 0' })
+    const names = { original: t('original'), archive: t('archive'), rendered: t('rendered') }
+    if (d.l) [names.original, names.archive] = words[lang][d.l]
+    for (const role of d.l ? ['archive', 'original', 'rendered'] : ['original', 'archive', 'rendered']) {
+      if (d.f[role] && !(role !== 'original' && d.f[role] === d.f.original)) links.append(link(d.f[role], names[role]), ' \u00a0 ')
+    }
+    links.append(link(`${d.p}/metadata.json`, t('details')))
+    body.append(links)
+    const li = el('li')
+    if (d.f.thumbnail) li.append(el('img', { src: d.f.thumbnail, alt: '', loading: 'lazy' }))
+    li.append(body)
+    return li
+  }))
+  $('more').hidden = hits.length <= shown
+  const count = hits.length === 0 ? t('none') : hits.length === 1 ? t('one') : t('found', { n: hits.length.toLocaleString(lang) })
+  $('status').textContent = [count, terms.length && pending ? t('loading') : '', failed ? t('failed') : ''].filter(Boolean).join(' · ')
+}
+
+function load(src, done) {
+  const s = el('script', { src })
+  s.onload = () => done(true)
+  s.onerror = () => done(false)
+  document.head.append(s)
+}
+
+$('plain').remove()
+const info = document.body.dataset
+$('about').textContent = [t('about', { date: info.created }), info.volumes > 1 ? t('volume', { n: info.volume, of: info.volumes }) : '', info.since === 'true' ? t('since') : ''].filter(Boolean).join('. ')
+$('warning').textContent = t('warning')
+$('q').placeholder = t('search')
+$('q').ariaLabel = t('search')
+$('year').ariaLabel = t('year')
+$('more').textContent = t('more')
+const files = {{.Texts}}
+
+load('search/documents.js', (ok) => {
+  if (!ok) { // the page is alone, as when Windows shows it from inside a ZIP file
+    $('warning').textContent = t('unpack')
+    document.querySelector('form').hidden = true
+    return
+  }
+  const years = [...new Set(docs.map((d) => d.d.slice(0, 4)))].sort().reverse()
+  $('year').append(el('option', { value: '' }, t('years')), ...years.map((y) => el('option', { value: y }, y)))
+  const fromHash = () => { $('q').value = new URLSearchParams(location.hash.slice(1)).get('q') || ''; shown = PAGE; render() }
+  let timer
+  const changed = () => { clearTimeout(timer); timer = setTimeout(() => { history.replaceState(null, '', $('q').value ? `#q=${encodeURIComponent($('q').value)}` : '#'); shown = PAGE; render() }, 150) }
+  $('q').addEventListener('input', changed)
+  $('year').addEventListener('change', changed)
+  $('more').addEventListener('click', () => { shown += PAGE; render() })
+  document.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); changed() })
+  addEventListener('hashchange', fromHash)
+  pending = files.length
+  fromHash()
+  // One after the other: a text belongs to the document at the same place.
+  const next = (i) => {
+    if (i === files.length) return
+    load(files[i], (ok) => { pending--; if (!ok) { failed = true; pending = 0 } render(); if (ok) next(i + 1) })
+  }
+  next(0)
+})
+</script>
+</body>
+</html>

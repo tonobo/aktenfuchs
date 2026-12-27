@@ -1,0 +1,93 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aktenfuchs-ingest
+  labels:
+    app.kubernetes.io/name: aktenfuchs
+    app.kubernetes.io/component: ingest
+spec:
+  replicas: 1
+  # One is enough. More are safe: each mailbox and folder is fetched by one
+  # process at a time. Mail servers and most printers try again when the port is
+  # closed for a moment.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+      app.kubernetes.io/component: ingest
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aktenfuchs
+        app.kubernetes.io/component: ingest
+    spec:
+      serviceAccountName: aktenfuchs
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # The server finishes running work within 25 seconds.
+      terminationGracePeriodSeconds: 40
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: aktenfuchs
+          image: aktenfuchs
+          args: [serve, --roles, ingest]
+          envFrom:
+            - configMapRef:
+                name: aktenfuchs
+            - secretRef:
+                name: aktenfuchs
+          env:
+            - {name: AKTENFUCHS_SMTP_LISTEN, value: ":2525"}
+            - {name: AKTENFUCHS_SMTP_TLS_LISTEN, value: ":2465"}
+            - {name: AKTENFUCHS_SMTP_TLS_CERT, value: /etc/smtp-tls/tls.crt}
+            - {name: AKTENFUCHS_SMTP_TLS_KEY, value: /etc/smtp-tls/tls.key}
+          ports:
+            - name: smtp
+              containerPort: 2525
+            - name: smtps
+              containerPort: 2465
+            - name: metrics
+              containerPort: 9090
+          # The metrics port answers the probes in every role.
+          startupProbe:
+            httpGet: {path: /healthz, port: metrics}
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: {path: /healthz, port: metrics}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          # Fails without a database and before the migration.
+          readinessProbe:
+            httpGet: {path: /readyz, port: metrics}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: smtp-tls
+              mountPath: /etc/smtp-tls
+              readOnly: true
+      volumes:
+        # Uploads and the PDF tools need room for whole files.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
+        - name: smtp-tls
+          secret:
+            secretName: aktenfuchs-smtp-tls

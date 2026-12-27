@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version-file: go.mod}
+      - name: Install PDF and OCR tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends \
+            poppler-utils qpdf libarchive-tools tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
+      # Not a "service": the tests need more connections than the default, and
+      # services take no arguments for the server.
+      - name: Start Postgres
+        run: make db
+      - uses: golangci/golangci-lint-action@v10
+        with: {version: v2.15.0}
+      - run: go vet ./...
+      - run: make check-builds
+      - run: go test -race ./...
+        env:
+          AKTENFUCHS_TEST_DSN: postgres://postgres:dev@127.0.0.1:55432/postgres?sslmode=disable
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run: {working-directory: web}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  # The real server and the real web app together, with the fake AI.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v7
+        with: {go-version-file: go.mod}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            e2e/package-lock.json
+      - name: Install PDF and OCR tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends \
+            poppler-utils qpdf libarchive-tools tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
+      - run: make db
+      - run: npm --prefix e2e ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: make e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e
+          path: |
+            e2e/playwright-report
+            e2e/.run/*.log
+          include-hidden-files: true
+
+  # Built to prove that it works. That of main is published, tagged with the commit.
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          load: true
+          tags: aktenfuchs:ci
+          build-args: VERSION=${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Start it with an empty database, back up and restore
+        env:
+          AKTENFUCHS_IMAGE: aktenfuchs:ci
+        run: |
+          make env
+          docker compose up -d --no-build --wait
+          deploy/compose/restore-check.sh "$(deploy/compose/backup.sh)"
+      - name: Publish
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA::8}"
+          printf %s "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag aktenfuchs:ci "$image"
+          docker push "$image"
+
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      KUSTOMIZE: 5.8.3
+      PROMETHEUS: 3.17.0
+      KUBECONFORM: 0.8.0
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Install tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP/bin"
+          curl -sSfL "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE}/kustomize_v${KUSTOMIZE}_linux_amd64.tar.gz" | tar xz kustomize
+          curl -sSfL "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS}/prometheus-${PROMETHEUS}.linux-amd64.tar.gz" | tar xz --strip-components=1 --wildcards '*/promtool'
+          curl -sSfL "https://github.com/yannh/kubeconform/releases/download/v${KUBECONFORM}/kubeconform-linux-amd64.tar.gz" | tar xz kubeconform
+          echo "$PWD" >> "$GITHUB_PATH"
+      - run: make check-deploy

@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aktenfuchs-gotenberg
+  labels:
+    app.kubernetes.io/name: aktenfuchs-gotenberg
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs-gotenberg
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aktenfuchs-gotenberg
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gotenberg
+          image: gotenberg/gotenberg:9-libreoffice
+          ports:
+            - {name: http, containerPort: 3000}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aktenfuchs-gotenberg
+  labels:
+    app.kubernetes.io/name: aktenfuchs-gotenberg
+spec:
+  selector:
+    app.kubernetes.io/name: aktenfuchs-gotenberg
+  ports:
+    - {name: http, port: 3000, targetPort: http}
+---
+# An Office file may point to any address, and Gotenberg would load it. aktenfuchs
+# removes such references from OOXML and ODF files and does not send RTF files
+# with them. In .doc, .xls and .ppt it recognizes only some. This policy closes
+# the rest, but only in a cluster whose network plugin enforces NetworkPolicies;
+# many do not. Without that, use a Gotenberg that cannot reach your network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-gotenberg
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs-gotenberg
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: aktenfuchs
+      ports:
+        - {port: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-to-gotenberg
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: aktenfuchs-gotenberg
+      ports:
+        - {port: http}

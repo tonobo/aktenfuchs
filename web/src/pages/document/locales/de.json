@@ -1,0 +1,413 @@
+{
+  "title": "Dokument",
+  "field": {
+    "notSaved": "Noch nicht gespeichert.",
+    "title": "Titel",
+    "date": "Datum",
+    "sender": "Absender",
+    "senderEmpty": "Von wem?",
+    "category": "Kategorie",
+    "categoryEmpty": "Keine",
+    "amount": "Betrag",
+    "amountInvalid": "Das ist kein Betrag. Beispiel: 89,90",
+    "tags": "Tags",
+    "tagsEmpty": "Tag hinzufügen",
+    "tagShares_one": "„{{tags}}“ teilt mit {{names}}. Von selbst passiert das nicht: Tippe das Tag an, wenn du es möchtest.",
+    "tagShares_other": "{{tags}} teilen mit {{names}}. Von selbst passiert das nicht: Tippe die Tags an, wenn du es möchtest.",
+    "suggestedTags": "Vorgeschlagen:",
+    "theirTags": "Von {{name}}:",
+    "lang": "Sprache",
+    "langNone": "Unbekannt",
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
+  "readAll": "Alle Seiten lesen",
+  "readAgain": "Noch einmal lesen",
+  "reprocessing": "Das Dokument wird noch einmal gelesen",
+  "downloadOriginal": "Original laden",
+  "file": {
+    "newest": "Datei laden",
+    "original": "Original",
+    "own": "Version von aktenfuchs (PDF)",
+    "password": {
+      "original": "Original (mit Passwort)",
+      "own": "Version von aktenfuchs (ohne Passwort)"
+    },
+    "restricted": {
+      "original": "Original (mit Einschränkungen)",
+      "own": "Version von aktenfuchs (ohne Einschränkungen)"
+    }
+  },
+  "failure": {
+    "password": "Passwort der Datei",
+    "passwordPart": "Passwort des Archivs",
+    "wrong": "Das Passwort passt nicht.",
+    "remember": "Passwort merken",
+    "rememberText": "Ich speichere es verschlüsselt und öffne die nächsten Dateien damit von selbst.",
+    "unlock": "Öffnen",
+    "unlocked": "Das Passwort passt",
+    "unlockedOthers_one": "Das Passwort passt, auch zu einem weiteren Dokument",
+    "unlockedOthers_other": "Das Passwort passt, auch zu {{count}} weiteren Dokumenten",
+    "pdf_encrypted": {
+      "title": "Die Datei ist mit einem Passwort geschützt",
+      "text": "Mit dem Passwort mache ich eine Version, die sich ohne öffnet. Das Original bleibt daneben, wie es ist."
+    },
+    "pdf_broken": {
+      "title": "Die Datei ist beschädigt",
+      "text": "Sie lässt sich nicht richtig öffnen, vielleicht wurde sie nicht ganz übertragen. Was angekommen ist, ist gespeichert. Lade sie noch einmal hoch oder frag beim Absender nach."
+    },
+    "empty": {
+      "title": "Die Datei ist leer",
+      "text": "Sie hat keinen Inhalt. Wahrscheinlich ist beim Senden etwas schiefgegangen."
+    },
+    "unsupported": {
+      "title": "Diesen Dateityp kann ich nicht anzeigen",
+      "text": "Das Original ist gespeichert, und du kannst es von Hand beschriften und ablegen."
+    },
+    "ai_unavailable": {
+      "title": "Noch keine Vorschläge",
+      "text": "Der KI-Dienst war nicht erreichbar. Er wird von selbst noch einmal gefragt. Du kannst das Dokument auch jetzt schon ausfüllen."
+    },
+    "ai_cap": {
+      "title": "Wartet auf KI",
+      "text": "Die Monatsgrenze für KI ist erreicht. Das Dokument ist gespeichert, und du kannst es schon ausfüllen und ablegen. Vorschläge kommen von selbst nach, sobald es weitergeht."
+    },
+    "ai_own": {
+      "title": "Wartet auf die eigene KI",
+      "text": "Die eigene KI dieses Archivs ist gerade nicht nutzbar. Das Dokument ist gespeichert, und du kannst es schon ausfüllen und ablegen. In den Einstellungen unter „KI und Kosten“ steht, woran es liegt."
+    },
+    "ai_not_allowed": {
+      "title": "Ohne Vorschläge der KI",
+      "text": "KI ist für dieses Archiv noch nicht freigeschaltet. Das Dokument ist gespeichert, und du kannst es ausfüllen und ablegen. Nach der Freischaltung kommen die Vorschläge von selbst nach."
+    },
+    "ocr_failed": {
+      "title": "Der Text wurde nicht erkannt",
+      "text": "Die Suche findet deshalb nur Titel und Angaben, nicht den Inhalt."
+    },
+    "processing_failed": {
+      "title": "Die Verarbeitung wurde unterbrochen",
+      "text": "Das Original ist gespeichert. Der Server konnte wegen einer eigenen Störung nicht fertig werden und versucht es von selbst noch einmal."
+    },
+    "pages_left": {
+      "title": "Noch nicht alle Seiten gelesen",
+      "text": "Aus einer Mail lese ich von selbst höchstens 300 eingescannte Seiten, denn jede kostet etwas, und Mails kann dir jeder schicken. Das Original ist vollständig da. Wenn du sie brauchst, lese ich auch den Rest."
+    },
+    "too_demanding": {
+      "title": "Diese Datei ist zu viel für den Server",
+      "text": "Er ist zweimal daran abgestürzt und versucht es deshalb nicht mehr von selbst. Das Original ist gespeichert."
+    },
+    "left_encrypted": {
+      "title": "Ein Teil ist mit einem Passwort geschützt",
+      "text": "Ich konnte nicht alles herausnehmen, deshalb ist die ganze Mail oder das ganze Archiv hier. Die Namen stehen im Text. Mit dem Passwort hole ich den Rest heraus."
+    },
+    "left_limit": {
+      "title": "Es war zu viel darin",
+      "text": "Teile waren zu groß, zu viele oder zu tief verschachtelt. Deshalb ist die ganze Mail oder das ganze Archiv hier. Die Namen stehen im Text. Lade einzeln hoch, was du brauchst."
+    },
+    "left_broken": {
+      "title": "Ein Teil ist beschädigt",
+      "text": "Er ließ sich nicht öffnen, deshalb ist die ganze Mail oder das ganze Archiv hier. Die Namen stehen im Text. Bitte den Absender, den Teil noch einmal zu schicken."
+    },
+    "left_unsupported": {
+      "title": "Darin sind Dateien, die ich nicht anzeigen kann",
+      "text": "Damit sie nicht verloren gehen, ist die ganze Mail oder das ganze Archiv hier. Die Namen stehen im Text. Das Original kannst du herunterladen."
+    },
+    "left_office": {
+      "title": "Darin ist eine Office-Datei mit Passwort",
+      "text": "Bei Word, Excel und PowerPoint kann ich das Passwort nicht entfernen, deshalb ist die ganze Mail oder das ganze Archiv hier. Die Namen stehen im Text. Entferne das Passwort in Office und lade die Datei hier hoch."
+    },
+    "unknown": {
+      "title": "Die Verarbeitung ist fehlgeschlagen",
+      "text": "Das Original ist gespeichert. Versuch es noch einmal."
+    }
+  },
+  "notSaved": "Nicht gespeichert. {{reason}}",
+  "again": "Noch einmal",
+  "booking": {
+    "may": "Passende Buchung?",
+    "see": "In Firefly III ansehen",
+    "link": "Verknüpfen",
+    "no": "„{{title}}“ passt nicht",
+    "linked": "Mit der Buchung verknüpft",
+    "gone": "Wird nicht mehr vorgeschlagen"
+  },
+  "suggest": {
+    "stranger": "Gerichtet an {{name}}",
+    "strangerNote": "Dieser Name gehört zu niemandem hier. Stimmt das nicht, lösche den Wert „Gerichtet an“.",
+    "share": "Betrifft auch {{name}}",
+    "owner": "Gehört wohl {{name}}",
+    "seenBy": "Dann sieht es auch {{names}}.",
+    "mustAccept": "Die Übergabe muss angenommen werden.",
+    "notFiled": "Nicht von selbst abgelegt: {{reason}}",
+    "reason": {
+      "named_person": "Der Name steht im Dokument.",
+      "low_confidence": "Einige Angaben sind unsicher.",
+      "new_owner": "Ein Tag oder Eingang von dir ist geteilt.",
+      "tag_shares": "Ein vorgeschlagener Tag würde das Dokument teilen.",
+      "other_channel": "Es kam noch einmal über einen geteilten Eingang."
+    }
+  },
+  "share": {
+    "action": "Teilen",
+    "title": "Dokument teilen",
+    "now": "Das sehen jetzt",
+    "owner": "Besitzer",
+    "add": "Teilen mit",
+    "you": "du",
+    "allMembers": "Alle Mitglieder",
+    "withPending": "{{people}}; {{pending}} erst nach Zusage",
+    "viaTag": "über den Tag „{{name}}“",
+    "viaChannel": "über den Eingang „{{name}}“",
+    "end": "Beenden",
+    "manage": "Verwalten",
+    "permissionOf": "Was {{name}} darf",
+    "permission": "Was dürfen sie?",
+    "readMeans": "Sie finden es in ihrem Archiv, ihrer Suche und ihrem Chat. Ändern können sie nur eigene Tags und die eigene Kategorie.",
+    "editMeans": "Sie dürfen auch Titel, Datum, Absender und Angaben ändern. Löschen, verschieben und weiterteilen kannst nur du.",
+    "willSee_one": "{{names}} sieht dann dieses Dokument.",
+    "willSee_other": "{{names}} sehen dann dieses Dokument.",
+    "willEdit_one": "{{names}} kann dann dieses Dokument sehen und bearbeiten.",
+    "willEdit_other": "{{names}} können dann dieses Dokument sehen und bearbeiten.",
+    "willSeeGroup": "Alle Mitglieder von {{name}} sehen dann dieses Dokument.",
+    "nobodyNew": "Niemand Neues: Diese Personen sehen es schon.",
+    "with": "Mit {{name}} teilen",
+    "done": "Mit {{name}} geteilt",
+    "ended": "Nicht mehr mit {{name}} geteilt",
+    "noTargets": "Es gibt niemanden mehr, mit dem du dieses Dokument teilen kannst.",
+    "loadFailed": "Die Liste der Personen konnte nicht geladen werden."
+  },
+  "give": {
+    "offerAsk": "{{name}} anbieten?",
+    "moveAsk": "Zu {{name}} verschieben?",
+    "moveEnds": "Die Freigaben für {{names}} enden dabei. Wer das Dokument danach sehen soll, entscheidet {{name}}.",
+    "moveNoShares": "Wer das Dokument danach sehen soll, entscheidet {{name}}.",
+    "title": "Wem gehört das Dokument?",
+    "now": "Jetzt: {{name}}",
+    "move": "Verschieben",
+    "offer": "Übergeben",
+    "moveTo": "Zu {{name}} verschieben",
+    "offerTo": "{{name}} anbieten",
+    "moved": "Gehört jetzt {{name}}",
+    "offered": "{{name}} angeboten",
+    "mustAccept": "Muss die Übergabe annehmen",
+    "waiting": "{{name}} hat die Übergabe noch nicht angenommen.",
+    "withdraw": "Zurückziehen",
+    "moveMeans": "Das Dokument zieht sofort zu {{name}} um. Tags werden nach Namen übernommen.",
+    "offerMeans": "{{name}} bekommt eine Anfrage. Bis zur Annahme bleibt alles, wie es ist. Danach gehört das Dokument nicht mehr dir.",
+    "sharesEnd": "Die bisherigen Freigaben enden dabei."
+  },
+  "fact": {
+    "unsure": "Bitte prüfen"
+  },
+  "confirm": "Passt",
+  "ask": "Dokument fragen",
+  "details": "Angaben zum Dokument",
+  "missingText": "In der Mail war nur ein Link. Lade das Dokument beim Absender herunter und füge es hier hinzu.",
+  "onlyRead": "{{name}} teilt dieses Dokument mit dir zum Lesen. Kategorie und Tags, die du hier wählst, siehst nur du.",
+  "duplicate": {
+    "text": "Dieses Dokument gibt es schon.",
+    "open": "Das andere öffnen"
+  },
+  "menu": {
+    "pages": "Seiten drehen oder löschen",
+    "split": "Aufteilen",
+    "merge": "Mit anderen zusammenfügen",
+    "give": "Besitzer ändern",
+    "trash": "In den Papierkorb"
+  },
+  "viewer": {
+    "pages": "Seiten",
+    "text": "Text",
+    "invoice": "Rechnung",
+    "mail": "Mail",
+    "mode": "Ansicht",
+    "search": "Im Dokument suchen",
+    "endSearch": "Suche beenden",
+    "hitOf": "{{hit}} von {{hits}}",
+    "noHits": "Keine Treffer",
+    "previous": "Vorheriger Treffer",
+    "next": "Nächster Treffer",
+    "pageN": "Seite {{n}}",
+    "pageOf": "Seite {{page}} von {{pages}}",
+    "zoomIn": "Größer",
+    "zoomOut": "Kleiner",
+    "fit": "An die Breite anpassen",
+    "expand": "Ganzer Bildschirm",
+    "failed": "Die Seiten konnten nicht geladen werden.",
+    "noText": "In diesem Dokument wurde kein Text erkannt.",
+    "read_one": "Ansehen",
+    "read_other": "{{count}} Seiten ansehen",
+    "open": "Ansehen",
+    "soon": "Das Dokument wird gerade gelesen. Gleich ist es hier zu sehen.",
+    "nothing": "Hiervon gibt es keine Ansicht."
+  },
+  "facts": {
+    "title": "Erkannte Angaben",
+    "none": "Keine Beträge oder Fristen erkannt.",
+    "changed": "Inzwischen steht hier {{value}}. Speichern nimmt deinen Wert.",
+    "saved": "Angaben gespeichert",
+    "copy": "{{label}} kopieren",
+    "copied": "{{label}} kopiert",
+    "copyFailed": "Kopieren hat nicht geklappt",
+    "remove": "{{label}} entfernen",
+    "add": "Weitere Angabe",
+    "addHint": "Du kannst auch eigene Felder anlegen, zum Beispiel „Zählernummer“.",
+    "addPlaceholder": "Feld wählen oder benennen",
+    "ibanInvalid": "Das ist keine IBAN.",
+    "numberInvalid": "Das ist keine Zahl."
+  },
+  "access": {
+    "title": "Wer das sieht",
+    "sharedWith": "Geteilt mit",
+    "nobody": "Niemandem",
+    "change": "Freigaben ändern",
+    "give": "Besitzer ändern"
+  },
+  "ai": {
+    "label": "KI darf dieses Dokument lesen",
+    "onHint": "Schaltest du das aus, kommt es im Chat nicht mehr vor, und nichts wird mehr an einen KI-Dienst gesendet. Was schon gesendet wurde, lässt sich nicht zurückholen.",
+    "onInfo": "Das entscheidet der Besitzer.",
+    "offHint": "Der Inhalt bleibt auf diesem Server. Die Suche nach Wörtern geht, der Chat kennt das Dokument nicht.",
+    "isOn": "Die KI darf das Dokument lesen",
+    "isOff": "Ohne KI: Das Dokument bleibt auf diesem Server",
+    "linked": "Verknüpft und mit KI: {{titles}}. Dort kann derselbe Text stehen.",
+    "linkedDo": "Auch ohne KI",
+    "linkedOff": "Auch diese Dokumente sind jetzt ohne KI",
+    "askTitle": "KI das Dokument lesen lassen?",
+    "askText": "Der Inhalt wird dafür an die eingerichteten KI-Dienste gesendet. Das lässt sich nicht zurückholen. Dafür bekommst du Vorschläge und kannst im Chat danach fragen.",
+    "allow": "Lesen lassen"
+  },
+  "tabs": {
+    "label": "Hintergrund",
+    "links": "Verknüpft",
+    "origin": "Herkunft",
+    "history": "Verlauf"
+  },
+  "links": {
+    "none": "Verbinde zusammengehörige Dokumente oder Webseiten.",
+    "add": "Verknüpfen",
+    "remove": "Verknüpfung „{{title}}“ entfernen",
+    "removed": "Verknüpfung entfernt",
+    "kind": "Womit?",
+    "document": "Dokument",
+    "url": "Webseite",
+    "which": "Welches Dokument?",
+    "typeToFind": "Tippe einen Titel, Absender oder Betrag.",
+    "address": "Adresse",
+    "addressInvalid": "Das ist keine Webadresse.",
+    "name": "Name (freiwillig)"
+  },
+  "origin": {
+    "via": "Eingang",
+    "from": "Absender",
+    "subject": "Betreff",
+    "added": "Hinzugefügt",
+    "file": "Datei",
+    "size": "Größe",
+    "again": "Kam noch einmal",
+    "kept": "Das Original bleibt unverändert erhalten."
+  },
+  "history": {
+    "created": "Angekommen",
+    "filed": "Abgelegt",
+    "unfiled": "Zurück in den Eingang gelegt",
+    "updated": "Geändert",
+    "updatedFields": "Geändert: {{fields}}",
+    "trashed": "In den Papierkorb gelegt",
+    "restored": "Wiederhergestellt",
+    "moved": "Besitzer geändert",
+    "movedTo": "An {{name}} verschoben",
+    "shared": "Geteilt",
+    "sharedTo": "Mit {{name}} geteilt",
+    "unshared": "Freigabe beendet",
+    "unsharedTo": "Nicht mehr mit {{name}} geteilt",
+    "facts_changed": "Angaben geändert",
+    "pages_changed": "Seiten geändert",
+    "policy_changed": "KI-Regel geändert",
+    "handover_offered": "Übergabe angeboten",
+    "handover_offeredTo": "{{name}} angeboten",
+    "handover_accepted": "Übergabe angenommen",
+    "handover_declined": "Übergabe abgelehnt",
+    "reprocessed": "Noch einmal gelesen",
+    "origin_added": "Kam noch einmal an",
+    "unlocked": "Mit Passwort geöffnet",
+    "field": {
+      "title": "Titel",
+      "docDate": "Datum",
+      "correspondentName": "Absender",
+      "categoryId": "Kategorie",
+      "tagIds": "Tags",
+      "suggestedTagIds": "Tags",
+      "aiPolicy": "KI-Regel",
+      "lang": "Sprache"
+    },
+    "joined": "Mit anderen zusammengefügt",
+    "made_of": "Aus mehreren Dokumenten zusammengefügt",
+    "others": "Nur noch bei den einzelnen Teilen: {{others}}",
+    "other": "{{name}} „{{value}}“",
+    "apart": "Wieder getrennt"
+  },
+  "pages": {
+    "title": "Seiten bearbeiten",
+    "edit": "Drehen und löschen",
+    "split": "Aufteilen",
+    "editText": "Es entsteht eine neue Fassung. Das Original bleibt erhalten.",
+    "splitText": "Setze die Schere dort an, wo ein neues Dokument beginnt.",
+    "rotate": "Seite {{n}} drehen",
+    "remove": "Seite {{n}} löschen",
+    "keep": "Seite {{n}} behalten",
+    "removing_one": "{{count}} Seite wird gelöscht",
+    "removing_other": "{{count}} Seiten werden gelöscht",
+    "noneLeft": "Mindestens eine Seite muss bleiben.",
+    "saved": "Seiten geändert",
+    "cutAfter": "Nach Seite {{n}} trennen",
+    "noCut": "Noch kein Schnitt",
+    "one": "Seite {{n}}",
+    "range": "{{a}}–{{b}}",
+    "splitInto_one": "Aufteilen",
+    "splitInto_other": "In {{count}} Dokumente aufteilen",
+    "splitDone_one": "{{count}} neues Dokument",
+    "splitDone_other": "{{count}} neue Dokumente"
+  },
+  "created": {
+    "text": "Das bisherige Dokument ist noch da. Brauchst du es noch?",
+    "trash": "In den Papierkorb",
+    "keep": "Behalten",
+    "openOne": "Neues Dokument öffnen",
+    "openInbox": "Neue Dokumente im Eingang ansehen"
+  },
+  "merge": {
+    "title": "Dokumente zusammenfügen",
+    "text": "Aus ihnen wird ein Dokument in dieser Reihenfolge. Die einzelnen bleiben dahinter erhalten, und du kannst sie jederzeit wieder trennen.",
+    "add": "Dokument hinzufügen",
+    "action_one": "Zusammenfügen",
+    "action_other": "{{count}} Dokumente zusammenfügen",
+    "done": "Zusammengefügt",
+    "up": "„{{title}}“ nach oben",
+    "down": "„{{title}}“ nach unten",
+    "remove": "„{{title}}“ entfernen"
+  },
+  "trashed": {
+    "title": "Dieses Dokument liegt im Papierkorb",
+    "restore": "Wiederherstellen",
+    "delete": "Endgültig löschen",
+    "deleted": "Endgültig gelöscht",
+    "askTitle": "Endgültig löschen?",
+    "askText": "„{{title}}“ wird mit Datei, Text und Freigaben gelöscht. Das lässt sich nicht rückgängig machen.",
+    "askParts_one": "Das Dokument, aus dem es besteht, kommt in den Papierkorb.",
+    "askParts_other": "Die {{count}} Dokumente, aus denen es besteht, kommen einzeln in den Papierkorb."
+  },
+  "stack": {
+    "byItself": "Von aktenfuchs zusammengefügt.",
+    "all": "Alle ansehen",
+    "title": "Besteht aus",
+    "pages_one": "{{count}} Seite",
+    "pages_other": "{{count}} Seiten",
+    "apart": "Wieder trennen",
+    "apartText": "Die einzelnen Dokumente kommen unverändert zurück. Dieses hier kommt in den Papierkorb, mit allem, was du daran geändert hast.",
+    "apartDone_one": "Getrennt, {{count}} Dokument ist wieder da",
+    "apartDone_other": "Getrennt, {{count}} Dokumente sind wieder da",
+    "partOf": "Das ist ein Teil von „{{title}}“.",
+    "open": "Das Ganze öffnen"
+  }
+}

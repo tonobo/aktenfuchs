@@ -1,0 +1,21 @@
+# Annotations depend on your ingress controller. It must accept bodies of
+# AKTENFUCHS_MAX_UPLOAD_MB (default 100) and must not buffer
+# /api/v1/events and the answers of the chat.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aktenfuchs
+spec:
+  rules:
+    - host: documents.example.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: aktenfuchs
+                port: {name: http}
+  tls:
+    - hosts: [documents.example.org]
+      secretName: aktenfuchs-tls

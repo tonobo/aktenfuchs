@@ -1,0 +1,38 @@
+{
+  "name": "Fips",
+  "ask": "Ask Fips",
+  "askDocument": "Ask this document",
+  "chat": "Chat",
+  "newTip": "Fips has a tip",
+  "tip": "Tip",
+  "openTip": "Take a look",
+  "closeTip": "Close tip",
+  "dismissTip": "Don't show again",
+  "noAi": "This document is excluded from AI. I may not read it.",
+  "state": {
+    "idle": "Ready",
+    "sleep": "Taking a nap",
+    "catch": "Catching a new document",
+    "read": "Reading",
+    "search": "Digging through the files",
+    "joy": "Done!",
+    "confused": "Something is not right",
+    "tip": "Has a tip"
+  },
+  "gallery": {
+    "title": "The fox",
+    "states": "All states",
+    "sizes": "Sizes",
+    "still": "Still poses for reduced motion",
+    "helper": "Helper",
+    "button": "Button in the mobile bar",
+    "light": "Light",
+    "dark": "Dark",
+    "play": "Play",
+    "mode": "Mode",
+    "noAi": "Document without AI",
+    "chatOpened": "Chat opened with",
+    "sampleTip": "3 invoices are due this week.",
+    "sampleTip2": "This mail only has a link, the attachment is missing."
+  }
+}

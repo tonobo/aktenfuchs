@@ -1,0 +1,38 @@
+{
+  "title": "Aufräumen",
+  "open": {
+    "title": "Gehören diese Seiten zusammen?",
+    "text": "Hier bin ich mir nicht sicher. Beim Zusammenfügen bleiben die einzelnen Dokumente erhalten, du kannst sie jederzeit wieder trennen.",
+    "count_one": "{{count}} Dokument",
+    "count_other": "{{count}} Dokumente",
+    "missing_one": "Seite {{pages}} fehlt.",
+    "missing_other": "Die Seiten {{pages}} fehlen.",
+    "verdict": { "yes": "Ich glaube, ja.", "no": "Ich glaube eher nicht." },
+    "all_one": "{{count}} wahrscheinlichen Stapel zusammenfügen",
+    "all_other": "Alle {{count}} wahrscheinlichen zusammenfügen",
+    "allDone_one": "{{count}} Stapel zusammengefügt",
+    "allDone_other": "{{count}} Stapel zusammengefügt",
+    "allFailed_one": "{{count}} ging nicht, er steht noch hier.",
+    "allFailed_other": "{{count}} gingen nicht, sie stehen noch hier.",
+    "undoFailed_one": "{{count}} Stapel ließ sich nicht wieder trennen. Du findest ihn im Eingang oder Archiv.",
+    "undoFailed_other": "{{count}} Stapel ließen sich nicht wieder trennen. Du findest sie im Eingang oder Archiv.",
+    "mixed": "Diese Dokumente sind unterschiedlich freigegeben, nicht alle für die KI offen, oder eines ist schon zusammengefügt. Zusammen gilt für alle die strengere Regel.",
+    "join": "Zusammenfügen",
+    "change": "Ändern",
+    "refuse": "Nein",
+    "refused": "Gut, ich frage nicht wieder",
+    "joined": "Zusammengefügt"
+  },
+  "joined": {
+    "title": "Von aktenfuchs zusammengefügt",
+    "text": "Das war eindeutig, etwa durch die Seitenzahlen. Hier steht es 30 Tage lang.",
+    "from_one": "aus {{count}} Dokument",
+    "from_other": "aus {{count}} Dokumenten",
+    "apart": "Trennen",
+    "apartNamed": "„{{title}}“ wieder trennen",
+    "done": "Getrennt, die einzelnen Dokumente sind wieder da"
+  },
+  "none": "Hier ist nichts zu tun",
+  "noneText": "Wenn einzelne Seiten zusammengehören könnten, frage ich dich hier.",
+  "retry": "Erneut versuchen"
+}

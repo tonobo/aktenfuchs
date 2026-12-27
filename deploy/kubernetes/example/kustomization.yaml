@@ -1,0 +1,47 @@
+# A complete installation. Copy this directory, change every example.org, and
+# create the secrets of secrets.example.yaml first. See docs/operations.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: aktenfuchs
+
+resources:
+  - namespace.yaml
+  - database.yaml
+  - ingress.yaml
+  - ../base
+
+components:
+  - ../components/gotenberg
+  # Needs the Prometheus operator.
+  - ../components/monitoring
+
+images:
+  - name: aktenfuchs
+    newName: registry.example.org/aktenfuchs
+    newTag: "0.1.0"
+
+configMapGenerator:
+  - name: aktenfuchs
+    behavior: merge
+    literals:
+      # Decides what "today" is and when reminders are sent.
+      - TZ=Europe/Berlin
+      - AKTENFUCHS_BASE_URL=https://documents.example.org
+      - AKTENFUCHS_SMTP_DOMAIN=scan.example.org
+      # Shown to people who set up a printer.
+      - AKTENFUCHS_SMTP_PUBLIC=starttls://scan.example.org:587
+      - AKTENFUCHS_OCR_PROVIDER=tesseract
+      - AKTENFUCHS_OIDC_ISSUER=https://login.example.org
+      - AKTENFUCHS_OIDC_CLIENT_ID=aktenfuchs
+
+# To scan from the browser (eSCL) or to reach a mail server at home, allow the
+# single address:
+#patches:
+#  - target: {kind: NetworkPolicy, name: aktenfuchs-internet}
+#    patch: |
+#      - op: add
+#        path: /spec/egress/-
+#        value:
+#          to: [{ipBlock: {cidr: 192.0.2.10/32}}]
+#          ports: [{port: 80}, {port: 443}]

@@ -1,0 +1,17 @@
+# Change the namespace label if Prometheus runs elsewhere.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-metrics
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - {port: metrics}

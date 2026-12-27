@@ -1,0 +1,10 @@
+/bin/
+/dist/
+node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+*.log
+.env
+/tmp/
+/.worktrees/
+/test-results/

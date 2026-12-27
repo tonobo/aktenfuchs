@@ -1,0 +1,413 @@
+{
+  "title": "Document",
+  "field": {
+    "notSaved": "Not saved yet.",
+    "title": "Title",
+    "date": "Date",
+    "sender": "Sender",
+    "senderEmpty": "Who is it from?",
+    "category": "Category",
+    "categoryEmpty": "None",
+    "amount": "Amount",
+    "amountInvalid": "This is not an amount. Example: 89.90",
+    "tags": "Tags",
+    "tagsEmpty": "Add a tag",
+    "tagShares_one": "“{{tags}}” shares with {{names}}. That does not happen by itself: tap the tag if you want it.",
+    "tagShares_other": "{{tags}} share with {{names}}. That does not happen by itself: tap the tags if you want it.",
+    "suggestedTags": "Suggested:",
+    "theirTags": "From {{name}}:",
+    "lang": "Language",
+    "langNone": "Unknown",
+    "de": "German",
+    "en": "English"
+  },
+  "readAll": "Read all pages",
+  "readAgain": "Read again",
+  "reprocessing": "The document is being read again",
+  "downloadOriginal": "Download original",
+  "file": {
+    "newest": "Download file",
+    "original": "Original",
+    "own": "Version made by aktenfuchs (PDF)",
+    "password": {
+      "original": "Original (with password)",
+      "own": "Version made by aktenfuchs (no password)"
+    },
+    "restricted": {
+      "original": "Original (with restrictions)",
+      "own": "Version made by aktenfuchs (no restrictions)"
+    }
+  },
+  "failure": {
+    "password": "Password of the file",
+    "passwordPart": "Password of the archive",
+    "wrong": "This password does not fit.",
+    "remember": "Remember the password",
+    "rememberText": "I store it encrypted and open the next files with it by myself.",
+    "unlock": "Open",
+    "unlocked": "The password fits",
+    "unlockedOthers_one": "The password fits, also for one more document",
+    "unlockedOthers_other": "The password fits, also for {{count}} more documents",
+    "pdf_encrypted": {
+      "title": "The file is protected by a password",
+      "text": "With the password I make a version that opens without one. The original stays beside it, as it is."
+    },
+    "pdf_broken": {
+      "title": "The file is damaged",
+      "text": "It cannot be opened properly, maybe it was not transferred completely. What has arrived is stored. Upload it again, or ask the sender."
+    },
+    "empty": {
+      "title": "The file is empty",
+      "text": "It has no content. Something probably went wrong when it was sent."
+    },
+    "unsupported": {
+      "title": "I cannot show this type of file",
+      "text": "The original is stored, and you can label and file it by hand."
+    },
+    "ai_unavailable": {
+      "title": "No suggestions yet",
+      "text": "The AI service could not be reached. It will be asked again automatically. You can also fill in the document now."
+    },
+    "ai_cap": {
+      "title": "Waits for AI",
+      "text": "The monthly limit for AI is reached. The document is stored, and you can fill it in and file it already. Suggestions follow by themselves as soon as it goes on."
+    },
+    "ai_own": {
+      "title": "Waits for the own AI",
+      "text": "The own AI of this archive cannot be used now. The document is saved, and you can already fill it in and file it. The settings say why, under “AI and costs”."
+    },
+    "ai_not_allowed": {
+      "title": "Without suggestions from the AI",
+      "text": "AI is not switched on for this archive yet. The document is stored, and you can fill it in and file it. Once AI is switched on, the suggestions follow by themselves."
+    },
+    "ocr_failed": {
+      "title": "The text was not recognised",
+      "text": "Search therefore finds only the title and details, not the content."
+    },
+    "processing_failed": {
+      "title": "Processing was interrupted",
+      "text": "The original is stored. The server could not finish because of a problem of its own, and will try again by itself."
+    },
+    "pages_left": {
+      "title": "Not all pages have been read yet",
+      "text": "From a mail I read no more than 300 scanned pages by myself: each one costs something, and anybody can send you mails. The original is complete. If you need them, I will read the rest as well."
+    },
+    "too_demanding": {
+      "title": "This file is too much for the server",
+      "text": "The server stopped twice while it worked on it, so it does not try again by itself. The original is stored."
+    },
+    "left_encrypted": {
+      "title": "A part is protected by a password",
+      "text": "I could not take out everything, so I kept the whole mail or archive. The names are in its text. With the password I can take out the rest."
+    },
+    "left_limit": {
+      "title": "There was too much in it",
+      "text": "Parts were too large, too many or nested too deeply. That is why I kept the whole mail or archive. The names are in its text. Upload what you need by itself."
+    },
+    "left_broken": {
+      "title": "A part is damaged",
+      "text": "I could not open it, so I kept the whole mail or archive. The names are in its text. Ask the sender for the part again."
+    },
+    "left_unsupported": {
+      "title": "There are files in it that I cannot show",
+      "text": "So that they do not get lost, I kept the whole mail or archive. The names are in its text. You can download the original."
+    },
+    "left_office": {
+      "title": "There is an Office file with a password in it",
+      "text": "I cannot remove the password of Word, Excel and PowerPoint files, so I kept the whole mail or archive. The names are in its text. Remove the password in Office and upload the file here."
+    },
+    "unknown": {
+      "title": "Processing failed",
+      "text": "The original is stored. Please try again."
+    }
+  },
+  "notSaved": "Not saved. {{reason}}",
+  "again": "Try again",
+  "booking": {
+    "may": "Matching transaction?",
+    "see": "View in Firefly III",
+    "link": "Link",
+    "no": "“{{title}}” does not match",
+    "linked": "Linked to the transaction",
+    "gone": "Will not be suggested again"
+  },
+  "suggest": {
+    "stranger": "Addressed to {{name}}",
+    "strangerNote": "This name belongs to nobody here. If that is wrong, delete the value “Addressed to”.",
+    "share": "Also concerns {{name}}",
+    "owner": "Probably belongs to {{name}}",
+    "seenBy": "{{names}} will see it too.",
+    "mustAccept": "The handover has to be accepted.",
+    "notFiled": "Not filed automatically: {{reason}}",
+    "reason": {
+      "named_person": "The name is in the document.",
+      "low_confidence": "Some details are uncertain.",
+      "new_owner": "One of your tags or ways in is shared.",
+      "tag_shares": "A suggested tag would share the document.",
+      "other_channel": "It arrived again through a shared channel."
+    }
+  },
+  "share": {
+    "action": "Share",
+    "title": "Share document",
+    "now": "Who sees it now",
+    "owner": "Owner",
+    "add": "Share with",
+    "you": "you",
+    "allMembers": "All members",
+    "withPending": "{{people}}; {{pending}} only after accepting",
+    "viaTag": "through the tag “{{name}}”",
+    "viaChannel": "through the channel “{{name}}”",
+    "end": "Stop sharing",
+    "manage": "Manage",
+    "permissionOf": "What {{name}} may do",
+    "permission": "What may they do?",
+    "readMeans": "They find it in their archive, search and chat. They can only change their own tags and category.",
+    "editMeans": "They may also change title, date, sender and details. Only you can delete, move or share it further.",
+    "willSee_one": "{{names}} will then see this document.",
+    "willSee_other": "{{names}} will then see this document.",
+    "willEdit_one": "{{names}} will then be able to see and edit this document.",
+    "willEdit_other": "{{names}} will then be able to see and edit this document.",
+    "willSeeGroup": "All members of {{name}} will then see this document.",
+    "nobodyNew": "Nobody new: these people see it already.",
+    "with": "Share with {{name}}",
+    "done": "Shared with {{name}}",
+    "ended": "No longer shared with {{name}}",
+    "noTargets": "There is nobody left to share this document with.",
+    "loadFailed": "The list of people could not be loaded."
+  },
+  "give": {
+    "offerAsk": "Offer to {{name}}?",
+    "moveAsk": "Move to {{name}}?",
+    "moveEnds": "Sharing with {{names}} ends. After that, {{name}} decides who sees the document.",
+    "moveNoShares": "After that, {{name}} decides who sees the document.",
+    "title": "Who owns this document?",
+    "now": "Now: {{name}}",
+    "move": "Move",
+    "offer": "Hand over",
+    "moveTo": "Move to {{name}}",
+    "offerTo": "Offer to {{name}}",
+    "moved": "Now belongs to {{name}}",
+    "offered": "Offered to {{name}}",
+    "mustAccept": "Has to accept the handover",
+    "waiting": "{{name}} has not accepted the handover yet.",
+    "withdraw": "Withdraw",
+    "moveMeans": "The document moves to {{name}} right away. Tags are kept by name.",
+    "offerMeans": "{{name}} gets a request. Nothing changes until it is accepted. After that the document is no longer yours.",
+    "sharesEnd": "The current shares end with it."
+  },
+  "fact": {
+    "unsure": "Please check"
+  },
+  "confirm": "Looks good",
+  "ask": "Ask this document",
+  "details": "Document details",
+  "missingText": "The mail only contained a link. Download the document from the sender and add it here.",
+  "onlyRead": "{{name}} shares this document with you for reading. Only you see the category and tags you choose here.",
+  "duplicate": {
+    "text": "This document already exists.",
+    "open": "Open the other one"
+  },
+  "menu": {
+    "pages": "Rotate or delete pages",
+    "split": "Split",
+    "merge": "Merge with others",
+    "give": "Change owner",
+    "trash": "Move to trash"
+  },
+  "viewer": {
+    "pages": "Pages",
+    "text": "Text",
+    "invoice": "Invoice",
+    "mail": "Mail",
+    "mode": "View",
+    "search": "Search in document",
+    "endSearch": "End search",
+    "hitOf": "{{hit}} of {{hits}}",
+    "noHits": "No matches",
+    "previous": "Previous match",
+    "next": "Next match",
+    "pageN": "Page {{n}}",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit to width",
+    "expand": "Full screen",
+    "failed": "The pages could not be loaded.",
+    "noText": "No text was recognised in this document.",
+    "read_one": "View",
+    "read_other": "View {{count}} pages",
+    "open": "View",
+    "soon": "The document is being read. It will appear here shortly.",
+    "nothing": "There is no view of this file."
+  },
+  "facts": {
+    "title": "Recognised details",
+    "none": "No amounts or dates recognised.",
+    "changed": "Somebody has changed this to {{value}}. Saving takes your value.",
+    "saved": "Details saved",
+    "copy": "Copy {{label}}",
+    "copied": "{{label}} copied",
+    "copyFailed": "Copying did not work",
+    "remove": "Remove {{label}}",
+    "add": "Another detail",
+    "addHint": "You can also create your own fields, for example “Meter number”.",
+    "addPlaceholder": "Choose or name a field",
+    "ibanInvalid": "This is not an IBAN.",
+    "numberInvalid": "This is not a number."
+  },
+  "access": {
+    "title": "Who sees this",
+    "sharedWith": "Shared with",
+    "nobody": "Nobody",
+    "change": "Change sharing",
+    "give": "Change owner"
+  },
+  "ai": {
+    "label": "AI may read this document",
+    "onHint": "If you switch this off, it no longer appears in the chat and nothing more is sent to an AI service. What has already been sent cannot be taken back.",
+    "onInfo": "The owner decides about this.",
+    "offHint": "The content stays on this server. Searching for words works, the chat does not know the document.",
+    "isOn": "AI may read the document",
+    "isOff": "No AI: the document stays on this server",
+    "linked": "Linked and with AI: {{titles}}. They may hold the same text.",
+    "linkedDo": "No AI there either",
+    "linkedOff": "These documents are without AI now, too",
+    "askTitle": "Let AI read the document?",
+    "askText": "The content is sent to the configured AI services for this. That cannot be taken back. In return you get suggestions and can ask about it in the chat.",
+    "allow": "Let it read"
+  },
+  "tabs": {
+    "label": "Background",
+    "links": "Linked",
+    "origin": "Origin",
+    "history": "History"
+  },
+  "links": {
+    "none": "Connect documents or web pages that belong together.",
+    "add": "Add link",
+    "remove": "Remove link “{{title}}”",
+    "removed": "Link removed",
+    "kind": "Link to what?",
+    "document": "Document",
+    "url": "Web page",
+    "which": "Which document?",
+    "typeToFind": "Type a title, sender or amount.",
+    "address": "Address",
+    "addressInvalid": "This is not a web address.",
+    "name": "Name (optional)"
+  },
+  "origin": {
+    "via": "Channel",
+    "from": "Sender",
+    "subject": "Subject",
+    "added": "Added",
+    "file": "File",
+    "size": "Size",
+    "again": "Arrived again",
+    "kept": "The original is kept unchanged."
+  },
+  "history": {
+    "created": "Arrived",
+    "filed": "Filed",
+    "unfiled": "Put back into the inbox",
+    "updated": "Changed",
+    "updatedFields": "Changed: {{fields}}",
+    "trashed": "Moved to trash",
+    "restored": "Restored",
+    "moved": "Owner changed",
+    "movedTo": "Moved to {{name}}",
+    "shared": "Shared",
+    "sharedTo": "Shared with {{name}}",
+    "unshared": "Stopped sharing",
+    "unsharedTo": "No longer shared with {{name}}",
+    "facts_changed": "Details changed",
+    "pages_changed": "Pages changed",
+    "policy_changed": "AI rule changed",
+    "handover_offered": "Handover offered",
+    "handover_offeredTo": "Offered to {{name}}",
+    "handover_accepted": "Handover accepted",
+    "handover_declined": "Handover declined",
+    "reprocessed": "Read again",
+    "origin_added": "Arrived again",
+    "unlocked": "Opened with a password",
+    "field": {
+      "title": "title",
+      "docDate": "date",
+      "correspondentName": "sender",
+      "categoryId": "category",
+      "tagIds": "tags",
+      "suggestedTagIds": "tags",
+      "aiPolicy": "AI rule",
+      "lang": "language"
+    },
+    "joined": "Joined with others",
+    "made_of": "Joined from several documents",
+    "others": "Left with the single parts: {{others}}",
+    "other": "{{name}} “{{value}}”",
+    "apart": "Taken apart"
+  },
+  "pages": {
+    "title": "Edit pages",
+    "edit": "Rotate and delete",
+    "split": "Split",
+    "editText": "This creates a new version. The original is kept.",
+    "splitText": "Place the scissors where a new document begins.",
+    "rotate": "Rotate page {{n}}",
+    "remove": "Delete page {{n}}",
+    "keep": "Keep page {{n}}",
+    "removing_one": "{{count}} page will be deleted",
+    "removing_other": "{{count}} pages will be deleted",
+    "noneLeft": "At least one page has to stay.",
+    "saved": "Pages changed",
+    "cutAfter": "Cut after page {{n}}",
+    "noCut": "No cut yet",
+    "one": "Page {{n}}",
+    "range": "{{a}}–{{b}}",
+    "splitInto_one": "Split",
+    "splitInto_other": "Split into {{count}} documents",
+    "splitDone_one": "{{count}} new document",
+    "splitDone_other": "{{count}} new documents"
+  },
+  "created": {
+    "text": "The previous document is still there. Do you still need it?",
+    "trash": "Move to trash",
+    "keep": "Keep",
+    "openOne": "Open the new document",
+    "openInbox": "See the new documents in the inbox"
+  },
+  "merge": {
+    "title": "Merge documents",
+    "text": "They become one document in this order. The single ones are kept behind it, and you can take them apart at any time.",
+    "add": "Add a document",
+    "action_one": "Merge",
+    "action_other": "Merge {{count}} documents",
+    "done": "Merged",
+    "up": "Move “{{title}}” up",
+    "down": "Move “{{title}}” down",
+    "remove": "Remove “{{title}}”"
+  },
+  "trashed": {
+    "title": "This document is in the trash",
+    "restore": "Restore",
+    "delete": "Delete forever",
+    "deleted": "Deleted forever",
+    "askTitle": "Delete forever?",
+    "askText": "“{{title}}” will be deleted with its file, text and shares. This cannot be undone.",
+    "askParts_one": "The document it is made of goes to the trash.",
+    "askParts_other": "The {{count}} documents it is made of go to the trash one by one."
+  },
+  "stack": {
+    "byItself": "Joined by aktenfuchs.",
+    "all": "See all",
+    "title": "Made of",
+    "pages_one": "{{count}} page",
+    "pages_other": "{{count}} pages",
+    "apart": "Take apart",
+    "apartText": "The single documents come back unchanged. This one goes into the trash, with everything you changed in it.",
+    "apartDone_one": "Taken apart, {{count}} document is back",
+    "apartDone_other": "Taken apart, {{count}} documents are back",
+    "partOf": "This is a part of “{{title}}”.",
+    "open": "Open the whole document"
+  }
+}

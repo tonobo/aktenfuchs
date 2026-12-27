@@ -1,0 +1,172 @@
+{
+  "title": "Backup",
+  "text": "Encrypted copies of all documents at another place. Once a day, all by itself.",
+  "setUp": "Set up",
+  "soon": "The first backup is still to come",
+  "good": "The backup is running",
+  "unwanted": "It was decided on the server that there is no backup.",
+  "last": "Last backup {{ago}}", "never": "Never backed up yet", "off": "Off",
+  "attention": "Attention:",
+  "step": "Step {{n}} of {{of}}",
+  "back": "Back",
+  "notice": {
+    "none": "There is no backup", "noneText": "If this server breaks, all documents are gone.",
+    "goneText": "There was one, but it has no storage any more. If this server breaks, all documents are gone.",
+    "late": "The last backup is too old", "lateText": "Whatever was added since would be lost. The reason is below.",
+    "problem": "Something is wrong with the backup", "problemText": "It may not help when you need it. What is missing is below.",
+    "restored": "Check who has access now"
+  },
+  "intro": {
+    "title": "What you need",
+    "bucket": "Storage at a provider", "bucketText": "An S3 bucket, best in a project of its own that has nothing else in it. Switch on “Object Lock” and versioning when you create it. Most providers do not allow that later. You do not need a default retention time.",
+    "access": "An access key for it", "accessText": "It has two parts, an ID and a secret key. Many providers show the secret part only once.",
+    "places": "Two safe places for keys", "placesText": "You are about to get at least two recovery keys. Have a printer or pen and paper ready.",
+    "start": "Let’s go",
+    "other": "You back up in another way? Only whoever runs the server can end the note about the missing backup. That way nobody can switch it off in secret."
+  },
+  "place": {
+    "title": "Where should backups go?", "text": "You find this at your provider, where you created the bucket.",
+    "endpoint": "Address of the storage", "endpointExample": "https://s3.example.org", "regionExample": "eu-1", "endpointHint": "Often called “endpoint”. Without the name of the bucket.",
+    "bucket": "Name of the bucket", "region": "Region", "regionHint": "Often part of the address.",
+    "accessKeyId": "Access Key ID", "secretAccessKey": "Secret Access Key", "secretHint": "It is stored encrypted on the server and never shown again.",
+    "cleanup": "Clean up old data after {{count}} days", "cleanupHint": "Sets a rule in the bucket that only deletes what no backup needs any more. Without it the bucket keeps growing.",
+    "virtualHost": "The name of the bucket is part of the address", "virtualHostHint": "Only if your provider demands it.",
+    "missing": "This is missing.", "badAddress": "Enter only the address, such as https://s3.example.org.",
+    "test": "Test and save", "testing": "aktenfuchs stores small files and tries to delete them again. That takes up to a minute.",
+    "ruleFailed": "The rule for cleaning up could not be set", "ruleDenied": "The access key may not do that. Set the rule at your provider.", "withoutRule": "Nothing is saved yet. Untick “clean up” above and test again. The backup is complete without the rule, too."
+  },
+  "refused": {
+    "https_required": "The address must start with https://.",
+    "private_address": "This address is in a private network. Only whoever runs the server can allow that.",
+    "unreachable": "The storage does not answer. Is the address right? Otherwise try again in a moment.",
+    "wrong_region": "The region does not match this bucket.",
+    "no_bucket": "There is no such bucket.",
+    "wrong_access": "The ID and the secret key do not match, or they no longer exist.",
+    "denied": "This access key may not do enough here. It must be able to read and write.",
+    "can_write": "This access key can also write. Use one that can only read.",
+    "foreign_rules": "The bucket already has rules of its own, and aktenfuchs does not change those.",
+    "invalid": "The storage cannot be used like this. Check what you entered."
+  },
+  "result": { "title": "What the test found", "next": "Continue with the keys" },
+  "found": {
+    "title": "Protection of the storage", "untested": "The storage has not been tested yet.",
+    "fails": "Nothing can be stored here", "failsText": "Maybe the access key is no longer valid, or the bucket is gone.",
+    "protected": "Protected: nobody can delete what is locked", "protectedText": "Not even this server, or anybody who takes it over. The protection holds while the lock lasts. aktenfuchs extends it in time.",
+    "unsettled": "Everything held at the first try. New buckets sometimes behave properly only later, so aktenfuchs tests again tomorrow.",
+    "open": "Not protected", "openText": "Whoever takes over the server could delete the backup as well. So nothing is backed up here.", "openAllowed": "Whoever takes over the server can delete the backup as well. You have allowed that.",
+    "deletes": "Only the lock protects", "deletesText": "The access key of the server may delete what is not locked. That is common with many providers.", "lockedUntil": "Everything that is needed is locked at least until {{date}}.",
+    "noVersions": "The bucket does not keep old versions",
+    "byAge": "A rule deletes files by their age", "byAgeText": "Old files belong to the newest backup, too. Remove this rule at your provider.",
+    "noRule": "There is no rule for cleaning up", "noRuleText": "Nothing gets lost, but the bucket keeps growing and costs more.", "setRule": "Set the rule", "ruleSet": "The rule is set",
+    "shortRule": "The rule deletes old data after only {{count}} days", "shortRuleText": "It should be at least {{count}}. Change it at your provider.",
+    "rule": "What no backup needs any more goes after {{count}} days",
+    "unknownRule": "Whether the bucket cleans up cannot be seen", "unknownRuleText": "The access key may not read the rules. Have a look at your provider.",
+    "details": "Details of the test of {{date}}", "failed": "This did not hold."
+  },
+  "probe": {
+    "store": "Store and read back", "lock": "Lock files for some time", "delete": "Refuse to delete what is locked", "shorten": "Refuse a shorter lock", "weaken": "Refuse a weaker lock",
+    "overwrite": "Keep the old version when overwriting", "hide": "Keep deleted files in the background", "parts": "All of that for large files, too", "extend": "Extend the lock"
+  },
+  "open": {
+    "page": "Go to the backup",
+    "title": "Nothing is backed up here", "text": "This storage does not protect what is in it. Usually “Object Lock” is missing. Create a new bucket that has it switched on from the start.", "failsText": "The storage accepts nothing. Check at your provider whether the bucket and the access key still exist.",
+    "other": "Use other storage", "otherTitle": "Use other storage?", "otherText": "aktenfuchs forgets this bucket. There are only a few small test files in it so far.",
+    "allow": "Use it anyway", "allowTitle": "Back up without protection?", "allowText": "It helps if the server breaks. It does not help if somebody takes over the server: they can then delete all backups as well."
+  },
+  "why": {
+    "what": "Nobody opens the backup without a key", "whatText": "This server can only write it, not read it. Reading takes a recovery key. Any single one opens everything, of all people.",
+    "two": "Why at least two?", "twoText": "In case one gets lost or burns. Keep them in different places, such as a safe and with somebody you trust.",
+    "lost": "If all are gone, nobody can help", "lostText": "No admin can, and neither can the provider. There is no way around it."
+  },
+  "names": {
+    "title": "Where will your keys be?", "label": "Key {{n}}", "one": "Name of the key", "hint": "Name it after the place or the person, so that you can tell them apart later.",
+    "home": "Printed at home", "friend": "With somebody I trust", "more": "One more key", "fewer": "Leave out the last one",
+    "missing": "Give the key a name.", "taken": "Another key already has this name.", "conflict": "One of these names exists already, or somebody else is setting up keys right now. Reload the page.",
+    "existing": "An existing recovery key", "existingHint": "It opens the older backups for the new one. It is used only for that and not stored.", "existingWrong": "This key does not open the backups. Use another one.",
+    "make_one": "Create key", "make_other": "Create {{count}} keys"
+  },
+  "keep": {
+    "count": "Key {{n}} of {{of}}", "title": "Keep this key: {{name}}",
+    "once": "You see it only now", "onceText": "aktenfuchs does not store it. Print it, write it down or put it into your password manager.",
+    "kept": "I have kept it", "checkTitle": "Is your key right? {{name}}", "checkText": "Enter it once more, from the place where you have kept it. That way you notice now if something is missing, and not when you need it.",
+    "laterText": "Enter it from the place where you have kept it.",
+    "type": "Recovery key", "typeHint": "Starts with AFR1. Spaces, dashes and small letters do not matter. You can also paste it.",
+    "check": "Check", "again": "Show the key again", "confirmed": "“{{name}}” is right", "finishing": "The backup is being started."
+  },
+  "key": {
+    "empty": "Enter the key.", "length": "This is not the whole key. It starts with AFR1, followed by {{of}} groups of 5 characters.",
+    "group": "Something is wrong in group {{group}} of {{of}}. Compare it once more.", "other": "This is another key. The one with the name above belongs here."
+  },
+  "where": {
+    "title": "Where to keep it?", "places": "Every key in a different place", "placesText": "For example printed in a safe, and with somebody you trust. Whoever has a key and access to the storage can read everything.",
+    "manager": "Not only in a password manager on the same server", "managerText": "If the server is gone, so is the password manager, and the key with it."
+  },
+  "paper": {
+    "print": "Print", "copy": "Copy", "save": "As a file", "copied": "Copied", "copyFailed": "Copying did not work. Select the text and copy it by hand.", "code": "QR code: {{name}}",
+    "traces": "Tidy up afterwards: delete the file from your downloads once it is in its place, and copy something else to the clipboard.",
+    "keyTitle": "aktenfuchs: recovery key", "placeTitle": "aktenfuchs: access to the backup", "keyFile": "key", "placeFile": "access",
+    "id": "ID", "place": "Storage", "folder": "Folder", "version": "Version of aktenfuchs", "date": "Date",
+    "keyNote": "This key opens all backups, of all people. Without such a key nobody can read them.", "placeNote": "This code says where the backup is and contains an access key that can only read. To open the backup you also need a recovery key.",
+    "useNote": "To restore, you need a computer and the program aktenfuchs-backup in this version or a newer one. The guide is docs/backup.md.",
+    "careNote": "Keep this sheet as safe as the documents themselves.", "placeCare": "Keep this sheet apart from the keys. Both together are enough to read everything."
+  },
+  "leave": { "title": "Really leave the key?", "text": "It is never shown again. If you have not kept it, it is lost.", "leave": "Leave anyway" },
+  "unfinished": {
+    "short": "The setup is not finished yet", "step": "Confirmed keys are still missing",
+    "title": "Nothing is backed up yet", "text": "The keys were created, but not all are confirmed. aktenfuchs cannot show them again.",
+    "have": "You have kept them?", "haveText": "Then confirm them above and carry on.", "lost": "One is missing?", "lostText": "Start with new keys. Nothing is backed up yet, so nothing gets lost.",
+    "over": "Create new keys", "overTitle": "Start with new keys?", "overText": "The keys so far stop counting. Throw away their printouts and files, so that you do not mix them up."
+  },
+  "finished": { "title": "Done, the backup is set up", "text": "The first one starts in about a minute. Depending on the amount it takes longer, and you can close the page. After that it runs every day by itself." },
+  "target": {
+    "last": "Last backup", "locked": "Locked", "lockedText": "At least until {{date}}", "size": "Size", "sizeText_one": "{{size}} in {{count}} backup", "sizeText_other": "{{size}} in {{count}} backups",
+    "proved": "Last checked with a key", "notProved": "Never",
+    "run": "Back up now", "running": "The backup is running", "requested": "The backup starts in about a minute.",
+    "failed": "The last attempt did not work", "failedAgain": "The next attempt is on {{at}}. Or start it now.", "failedText": "Start it once more.",
+    "enable": "Switch on", "offText": "This storage is switched off. Nothing is backed up here.",
+    "test": "Test the protection again", "tested": "Tested", "stays": "The last result still counts.",
+    "acceptTitle": "Did you change the bucket?", "acceptText": "Its settings are different from before. If you test now, they count as right from now on. If it was not you, cancel: somebody may have stolen the access key.", "accept": "Yes, it was me",
+    "manage": "Manage", "remove": "Remove storage", "removeShort": "What is stored there stays there", "removed": "The storage is removed",
+    "removeTitle": "Remove “{{name}}”?", "removeText": "aktenfuchs no longer backs up there and extends no locks. What is there stays until you delete it at your provider. If it is the last storage, a warning stays until there is one again.",
+    "removeProblems": "There are problems here right now. Remove nothing before they are solved."
+  },
+  "phase": { "files": "New files are being encrypted and sent", "tables": "The database is being read", "upload": "The database is being sent", "archive": "The yearly archive is being made", "finish": "Almost done", "check": "Everything is being checked once more" },
+  "problem": { "title": "What is wrong" },
+  "check": {
+    "hidden": "Somebody has deleted or overwritten something in the backup", "hiddenText": "aktenfuchs never does that. Assume that the access key was stolen. What is locked is still there. Take the server off the network and create a new access key at your provider.",
+    "missing": "Files are missing in the backup", "missingText": "They were locked and are gone anyway. Ask the provider. What the server still has is sent again with the next backup.",
+    "changed": "Files of the backup have other contents", "changedText": "They were locked and were changed anyway. Ask the provider.",
+    "lock": "The lock does not hold as expected", "lockText": "aktenfuchs sets it again by itself, and this note stays for seven days. If it comes back, do not rely on this storage and add a second one.",
+    "settings": "The settings of the bucket have changed", "settingsText": "If it was you, test the protection again. If not, the access key may have been stolen.",
+    "unusual": "Unusually much was deleted or changed", "unusualText": "Was it an import or a big tidy-up? Then wait, the note ends after seven days. Otherwise look at the history. Older backups still have everything."
+  },
+  "access": { "title": "Change the access key", "short": "If you have created a new one at your provider", "text": "aktenfuchs tests the new one before it replaces the old one.", "save": "Test and replace", "done": "Replaced. Now delete the old key at your provider." },
+  "sheet": {
+    "title": "Sheet for emergencies", "short": "Where the backup is, as a QR code to print",
+    "text": "Restoring takes the storage and access to it. For that, create an access key of its own at your provider that can only read. It goes onto the sheet and is not stored.",
+    "make": "Create sheet", "done": "Done", "care": "Keep it apart from the recovery keys. Both together are enough to read everything. It disappears here when you close this."
+  },
+  "proof": {
+    "title": "Confirm a test", "short": "Shows that a key really opens the backup",
+    "text": "Do this about once a month. Otherwise you only notice in an emergency that something does not fit.", "how": "On another computer, start the program aktenfuchs-backup with the command “verify”. It reads the backup with your key and shows a code at the end. Never enter the key itself here.",
+    "code": "Code", "save": "Confirm", "wrong": "No backup has this code.", "done": "The test is confirmed"
+  },
+  "snapshots": {
+    "title": "Backups", "none": "None yet.", "documents_one": "{{n}} document", "documents_other": "{{n}} documents", "added": "{{size}} new", "locked": "locked until {{date}}", "yearly": "Yearly archive", "bad": "Damaged", "unusual": "Unusual", "all": "Show all {{count}}"
+  },
+  "keys": {
+    "title": "Recovery keys", "text": "Any single one opens everything. Two confirmed ones must always be left.",
+    "confirmed": "Confirmed on {{date}}", "open": "Not confirmed yet", "confirm": "Confirm", "confirmOne": "Confirm key “{{name}}”",
+    "add": "Add key", "addText": "For example if one got lost. Add the new one first, then remove the lost one.",
+    "remove": "Remove", "removeOne": "Remove key “{{name}}”", "removed": "“{{name}}” does not open new backups any more", "tooFew": "Two confirmed keys must be left. Add a new one first.",
+    "removeTitle": "Remove key “{{name}}”?", "removeText": "It will not open new backups, but it still opens those from before. The next backup is sent as a whole. If somebody has found the key, change the access key as well."
+  },
+  "another": { "title": "Second storage", "text": "A bucket at another provider helps if your account at the first one is blocked, or if it closes.", "add": "Add storage" },
+  "restored": {
+    "title": "The server is back at the state of {{date}}",
+    "text": "Whatever was ended after that counts again: shares, members, blocked people, old passwords and “without AI”. Go through the list and end it once more. Mail and reminders rest until then.",
+    "people": "Who can sign in", "members": "Who is in other archives and groups", "member": "{{archive}}, {{role}}", "role": { "viewer": "may read", "editor": "may edit", "admin": "may manage" }, "pending": "Invited",
+    "shares": "Who shares with whom", "share": "{{from}} shares with {{to}}", "documents_one": "{{count}} document", "documents_other": "{{count}} documents", "groups_one": "{{count}} tag or way in", "groups_other": "{{count}} tags or ways in",
+    "resume": "List checked, carry on", "resumeTitle": "Has the old server stopped?", "resumeText": "After this, the server fetches mail and sends reminders again. If both ran, everything would come twice.", "resumed": "Everything runs again"
+  }
+}

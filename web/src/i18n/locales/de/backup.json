@@ -1,0 +1,172 @@
+{
+  "title": "Sicherung",
+  "text": "Verschlüsselte Kopien aller Dokumente an einem anderen Ort. Einmal am Tag, ganz von selbst.",
+  "setUp": "Einrichten",
+  "soon": "Die erste Sicherung steht noch aus",
+  "good": "Die Sicherung läuft",
+  "unwanted": "Auf dem Server ist festgelegt, dass es keine Sicherung gibt.",
+  "last": "Zuletzt gesichert {{ago}}", "never": "Noch nie gesichert", "off": "Aus",
+  "attention": "Achtung:",
+  "step": "Schritt {{n}} von {{of}}",
+  "back": "Zurück",
+  "notice": {
+    "none": "Es gibt keine Sicherung", "noneText": "Geht dieser Server kaputt, sind alle Dokumente weg.",
+    "goneText": "Es gab eine, aber sie hat keinen Speicherort mehr. Geht dieser Server kaputt, sind alle Dokumente weg.",
+    "late": "Die letzte Sicherung ist zu alt", "lateText": "Was seitdem dazukam, wäre bei einem Schaden weg. Unten steht, woran es liegt.",
+    "problem": "Mit der Sicherung stimmt etwas nicht", "problemText": "Vielleicht hilft sie im Ernstfall nicht. Unten steht, was fehlt.",
+    "restored": "Prüf, wer jetzt Zugriff hat"
+  },
+  "intro": {
+    "title": "Das brauchst du",
+    "bucket": "Einen Speicher bei einem Anbieter", "bucketText": "Einen S3-Bucket, am besten in einem eigenen Projekt, in dem sonst nichts liegt. Schalte beim Anlegen „Object Lock“ und Versionen ein. Bei den meisten Anbietern geht das später nicht mehr. Eine voreingestellte Sperrzeit brauchst du nicht.",
+    "access": "Einen Zugangsschlüssel dafür", "accessText": "Er hat zwei Teile, eine Kennung und einen geheimen Schlüssel. Den geheimen Teil zeigt der Anbieter oft nur einmal.",
+    "places": "Zwei sichere Orte für Schlüssel", "placesText": "Du bekommst gleich mindestens zwei Wiederherstellungsschlüssel. Halte einen Drucker oder Stift und Papier bereit.",
+    "start": "Los geht es",
+    "other": "Ihr sichert anders? Den Hinweis auf die fehlende Sicherung kann nur beenden, wer den Server betreibt. So kann ihn niemand heimlich abschalten."
+  },
+  "place": {
+    "title": "Wohin soll gesichert werden?", "text": "Diese Angaben stehen beim Anbieter, dort, wo du den Bucket angelegt hast.",
+    "endpoint": "Adresse des Speichers", "endpointExample": "https://s3.example.org", "regionExample": "eu-1", "endpointHint": "Heißt oft „Endpoint“. Ohne den Namen des Buckets.",
+    "bucket": "Name des Buckets", "region": "Region", "regionHint": "Steht oft in der Adresse.",
+    "accessKeyId": "Kennung (Access Key ID)", "secretAccessKey": "Geheimer Schlüssel (Secret Access Key)", "secretHint": "Er wird verschlüsselt auf dem Server gespeichert und nie wieder angezeigt.",
+    "cleanup": "Altes nach {{count}} Tagen aufräumen lassen", "cleanupHint": "Richtet im Bucket eine Regel ein, die nur löscht, was keine Sicherung mehr braucht. Ohne sie wächst der Bucket immer weiter.",
+    "virtualHost": "Name des Buckets gehört vorn in die Adresse", "virtualHostHint": "Nur, wenn dein Anbieter das verlangt.",
+    "missing": "Das fehlt noch.", "badAddress": "Gib nur die Adresse ein, etwa https://s3.example.org.",
+    "test": "Prüfen und speichern", "testing": "aktenfuchs legt kleine Dateien ab und versucht, sie wieder zu löschen. Das dauert bis zu einer Minute.",
+    "ruleFailed": "Die Regel zum Aufräumen ließ sich nicht einrichten", "ruleDenied": "Der Zugangsschlüssel darf das nicht. Richte die Regel beim Anbieter ein.", "withoutRule": "Es ist noch nichts gespeichert. Nimm oben den Haken bei „aufräumen“ weg und prüf noch einmal. Die Sicherung ist auch ohne Regel vollständig."
+  },
+  "refused": {
+    "https_required": "Die Adresse muss mit https:// beginnen.",
+    "private_address": "Diese Adresse liegt in einem privaten Netz. Das kann nur erlauben, wer den Server betreibt.",
+    "unreachable": "Der Speicher antwortet nicht. Stimmt die Adresse? Sonst versuch es gleich noch einmal.",
+    "wrong_region": "Die Region passt nicht zu diesem Bucket.",
+    "no_bucket": "Diesen Bucket gibt es dort nicht.",
+    "wrong_access": "Kennung und geheimer Schlüssel passen nicht zusammen, oder es gibt sie nicht mehr.",
+    "denied": "Dieser Zugangsschlüssel darf hier nicht genug. Er muss lesen und schreiben dürfen.",
+    "can_write": "Dieser Zugangsschlüssel darf auch schreiben. Nimm einen, der nur lesen darf.",
+    "foreign_rules": "Der Bucket hat schon eigene Regeln, und die ändert aktenfuchs nicht.",
+    "invalid": "Damit lässt sich der Speicher nicht nutzen. Prüf deine Angaben."
+  },
+  "result": { "title": "Das hat die Prüfung ergeben", "next": "Weiter zu den Schlüsseln" },
+  "found": {
+    "title": "Schutz des Speichers", "untested": "Der Speicher wurde noch nicht geprüft.",
+    "fails": "Hier lässt sich nichts speichern", "failsText": "Vielleicht gilt der Zugangsschlüssel nicht mehr, oder der Bucket ist weg.",
+    "protected": "Geschützt: Gesperrtes kann niemand löschen", "protectedText": "Auch dieser Server nicht, und niemand, der ihn übernimmt. Der Schutz gilt, solange die Sperre läuft. aktenfuchs verlängert sie rechtzeitig.",
+    "unsettled": "Beim ersten Versuch hat alles gehalten. Neue Buckets verhalten sich manchmal erst später richtig, deshalb prüft aktenfuchs morgen noch einmal.",
+    "open": "Nicht geschützt", "openText": "Wer den Server übernimmt, könnte auch die Sicherung löschen. Deshalb wird hier nichts gesichert.", "openAllowed": "Wer den Server übernimmt, kann auch die Sicherung löschen. Ihr habt das so erlaubt.",
+    "deletes": "Nur die Sperre schützt", "deletesText": "Der Zugangsschlüssel des Servers darf löschen, was nicht gesperrt ist. Das ist bei vielen Anbietern so.", "lockedUntil": "Alles, was gebraucht wird, ist mindestens bis {{date}} gesperrt.",
+    "noVersions": "Der Bucket behält keine alten Versionen",
+    "byAge": "Eine Regel löscht Dateien nach ihrem Alter", "byAgeText": "Auch alte Dateien gehören zur neuesten Sicherung. Entferne diese Regel beim Anbieter.",
+    "noRule": "Es gibt keine Regel zum Aufräumen", "noRuleText": "Es geht nichts verloren, aber der Bucket wächst immer weiter und kostet mehr.", "setRule": "Regel einrichten", "ruleSet": "Die Regel ist eingerichtet",
+    "shortRule": "Die Regel löscht Altes schon nach {{count}} Tagen", "shortRuleText": "Es sollten mindestens {{count}} sein. Ändere sie beim Anbieter.",
+    "rule": "Was keine Sicherung mehr braucht, verschwindet nach {{count}} Tagen",
+    "unknownRule": "Ob der Bucket aufräumt, ist nicht zu sehen", "unknownRuleText": "Der Zugangsschlüssel darf die Regeln nicht lesen. Schau beim Anbieter nach.",
+    "details": "Einzelheiten der Prüfung vom {{date}}", "failed": "Das hat nicht gehalten."
+  },
+  "probe": {
+    "store": "Speichern und wieder lesen", "lock": "Dateien für eine Zeit sperren", "delete": "Gesperrtes nicht löschen lassen", "shorten": "Die Sperre nicht verkürzen lassen", "weaken": "Die Sperre nicht abschwächen lassen",
+    "overwrite": "Beim Überschreiben die alte Version behalten", "hide": "Gelöschtes im Hintergrund behalten", "parts": "Das alles auch bei großen Dateien", "extend": "Die Sperre verlängern"
+  },
+  "open": {
+    "page": "Zur Sicherung",
+    "title": "Hier wird nichts gesichert", "text": "Dieser Speicher schützt nicht, was in ihm liegt. Meist fehlt „Object Lock“. Leg einen neuen Bucket an, bei dem es von Anfang an eingeschaltet ist.", "failsText": "Der Speicher nimmt nichts an. Prüf beim Anbieter, ob es den Bucket und den Zugangsschlüssel noch gibt.",
+    "other": "Anderen Speicher nehmen", "otherTitle": "Anderen Speicher nehmen?", "otherText": "aktenfuchs vergisst diesen Bucket. Darin liegen bisher nur ein paar kleine Testdateien.",
+    "allow": "Trotzdem nutzen", "allowTitle": "Ohne Schutz sichern?", "allowText": "Das hilft, wenn der Server kaputtgeht. Es hilft nicht, wenn jemand den Server übernimmt: Der kann dann auch alle Sicherungen löschen."
+  },
+  "why": {
+    "what": "Ohne Schlüssel öffnet niemand die Sicherung", "whatText": "Dieser Server kann sie nur schreiben, nicht lesen. Zum Lesen braucht es einen Wiederherstellungsschlüssel. Jeder einzelne öffnet alles, von allen Personen.",
+    "two": "Warum mindestens zwei?", "twoText": "Falls einer verloren geht oder verbrennt. Bewahr sie an verschiedenen Orten auf, etwa im Tresor und bei jemandem, dem du vertraust.",
+    "lost": "Sind alle weg, hilft niemand mehr", "lostText": "Auch kein Admin und nicht der Anbieter. Es gibt keinen Weg daran vorbei."
+  },
+  "names": {
+    "title": "Wo liegen deine Schlüssel?", "label": "Schlüssel {{n}}", "one": "Name des Schlüssels", "hint": "Nenn ihn nach dem Ort oder der Person. So weißt du später, welcher welcher ist.",
+    "home": "Ausdruck zu Hause", "friend": "Bei jemandem, dem ich vertraue", "more": "Noch ein Schlüssel", "fewer": "Letzten wieder weglassen",
+    "missing": "Gib dem Schlüssel einen Namen.", "taken": "Diesen Namen hat schon ein anderer Schlüssel.", "conflict": "Einen dieser Namen gibt es schon, oder jemand anderes richtet gerade Schlüssel ein. Lade die Seite neu.",
+    "existing": "Ein vorhandener Wiederherstellungsschlüssel", "existingHint": "Er öffnet die älteren Sicherungen für den neuen. Er wird nur dafür benutzt und nicht gespeichert.", "existingWrong": "Dieser Schlüssel öffnet die Sicherungen nicht. Nimm einen anderen.",
+    "make_one": "Schlüssel erstellen", "make_other": "{{count}} Schlüssel erstellen"
+  },
+  "keep": {
+    "count": "Schlüssel {{n}} von {{of}}", "title": "Bewahr diesen Schlüssel auf: {{name}}",
+    "once": "Du siehst ihn nur jetzt", "onceText": "aktenfuchs speichert ihn nicht. Druck ihn aus, schreib ihn ab oder leg ihn in deinen Passwort-Manager.",
+    "kept": "Ich habe ihn aufbewahrt", "checkTitle": "Stimmt dein Schlüssel? {{name}}", "checkText": "Gib ihn noch einmal ein, und zwar von dort, wo du ihn aufbewahrt hast. So merkst du jetzt, ob etwas fehlt, und nicht erst im Ernstfall.",
+    "laterText": "Gib ihn von dort ein, wo du ihn aufbewahrt hast.",
+    "type": "Wiederherstellungsschlüssel", "typeHint": "Beginnt mit AFR1. Leerzeichen, Striche und kleine Buchstaben sind egal. Du kannst ihn auch einfügen.",
+    "check": "Prüfen", "again": "Schlüssel noch einmal zeigen", "confirmed": "„{{name}}“ stimmt", "finishing": "Die Sicherung wird gestartet."
+  },
+  "key": {
+    "empty": "Gib den Schlüssel ein.", "length": "Das ist nicht der ganze Schlüssel. Er beginnt mit AFR1, danach kommen {{of}} Gruppen mit je 5 Zeichen.",
+    "group": "In Gruppe {{group}} von {{of}} stimmt etwas nicht. Vergleich sie noch einmal.", "other": "Das ist ein anderer Schlüssel. Hier gehört der mit dem Namen oben hin."
+  },
+  "where": {
+    "title": "Wo aufbewahren?", "places": "Jeden Schlüssel an einem anderen Ort", "placesText": "Etwa ausgedruckt im Tresor und bei jemandem, dem du vertraust. Wer einen Schlüssel und Zugang zum Speicher hat, kann alles lesen.",
+    "manager": "Nicht nur im Passwort-Manager auf demselben Server", "managerText": "Ist der Server weg, ist auch der Passwort-Manager weg, und mit ihm der Schlüssel."
+  },
+  "paper": {
+    "print": "Drucken", "copy": "Kopieren", "save": "Als Datei", "copied": "Kopiert", "copyFailed": "Kopieren hat nicht geklappt. Markiere den Text und kopier ihn von Hand.", "code": "QR-Code: {{name}}",
+    "traces": "Räum danach auf: Lösch die Datei aus den Downloads, sobald sie an ihrem Ort liegt, und kopier etwas anderes in die Zwischenablage.",
+    "keyTitle": "aktenfuchs: Wiederherstellungsschlüssel", "placeTitle": "aktenfuchs: Zugang zur Sicherung", "keyFile": "schluessel", "placeFile": "zugang",
+    "id": "Kennung", "place": "Speicherort", "folder": "Ordner", "version": "Version von aktenfuchs", "date": "Datum",
+    "keyNote": "Dieser Schlüssel öffnet alle Sicherungen, von allen Personen. Ohne einen solchen Schlüssel kann sie niemand lesen.", "placeNote": "Dieser Code sagt, wo die Sicherung liegt, und enthält einen Zugang, der nur lesen darf. Zum Öffnen braucht es dazu einen Wiederherstellungsschlüssel.",
+    "useNote": "Zum Wiederherstellen brauchst du einen Computer und das Programm aktenfuchs-backup in dieser oder einer neueren Version. Die Anleitung heißt docs/backup.md.",
+    "careNote": "Bewahr dieses Blatt so sicher auf wie die Dokumente selbst.", "placeCare": "Bewahr dieses Blatt getrennt von den Schlüsseln auf. Beide zusammen genügen, um alles zu lesen."
+  },
+  "leave": { "title": "Schlüssel wirklich verlassen?", "text": "Er wird nie wieder angezeigt. Hast du ihn nicht aufbewahrt, ist er verloren.", "leave": "Trotzdem gehen" },
+  "unfinished": {
+    "short": "Die Einrichtung ist noch nicht fertig", "step": "Es fehlen noch bestätigte Schlüssel",
+    "title": "Noch wird nichts gesichert", "text": "Die Schlüssel sind erstellt, aber noch nicht alle bestätigt. Noch einmal anzeigen kann aktenfuchs sie nicht.",
+    "have": "Du hast sie aufbewahrt?", "haveText": "Dann bestätige sie oben, und es geht weiter.", "lost": "Einer fehlt dir?", "lostText": "Fang mit neuen Schlüsseln an. Es ist noch nichts gesichert, also geht nichts verloren.",
+    "over": "Neue Schlüssel erstellen", "overTitle": "Mit neuen Schlüsseln anfangen?", "overText": "Die bisherigen Schlüssel gelten dann nicht mehr. Wirf Ausdrucke und Dateien davon weg, damit du sie nicht verwechselst."
+  },
+  "finished": { "title": "Geschafft, die Sicherung ist eingerichtet", "text": "Die erste startet in etwa einer Minute. Je nach Menge dauert sie länger, du kannst die Seite schließen. Danach läuft sie jeden Tag von selbst." },
+  "target": {
+    "last": "Letzte Sicherung", "locked": "Gesperrt", "lockedText": "Mindestens bis {{date}}", "size": "Umfang", "sizeText_one": "{{size}} in {{count}} Sicherung", "sizeText_other": "{{size}} in {{count}} Sicherungen",
+    "proved": "Zuletzt mit Schlüssel geprüft", "notProved": "Noch nie",
+    "run": "Jetzt sichern", "running": "Die Sicherung läuft gerade", "requested": "Die Sicherung startet in etwa einer Minute.",
+    "failed": "Der letzte Versuch hat nicht geklappt", "failedAgain": "Der nächste Versuch ist am {{at}}. Oder starte ihn jetzt.", "failedText": "Starte ihn noch einmal.",
+    "enable": "Einschalten", "offText": "Dieser Speicherort ist ausgeschaltet. Hier wird nichts gesichert.",
+    "test": "Schutz erneut prüfen", "tested": "Geprüft", "stays": "Das letzte Ergebnis gilt weiter.",
+    "acceptTitle": "Hast du den Bucket geändert?", "acceptText": "Die Einstellungen sind anders als vorher. Prüfst du jetzt, gelten sie ab sofort als richtig. Warst du es nicht, brich ab: Dann hat vielleicht jemand den Zugangsschlüssel gestohlen.", "accept": "Ja, ich war es",
+    "manage": "Verwalten", "remove": "Speicherort entfernen", "removeShort": "Was dort liegt, bleibt dort", "removed": "Der Speicherort ist entfernt",
+    "removeTitle": "„{{name}}“ entfernen?", "removeText": "aktenfuchs sichert dorthin nicht mehr und verlängert keine Sperren. Was dort liegt, bleibt, bis du es beim Anbieter löschst. Ist es der letzte Speicherort, bleibt eine Warnung stehen, bis es wieder einen gibt.",
+    "removeProblems": "Hier gibt es gerade Probleme. Entferne nichts, bevor sie geklärt sind."
+  },
+  "phase": { "files": "Neue Dateien werden verschlüsselt und übertragen", "tables": "Die Datenbank wird gelesen", "upload": "Die Datenbank wird übertragen", "archive": "Das Jahresarchiv entsteht", "finish": "Gleich fertig", "check": "Alles wird noch einmal geprüft" },
+  "problem": { "title": "Was nicht stimmt" },
+  "check": {
+    "hidden": "Jemand hat in der Sicherung etwas gelöscht oder überschrieben", "hiddenText": "aktenfuchs macht das nie. Geh davon aus, dass der Zugangsschlüssel gestohlen wurde. Gesperrtes ist noch da. Nimm den Server vom Netz und mach beim Anbieter einen neuen Zugangsschlüssel.",
+    "missing": "In der Sicherung fehlen Dateien", "missingText": "Sie waren gesperrt und sind trotzdem weg. Frag den Anbieter. Was der Server noch hat, wird mit der nächsten Sicherung neu übertragen.",
+    "changed": "Dateien der Sicherung haben einen anderen Inhalt", "changedText": "Sie waren gesperrt und wurden trotzdem verändert. Frag den Anbieter.",
+    "lock": "Die Sperre hält nicht wie gedacht", "lockText": "aktenfuchs setzt sie von selbst neu, die Meldung bleibt sieben Tage. Kommt sie wieder, verlass dich nicht auf diesen Speicher und nimm einen zweiten dazu.",
+    "settings": "Die Einstellungen des Buckets haben sich geändert", "settingsText": "Warst du das, prüf den Schutz erneut. Wenn nicht, wurde vielleicht der Zugangsschlüssel gestohlen.",
+    "unusual": "Ungewöhnlich viel wurde gelöscht oder geändert", "unusualText": "War das ein Import oder ein großes Aufräumen? Dann warte, der Hinweis endet nach sieben Tagen. Sonst schau im Verlauf nach. Ältere Sicherungen haben noch alles."
+  },
+  "access": { "title": "Zugangsschlüssel ändern", "short": "Wenn du beim Anbieter einen neuen erstellt hast", "text": "aktenfuchs prüft den neuen, bevor er den alten ersetzt.", "save": "Prüfen und ersetzen", "done": "Ersetzt. Lösch jetzt den alten Schlüssel beim Anbieter." },
+  "sheet": {
+    "title": "Blatt für den Notfall", "short": "Wo die Sicherung liegt, als QR-Code zum Ausdrucken",
+    "text": "Zum Wiederherstellen braucht es den Speicherort und einen Zugang dazu. Mach dafür beim Anbieter einen eigenen Zugangsschlüssel, der nur lesen darf. Er kommt auf das Blatt und wird nicht gespeichert.",
+    "make": "Blatt erstellen", "done": "Fertig", "care": "Bewahr es getrennt von den Wiederherstellungsschlüsseln auf. Beide zusammen genügen, um alles zu lesen. Beim Schließen verschwindet es hier."
+  },
+  "proof": {
+    "title": "Probe bestätigen", "short": "Zeigt, dass ein Schlüssel die Sicherung wirklich öffnet",
+    "text": "Mach das etwa einmal im Monat. Sonst merkst du erst im Ernstfall, dass etwas nicht passt.", "how": "Starte auf einem anderen Computer das Programm aktenfuchs-backup mit dem Befehl „verify“. Es liest die Sicherung mit deinem Schlüssel und zeigt am Ende einen Code. Gib nie den Schlüssel selbst hier ein.",
+    "code": "Code", "save": "Bestätigen", "wrong": "Zu diesem Code gibt es keine Sicherung.", "done": "Die Probe ist bestätigt"
+  },
+  "snapshots": {
+    "title": "Sicherungen", "none": "Noch keine.", "documents_one": "{{n}} Dokument", "documents_other": "{{n}} Dokumente", "added": "{{size}} neu", "locked": "gesperrt bis {{date}}", "yearly": "Jahresarchiv", "bad": "Beschädigt", "unusual": "Auffällig", "all": "Alle {{count}} zeigen"
+  },
+  "keys": {
+    "title": "Wiederherstellungsschlüssel", "text": "Jeder einzelne öffnet alles. Zwei bestätigte müssen immer übrig bleiben.",
+    "confirmed": "Bestätigt am {{date}}", "open": "Noch nicht bestätigt", "confirm": "Bestätigen", "confirmOne": "Schlüssel „{{name}}“ bestätigen",
+    "add": "Schlüssel hinzufügen", "addText": "Zum Beispiel, wenn einer verloren ging. Füg erst den neuen hinzu und entferne danach den verlorenen.",
+    "remove": "Entfernen", "removeOne": "Schlüssel „{{name}}“ entfernen", "removed": "„{{name}}“ öffnet neue Sicherungen nicht mehr", "tooFew": "Zwei bestätigte Schlüssel müssen übrig bleiben. Füg zuerst einen neuen hinzu.",
+    "removeTitle": "Schlüssel „{{name}}“ entfernen?", "removeText": "Neue Sicherungen öffnet er dann nicht mehr, die bisherigen aber schon. Die nächste Sicherung wird komplett neu übertragen. Hat ihn jemand gefunden, ändere auch den Zugangsschlüssel."
+  },
+  "another": { "title": "Zweiter Speicherort", "text": "Ein Bucket bei einem anderen Anbieter hilft, wenn dein Konto beim ersten gesperrt wird oder er schließt.", "add": "Speicherort hinzufügen" },
+  "restored": {
+    "title": "Der Server ist wieder auf dem Stand vom {{date}}",
+    "text": "Was danach beendet wurde, gilt wieder: Freigaben, Mitglieder, gesperrte Personen, alte Passwörter und „ohne KI“. Geh die Liste durch und beende es noch einmal. Mails und Erinnerungen ruhen so lange.",
+    "people": "Wer sich anmelden kann", "members": "Wer in anderen Archiven und Gruppen ist", "member": "{{archive}}, {{role}}", "role": { "viewer": "darf lesen", "editor": "darf bearbeiten", "admin": "darf verwalten" }, "pending": "Eingeladen",
+    "shares": "Wer mit wem teilt", "share": "{{from}} teilt mit {{to}}", "documents_one": "{{count}} Dokument", "documents_other": "{{count}} Dokumente", "groups_one": "{{count}} Tag oder Eingangsweg", "groups_other": "{{count}} Tags oder Eingangswege",
+    "resume": "Liste geprüft, weiter geht es", "resumeTitle": "Läuft der alte Server nicht mehr?", "resumeText": "Danach holt dieser Server wieder Mails ab und schickt Erinnerungen. Liefen beide, käme alles doppelt.", "resumed": "Alles läuft wieder"
+  }
+}

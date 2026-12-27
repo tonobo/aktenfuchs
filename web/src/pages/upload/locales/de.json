@@ -1,0 +1,35 @@
+{
+  "title": "Hochladen",
+  "drop": "Dateien hierher ziehen",
+  "choose": "Dateien wählen",
+  "camera": "Mit der Kamera scannen",
+  "types": "PDF, Fotos, Mails (.eml), Office-Dateien und E-Rechnungen. Mehrere auf einmal sind kein Problem.",
+  "more": "Weitere Dateien",
+  "lost": "Die geteilten Dateien sind nicht angekommen. Wähle sie bitte hier noch einmal aus.",
+  "folder": "Ordner gehen nicht. Öffne den Ordner und zieh die Dateien hierher.",
+  "owner_one": "Wem gehört das Dokument?",
+  "owner_other": "Wem gehören die Dokumente?",
+  "noAi": "Ohne KI",
+  "noAiOn": "Der Inhalt bleibt auf diesem Server. Titel, Tags und Beträge trägst du selbst ein, und der Chat kennt die Dokumente nicht.",
+  "noAiOff": "Schalte das für Vertrauliches ein. Der Inhalt wird dann an keinen KI-Dienst gesendet.",
+  "noAiUnused": "Auf diesem Server ist gerade keine KI eingerichtet. Die Wahl gilt auch, wenn sich das ändert.",
+  "send_one": "Hochladen",
+  "send_other": "{{count}} Dateien hochladen",
+  "removeNamed": "„{{name}}“ entfernen",
+  "again": "Noch einmal",
+  "queue": {
+    "running": "Wird hochgeladen",
+    "done": "Zuletzt hochgeladen",
+    "progress": "{{done}} von {{all}}",
+    "clear": "Liste leeren",
+    "offline": "Du bist offline. Die Dateien sind auf diesem Gerät gespeichert und werden gesendet, sobald die Verbindung wieder da ist."
+  },
+  "state": {
+    "waiting": "Wartet",
+    "offline": "Wartet auf die Verbindung",
+    "sending": "Wird gesendet",
+    "duplicate": "Gibt es schon, nichts wurde doppelt gespeichert",
+    "inbox": "Im Eingang",
+    "filed": "Abgelegt"
+  }
+}

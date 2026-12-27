@@ -1,0 +1,1648 @@
+{
+ "annotations": {
+  "list": []
+ },
+ "description": "Whether the documents could be brought back, and whether they are still the ones that were stored.",
+ "editable": true,
+ "graphTooltip": 1,
+ "links": [
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Overview",
+   "tooltip": "Is everything fine?",
+   "type": "link",
+   "url": "/d/aktenfuchs"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Use",
+   "tooltip": "Who uses it, and how much?",
+   "type": "link",
+   "url": "/d/aktenfuchs-use"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Fips and AI",
+   "tooltip": "What does the AI cost, and does it answer?",
+   "type": "link",
+   "url": "/d/aktenfuchs-fips"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Performance",
+   "tooltip": "Is it fast, and what does it need?",
+   "type": "link",
+   "url": "/d/aktenfuchs-performance"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Database",
+   "tooltip": "Is Postgres well?",
+   "type": "link",
+   "url": "/d/aktenfuchs-database"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Import",
+   "tooltip": "Do documents arrive from everywhere?",
+   "type": "link",
+   "url": "/d/aktenfuchs-import"
+  }
+ ],
+ "panels": [
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "id": 1,
+   "panels": [],
+   "title": "Backups of aktenfuchs",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Without a target aktenfuchs makes no backup of its own. Set one up in the settings, see docs/backup.md.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No metrics",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#d28e05",
+        "value": null
+       },
+       {
+        "color": "text",
+        "value": 1
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 0,
+    "y": 1
+   },
+   "id": 2,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(aktenfuchs_backup_targets{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Targets",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Of the target that is furthest behind. There is one every day, so more than 36 hours is a fault: \"aktenfuchs backup status\" shows the reason.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 129600
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 4,
+    "y": 1
+   },
+   "id": 3,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - min(aktenfuchs_backup_last_success_timestamp_seconds{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Newest backup",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "How long ago aktenfuchs last looked whether everything is still there. More than two days: changes would go unnoticed, see the log of the worker.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 172800
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 8,
+    "y": 1
+   },
+   "id": 4,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - min(aktenfuchs_backup_last_check_timestamp_seconds{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Last check",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Only this shows that you can really open the backup. After 90 days run \"aktenfuchs backup verify\".",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 7776000
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 12,
+    "y": 1
+   },
+   "id": 5,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - min(aktenfuchs_backup_last_proof_timestamp_seconds{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Last proof",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Whether the last test could delete something that is locked. If yes, somebody with the keys of this server can delete the backup: use a bucket with Object Lock.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "options": {
+        "-1": {
+         "color": "#8e8e8e",
+         "index": 0,
+         "text": "No data"
+        },
+        "0": {
+         "color": "#d28e05",
+         "index": 1,
+         "text": "Not protected"
+        },
+        "1": {
+         "color": "#0aac23",
+         "index": 2,
+         "text": "Protected"
+        }
+       },
+       "type": "value"
+      }
+     ],
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 16,
+    "y": 1
+   },
+   "id": 6,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "min(aktenfuchs_backup_protected{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Against deletion",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Kinds of problems the last check found. Follow docs/backup.md before you delete anything, it can be an attack.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 1
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 20,
+    "y": 1
+   },
+   "id": 7,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum(max by (target, check) (aktenfuchs_backup_problem{namespace=~\"$namespace\",job=~\"$job\"}))",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Problems",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Of all targets. Red: the check found something in that time. missing: a file is gone. hidden: a file was deleted but can be brought back. changed: not what was stored. lock: the protection is weaker than it should be. settings: the bucket was changed. unusual: far more was deleted here than usual.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#8e8e8e",
+      "mode": "fixed"
+     },
+     "custom": {
+      "fillOpacity": 90,
+      "lineWidth": 0
+     },
+     "mappings": [
+      {
+       "options": {
+        "-1": {
+         "color": "#8e8e8e",
+         "index": 0,
+         "text": "No data"
+        },
+        "0": {
+         "color": "#8e8e8e",
+         "index": 1,
+         "text": "Fine"
+        },
+        "1": {
+         "color": "#dc3c3d",
+         "index": 2,
+         "text": "Problem"
+        }
+       },
+       "type": "value"
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 5
+   },
+   "id": 8,
+   "options": {
+    "alignValue": "left",
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "mergeValues": true,
+    "rowHeight": 0.7,
+    "showValue": "never",
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (check) (aktenfuchs_backup_problem{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "{{check}}",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "0 * max(aktenfuchs_database_up{namespace=~\"$namespace\",job=~\"$job\"}) - 1 unless on () (max by (check) (aktenfuchs_backup_problem{namespace=~\"$namespace\",job=~\"$job\"}))",
+     "instant": false,
+     "legendFormat": "No target for backups",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "What the checks found",
+   "type": "state-timeline"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Of all objects at each target. It grows with the documents. A sudden rise costs money, a sudden fall needs an explanation.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "bytes"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "firefly"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "push"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "webhook"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 5
+   },
+   "id": 9,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (target) (aktenfuchs_backup_bytes{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "{{target}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Size of the backup",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "How many states you can go back to. It levels off when old ones are removed.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "firefly"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "push"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "webhook"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 13
+   },
+   "id": 10,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (target) (aktenfuchs_backup_snapshots{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "{{target}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Snapshots",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "A saw with one tooth for each day. A higher tooth is a day without a backup.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000,
+      "thresholdsStyle": {
+       "mode": "dashed"
+      }
+     },
+     "noValue": "No target for backups",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 129600
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "firefly"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "push"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "webhook"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 13
+   },
+   "id": 11,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - max by (target) (aktenfuchs_backup_last_success_timestamp_seconds{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "{{target}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Age of the newest backup over time",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Red: the last run failed, or what comes after a snapshot. It is tried again every hour, so a short time does no harm. The log of the worker names the reason.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "fixedColor": "#8e8e8e",
+      "mode": "fixed"
+     },
+     "custom": {
+      "fillOpacity": 90,
+      "lineWidth": 0
+     },
+     "mappings": [
+      {
+       "options": {
+        "-1": {
+         "color": "#8e8e8e",
+         "index": 0,
+         "text": "No data"
+        },
+        "0": {
+         "color": "#8e8e8e",
+         "index": 1,
+         "text": "Fine"
+        },
+        "1": {
+         "color": "#dc3c3d",
+         "index": 2,
+         "text": "Failed"
+        }
+       },
+       "type": "value"
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 21
+   },
+   "id": 12,
+   "options": {
+    "alignValue": "left",
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "mergeValues": true,
+    "rowHeight": 0.7,
+    "showValue": "never",
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (target) (aktenfuchs_backup_failing{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": false,
+     "legendFormat": "{{target}}",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "0 * max(aktenfuchs_database_up{namespace=~\"$namespace\",job=~\"$job\"}) - 1 unless on () (max by (target) (aktenfuchs_backup_failing{namespace=~\"$namespace\",job=~\"$job\"}))",
+     "instant": false,
+     "legendFormat": "No target for backups",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "When a run failed",
+   "type": "state-timeline"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Time left for the shortest lock of what the snapshots need. After it somebody with the keys of this server could delete it. Every run extends it, so it must not fall towards 0.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No lock reported",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "firefly"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "push"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "webhook"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 21
+   },
+   "id": 13,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (target) (aktenfuchs_backup_lock_until_timestamp_seconds{namespace=~\"$namespace\",job=~\"$job\"}) - time()",
+     "instant": false,
+     "legendFormat": "{{target}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Until the first lock ends",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 29
+   },
+   "id": 14,
+   "panels": [],
+   "title": "Integrity of the stored files",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "How long ago the nightly check compared the files with their fingerprints. More than two days: the worker does not run at night. After a restart aktenfuchs does not know it, so this looks back a week.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No check in the last week",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 172800
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 0,
+    "y": 30
+   },
+   "id": 15,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - max(max_over_time(aktenfuchs_integrity_last_run_timestamp_seconds{namespace=~\"$namespace\",job=~\"$job\"}[7d]) \u003e 0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Last check of the files",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "hash: a file has changed. missing: a file is gone. orphan: a file belongs to no document. Must be 0. Otherwise keep your old backups and follow docs/backup.md.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No check has run yet",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 18,
+    "x": 6,
+    "y": 30
+   },
+   "id": 16,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (check) (last_over_time(aktenfuchs_integrity_errors{namespace=~\"$namespace\",job=~\"$job\"}[1d]))",
+     "instant": false,
+     "legendFormat": "{{check}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Problems found",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 38
+   },
+   "id": 17,
+   "panels": [],
+   "title": "Backups of the database (needs CloudNativePG)",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Made by CloudNativePG, independent of the backups above. Should be younger than the time between two of them.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No base backup reported",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 172800
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 604800
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 0,
+    "y": 39
+   },
+   "id": 18,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "time() - (max({__name__=~\"barman_cloud_cloudnative_pg_io_last_available_backup_timestamp|cnpg_collector_last_available_backup_timestamp\",namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"}) \u003e 0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Age of the last base backup",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "The oldest moment the database can be restored to.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No base backup reported",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "dateTimeAsIso"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 8,
+    "y": 39
+   },
+   "id": 19,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "1000 * (min({__name__=~\"barman_cloud_cloudnative_pg_io_first_recoverability_point|cnpg_collector_first_recoverability_point\",namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} \u003e 0))",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "You can go back to",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "What would be lost at most if all instances were gone now. Usually some minutes.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "Nothing archived yet",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 3600
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 21600
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 8,
+    "x": 16,
+    "y": 39
+   },
+   "id": 20,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max(cnpg_pg_stat_archiver_seconds_since_last_archival{namespace=~\"$namespace\",pod=~\"$cluster-[0-9]+\"} \u003e= 0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Time since the last archived WAL file",
+   "type": "stat"
+  }
+ ],
+ "refresh": "5m",
+ "schemaVersion": 41,
+ "tags": [
+  "aktenfuchs"
+ ],
+ "templating": {
+  "list": [
+   {
+    "current": {},
+    "label": "Data source",
+    "name": "datasource",
+    "query": "prometheus",
+    "refresh": 1,
+    "type": "datasource"
+   },
+   {
+    "current": {},
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(aktenfuchs_database_up, namespace)",
+    "includeAll": false,
+    "label": "Namespace",
+    "multi": false,
+    "name": "namespace",
+    "query": {
+     "query": "label_values(aktenfuchs_database_up, namespace)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   },
+   {
+    "current": {},
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(aktenfuchs_database_up{namespace=~\"$namespace\"}, job)",
+    "includeAll": false,
+    "label": "Job",
+    "multi": false,
+    "name": "job",
+    "query": {
+     "query": "label_values(aktenfuchs_database_up{namespace=~\"$namespace\"}, job)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   },
+   {
+    "current": {
+     "text": "aktenfuchs-db",
+     "value": "aktenfuchs-db"
+    },
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(cnpg_collector_up{namespace=~\"$namespace\"}, cluster)",
+    "includeAll": false,
+    "label": "Database cluster (CloudNativePG)",
+    "multi": false,
+    "name": "cluster",
+    "query": {
+     "query": "label_values(cnpg_collector_up{namespace=~\"$namespace\"}, cluster)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   }
+  ]
+ },
+ "time": {
+  "from": "now-30d",
+  "to": "now"
+ },
+ "timezone": "",
+ "title": "aktenfuchs / Backups and integrity",
+ "uid": "aktenfuchs-backups",
+ "version": 1
+}

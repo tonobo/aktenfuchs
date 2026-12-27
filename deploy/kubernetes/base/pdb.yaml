@@ -1,0 +1,12 @@
+# Only for the web role: worker and ingest have one replica, and a budget for a
+# single pod would block draining its node.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: aktenfuchs-web
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+      app.kubernetes.io/component: web

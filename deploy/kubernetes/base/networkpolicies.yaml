@@ -1,0 +1,83 @@
+# Everything of aktenfuchs starts closed; the rest opens what is needed.
+# Other pods of the namespace, such as the database, are not selected here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-default
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [aktenfuchs, aktenfuchs-migrate]}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: aktenfuchs-db
+      ports:
+        - {port: 5432}
+---
+# HTTPS for AI, single sign-on, web push, webhooks and JMAP, IMAPS for
+# mailboxes. All three roles need it: web answers chats and tests channels.
+# Cluster and home networks stay closed; open single hosts in your overlay.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-internet
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+        - ipBlock:
+            cidr: ::/0
+            except: [fc00::/7, fe80::/10]
+      ports:
+        - {port: 443}
+        - {port: 993}
+---
+# Change the namespace label to the one of your ingress controller.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-web
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+      app.kubernetes.io/component: web
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress
+      ports:
+        - {port: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-smtp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+      app.kubernetes.io/component: ingest
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - {port: smtp}
+        - {port: smtps}

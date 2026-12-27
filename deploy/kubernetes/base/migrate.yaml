@@ -1,0 +1,57 @@
+# A Job cannot be changed: delete the old one before applying a new version,
+# see docs/operations.md. It is removed by itself an hour after it ended.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: aktenfuchs-migrate
+  labels:
+    app.kubernetes.io/name: aktenfuchs-migrate
+spec:
+  backoffLimit: 20 # the database may still be starting
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aktenfuchs-migrate
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: aktenfuchs
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: aktenfuchs
+          args: [migrate]
+          env:
+            - name: AKTENFUCHS_DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: aktenfuchs, key: AKTENFUCHS_DATABASE_URL}
+            - name: AKTENFUCHS_SECRET_KEY
+              valueFrom:
+                secretKeyRef: {name: aktenfuchs, key: AKTENFUCHS_SECRET_KEY}
+            # The owner of the database. Only this Job sees it. CloudNativePG
+            # makes this Secret; with another Postgres create it yourself.
+            - name: AKTENFUCHS_MIGRATE_DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: aktenfuchs-db-app, key: uri}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

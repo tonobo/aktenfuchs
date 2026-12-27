@@ -1,0 +1,20 @@
+{
+  "title": "Welcome back",
+  "text": "Sign in to see your documents.",
+  "sso": "Sign in with your account",
+  "or": "or",
+  "local": "Sign in with a password",
+  "email": "Email address",
+  "password": "Password",
+  "submit": "Sign in",
+  "wrong": "Email address or password is wrong.",
+  "unavailable": "No sign-in method is set up on this server.",
+  "failed": {
+    "not_allowed": "Your account has no access to this server. Ask the person who runs it.",
+    "email_taken": "There is already another account with this email address. Sign in the way you did before, or ask the person who runs the server.",
+    "no_email": "Your sign-in service did not send an email address. Check your profile there.",
+    "email_unverified": "Your sign-in service has not confirmed your email address yet. Confirm it there or ask the person who runs the server.",
+    "login_failed": "Signing in did not work. Try again."
+  },
+  "demo": "Demo with invented documents"
+}

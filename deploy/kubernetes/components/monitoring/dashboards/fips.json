@@ -1,0 +1,4371 @@
+{
+ "annotations": {
+  "list": []
+ },
+ "description": "What the AI costs, for what and for whom, and whether Fips answers. aktenfuchs estimates the cost without VAT: the bill of the provider counts.",
+ "editable": true,
+ "graphTooltip": 1,
+ "links": [
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Overview",
+   "tooltip": "Is everything fine?",
+   "type": "link",
+   "url": "/d/aktenfuchs"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Use",
+   "tooltip": "Who uses it, and how much?",
+   "type": "link",
+   "url": "/d/aktenfuchs-use"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Performance",
+   "tooltip": "Is it fast, and what does it need?",
+   "type": "link",
+   "url": "/d/aktenfuchs-performance"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Database",
+   "tooltip": "Is Postgres well?",
+   "type": "link",
+   "url": "/d/aktenfuchs-database"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Import",
+   "tooltip": "Do documents arrive from everywhere?",
+   "type": "link",
+   "url": "/d/aktenfuchs-import"
+  },
+  {
+   "asDropdown": false,
+   "icon": "dashboard",
+   "includeVars": true,
+   "keepTime": false,
+   "tags": [],
+   "targetBlank": false,
+   "title": "Backups",
+   "tooltip": "Could the documents be brought back?",
+   "type": "link",
+   "url": "/d/aktenfuchs-backups"
+  }
+ ],
+ "panels": [
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "id": 1,
+   "panels": [],
+   "title": "Cost",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Questions in the chat since the first of the month, estimated.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 2,
+     "noValue": "No AI request",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 5,
+    "x": 0,
+    "y": 1
+   },
+   "id": 2,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (currency) (max by (currency, feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"month\",feature=\"chat\"}))",
+     "instant": true,
+     "legendFormat": "{{currency}}",
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Fips this month",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Since the first of the month, estimated. Compare it with the limit of your key: at the limit the provider refuses requests.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 2,
+     "noValue": "No AI request",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 5,
+    "x": 5,
+    "y": 1
+   },
+   "id": 3,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (currency) (max by (currency, feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"month\"}))",
+     "instant": true,
+     "legendFormat": "{{currency}}",
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "All AI this month",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "This month so far and, for the days that are left, as much as in the last 7 days. After a large import it is too high for a week.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 2,
+     "noValue": "No AI request",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 5,
+    "x": 10,
+    "y": 1
+   },
+   "id": 4,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (currency) (max by (currency, feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"month\"})) + on (currency) sum by (currency) (max by (currency, feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"7d\"})) / 7 * scalar(days_in_month(vector(time())) - day_of_month(vector(time())) + 1 - hour(vector(time())) / 24)",
+     "instant": true,
+     "legendFormat": "{{currency}}",
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Forecast, this month",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "All AI, estimated. Far more than usual without an import: look at the users below.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 2,
+     "noValue": "No AI request",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 5,
+    "x": 15,
+    "y": 1
+   },
+   "id": 5,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "value_and_name",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (currency) (max by (currency, feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"1d\"}))",
+     "instant": true,
+     "legendFormat": "{{currency}}",
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Last 24 hours",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Answers in the time range of a model whose price aktenfuchs does not know. Their cost counts as 0, so the numbers here are too low.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "decimals": 0,
+     "noValue": "No metrics",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#d28e05",
+        "value": 1
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 4,
+    "w": 4,
+    "x": 20,
+    "y": 1
+   },
+   "id": 6,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum (increase(aktenfuchs_ai_unpriced_requests_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) or label_replace(min_over_time(aktenfuchs_ai_unpriced_requests_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) unless last_over_time(aktenfuchs_ai_unpriced_requests_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) or 0 * max(aktenfuchs_build_info{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Without a price",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Each bar shows the 24 hours before it. chat is Fips, extract and embed are for new documents. A day far above the others is usually an import. Without one, look at the users below and at failed jobs.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No cost in EUR",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "currencyEUR"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "chat"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "embed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8a76ea",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "extract"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ocr"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "search"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 5
+   },
+   "id": 7,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (feature) (max by (feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"1d\",currency=\"EUR\"}))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "{{feature}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Cost per day in EUR, by purpose",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Each bar shows the 24 hours before it. chat is Fips, extract and embed are for new documents. A day far above the others is usually an import. Without one, look at the users below and at failed jobs.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No cost in USD",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "currencyUSD"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "chat"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "embed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8a76ea",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "extract"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ocr"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "search"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 5
+   },
+   "id": 8,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (feature) (max by (feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"1d\",currency=\"USD\"}))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "{{feature}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Cost per day in USD, by purpose",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "In the chosen time. Cached tokens are a part of those that go in, and cheaper.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "align": "auto",
+      "filterable": false,
+      "minWidth": 90
+     },
+     "noValue": "No AI request in this time. Is a provider configured?",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Model"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 260
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "EUR"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "currencyEUR"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "USD"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "currencyUSD"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Answers"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tokens in"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Cached"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tokens out"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 13
+   },
+   "id": 9,
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true,
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "EUR"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (feature, provider, model) (max by (feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",currency=\"EUR\"})) or (label_replace(vector(0), \"model\", \"No AI request in this time. Is a provider configured?\", \"\", \"\") unless on () (sum by (feature, provider, model) (max by (feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",currency=\"EUR\"}))))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (feature, provider, model) (max by (feature, provider, model) (aktenfuchs_ai_usage_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",currency=\"USD\"}))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (feature, provider, model) (aktenfuchs_ai_usage_requests{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (feature, provider, model) (aktenfuchs_ai_usage_tokens{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",direction=\"in\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (feature, provider, model) (aktenfuchs_ai_usage_tokens{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",direction=\"cached\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (feature, provider, model) (aktenfuchs_ai_usage_tokens{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",direction=\"out\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "F"
+    }
+   ],
+   "title": "Cost by purpose and model",
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "Value #A": 3,
+       "Value #B": 4,
+       "Value #C": 5,
+       "Value #D": 6,
+       "Value #E": 7,
+       "Value #F": 8,
+       "feature": 0,
+       "model": 2,
+       "provider": 1
+      },
+      "renameByName": {
+       "Value #A": "EUR",
+       "Value #B": "USD",
+       "Value #C": "Answers",
+       "Value #D": "Tokens in",
+       "Value #E": "Cached",
+       "Value #F": "Tokens out",
+       "feature": "Purpose",
+       "model": "Model",
+       "provider": "Provider"
+      }
+     }
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "In the chosen time: who asked and, for new documents, whose they are. other: everybody else. none: groups, businesses and deleted people. An admin finds the name for an id in the settings.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "align": "auto",
+      "filterable": false,
+      "minWidth": 90
+     },
+     "noValue": "No use by people, or METRICS_USERS is 0",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "User"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 330
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "EUR"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "currencyEUR"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "of it Fips"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "currencyEUR"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "USD"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "currencyUSD"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Questions"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tokens in"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tokens out"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 21
+   },
+   "id": 10,
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true,
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "EUR"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (user) (max by (user, feature) (aktenfuchs_user_ai_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",currency=\"EUR\"})) or (label_replace(vector(0), \"user\", \"No use by people, or METRICS_USERS is 0\", \"\", \"\") unless on () (sum by (user) (max by (user, feature) (aktenfuchs_user_ai_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",currency=\"EUR\"}))))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (user) (max by (user, feature) (aktenfuchs_user_ai_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",currency=\"EUR\",feature=\"chat\"}))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (user) (max by (user, feature) (aktenfuchs_user_ai_cost{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",currency=\"USD\"}))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (user) (aktenfuchs_user_actions{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",action=\"question\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "D"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (user) (aktenfuchs_user_ai_tokens{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",direction=\"in\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "E"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (user) (aktenfuchs_user_ai_tokens{namespace=~\"$namespace\",job=~\"$job\",window=\"$window\",direction=\"out\"})",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "F"
+    }
+   ],
+   "title": "Top users by id",
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "Value #A": 1,
+       "Value #B": 2,
+       "Value #C": 3,
+       "Value #D": 4,
+       "Value #E": 5,
+       "Value #F": 6,
+       "user": 0
+      },
+      "renameByName": {
+       "Value #A": "EUR",
+       "Value #B": "of it Fips",
+       "Value #C": "USD",
+       "Value #D": "Questions",
+       "Value #E": "Tokens in",
+       "Value #F": "Tokens out",
+       "user": "User"
+      }
+     }
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 30
+   },
+   "id": 11,
+   "panels": [],
+   "title": "Does Fips answer well?",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Each point is the day before it, with all tools Fips uses. People look at nothing for that long: above 10 seconds is too much.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No questions in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "half of them"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "95 of 100"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 31
+   },
+   "id": 12,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(aktenfuchs_chat_first_text_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[1d]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "half of them",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(aktenfuchs_chat_first_text_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[1d]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "95 of 100",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "From the question to the first words",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Each point is the day before it. Long answers take long. If it rises without the first words, the model writes slowly.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No questions in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "half of them"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "95 of 100"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 31
+   },
+   "id": 13,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(aktenfuchs_chat_answer_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[1d]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "half of them",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(aktenfuchs_chat_answer_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[1d]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "95 of 100",
+     "range": true,
+     "refId": "B"
+    }
+   ],
+   "title": "From the question to the end",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "stopped: by the person, or they left. Many of them: the answers are slow or useless. error: see the failures of the provider below.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No questions in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "canceled"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "dead"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "degraded"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "delivered"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "done"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "empty"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "error"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "failed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gone"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "known"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "note"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ok"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rate_limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "refused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "retry"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "stopped"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "taken"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "timeout"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 8,
+    "x": 0,
+    "y": 39
+   },
+   "id": 14,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (result) (increase(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) unless last_over_time(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "{{result}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Answers by result",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Share of the answers in the time range for which the person asked for a new one. A rise after a change of the model says the new one is worse.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No questions",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "percentunit"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 4,
+    "x": 8,
+    "y": 39
+   },
+   "id": 15,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "(sum (increase(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\",again=\"true\"}[$__range]) or label_replace(min_over_time(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\",again=\"true\"}[$__range]) unless last_over_time(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\",again=\"true\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) or vector(0)) / (sum (increase(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) or label_replace(min_over_time(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) unless last_over_time(aktenfuchs_chat_answers_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0)",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Asked again",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "error is a fault of ours, note means it could not be done as asked and Fips was told.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "align": "auto",
+      "filterable": false,
+      "minWidth": 90
+     },
+     "noValue": "No tool was used in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tool"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Calls"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "note"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "error"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "text",
+           "value": null
+          },
+          {
+           "color": "#dc3c3d",
+           "value": 1
+          }
+         ]
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "95 of 100"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 39
+   },
+   "id": 16,
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true,
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Calls"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (tool) (increase(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) or label_replace(min_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) unless last_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0 or (label_replace(vector(0), \"tool\", \"No tool was used in this time\", \"\", \"\") unless on () (sum by (tool) (increase(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) or label_replace(min_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) unless last_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (tool) (increase(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"note\"}[$__range]) or label_replace(min_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"note\"}[$__range]) unless last_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"note\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (tool) (increase(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"error\"}[$__range]) or label_replace(min_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"error\"}[$__range]) unless last_over_time(aktenfuchs_chat_tool_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"error\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (tool, le) (rate(aktenfuchs_chat_tool_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[$__range]))) \u003e= 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "D"
+    }
+   ],
+   "title": "Tools that Fips used in the time range",
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "Value #A": 1,
+       "Value #B": 2,
+       "Value #C": 3,
+       "Value #D": 4,
+       "tool": 0
+      },
+      "renameByName": {
+       "Value #A": "Calls",
+       "Value #B": "note",
+       "Value #C": "error",
+       "Value #D": "95 of 100",
+       "tool": "Tool"
+      }
+     }
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 47
+   },
+   "id": 17,
+   "panels": [],
+   "title": "Other programs (MCP)",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Tools of aktenfuchs that other programs used. error is a fault of ours, note means it could not be done as asked. Many calls that nobody expects: look for a token or an app that nobody knows, and withdraw it.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No call in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "canceled"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "dead"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "degraded"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "delivered"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "done"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "empty"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "error"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "failed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gone"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "known"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "note"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ok"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rate_limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "refused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "retry"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "stopped"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "taken"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "timeout"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 48
+   },
+   "id": 18,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (result) (increase(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) unless last_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "{{result}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Calls by result",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "What they do with the documents.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "align": "auto",
+      "filterable": false,
+      "minWidth": 90
+     },
+     "noValue": "No call in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "none"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tool"
+      },
+      "properties": [
+       {
+        "id": "custom.width",
+        "value": 190
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Calls"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "note"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "error"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "locale"
+       },
+       {
+        "id": "noValue",
+        "value": "-"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "text",
+           "value": null
+          },
+          {
+           "color": "#dc3c3d",
+           "value": 1
+          }
+         ]
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 48
+   },
+   "id": 19,
+   "options": {
+    "cellHeight": "sm",
+    "showHeader": true,
+    "sortBy": [
+     {
+      "desc": true,
+      "displayName": "Calls"
+     }
+    ]
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (tool) (increase(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) or label_replace(min_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) unless last_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0 or (label_replace(vector(0), \"tool\", \"No call in this time\", \"\", \"\") unless on () (sum by (tool) (increase(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) or label_replace(min_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[$__range]) unless last_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0))",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (tool) (increase(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"note\"}[$__range]) or label_replace(min_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"note\"}[$__range]) unless last_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"note\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (tool) (increase(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"error\"}[$__range]) or label_replace(min_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"error\"}[$__range]) unless last_over_time(aktenfuchs_mcp_calls_total{namespace=~\"$namespace\",job=~\"$job\",result=\"error\"}[1h] offset $__range), \"first\", \"1\", \"\", \"\")) \u003e 0",
+     "format": "table",
+     "instant": true,
+     "range": false,
+     "refId": "C"
+    }
+   ],
+   "title": "Tools that other programs used in the time range",
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "indexByName": {
+       "Value #A": 1,
+       "Value #B": 2,
+       "Value #C": 3,
+       "tool": 0
+      },
+      "renameByName": {
+       "Value #A": "Calls",
+       "Value #B": "note",
+       "Value #C": "error",
+       "tool": "Tool"
+      }
+     }
+    }
+   ],
+   "type": "table"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Connected apps (oauth) and tokens made by hand (token) that can use the tools now. Withdraw what nobody needs.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "noValue": "No metrics",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 6,
+    "x": 0,
+    "y": 56
+   },
+   "id": 20,
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "auto",
+    "orientation": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "textMode": "auto",
+    "wideLayout": false
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "max by (kind) (aktenfuchs_mcp_connections{namespace=~\"$namespace\",job=~\"$job\"})",
+     "instant": true,
+     "legendFormat": "{{kind}}",
+     "range": false,
+     "refId": "A"
+    }
+   ],
+   "title": "Access in force",
+   "type": "stat"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "reused: a code or token came a second time. Somebody may have stolen it, so look which app it was. Many new apps in a short time: somebody floods the registration.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No app has asked",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "new app"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "new app refused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "allowed by a person"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "reused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 18,
+    "x": 6,
+    "y": 56
+   },
+   "id": 21,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum (increase(aktenfuchs_oauth_registrations_total{namespace=~\"$namespace\",job=~\"$job\",result=\"ok\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_oauth_registrations_total{namespace=~\"$namespace\",job=~\"$job\",result=\"ok\"}[$__interval]) unless last_over_time(aktenfuchs_oauth_registrations_total{namespace=~\"$namespace\",job=~\"$job\",result=\"ok\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "new app",
+     "range": true,
+     "refId": "A"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum (increase(aktenfuchs_oauth_registrations_total{namespace=~\"$namespace\",job=~\"$job\",result!=\"ok\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_oauth_registrations_total{namespace=~\"$namespace\",job=~\"$job\",result!=\"ok\"}[$__interval]) unless last_over_time(aktenfuchs_oauth_registrations_total{namespace=~\"$namespace\",job=~\"$job\",result!=\"ok\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "new app refused",
+     "range": true,
+     "refId": "B"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum (increase(aktenfuchs_oauth_authorizations_total{namespace=~\"$namespace\",job=~\"$job\",result=\"allowed\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_oauth_authorizations_total{namespace=~\"$namespace\",job=~\"$job\",result=\"allowed\"}[$__interval]) unless last_over_time(aktenfuchs_oauth_authorizations_total{namespace=~\"$namespace\",job=~\"$job\",result=\"allowed\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "allowed by a person",
+     "range": true,
+     "refId": "C"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum (increase(aktenfuchs_oauth_tokens_total{namespace=~\"$namespace\",job=~\"$job\",result=\"reused\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_oauth_tokens_total{namespace=~\"$namespace\",job=~\"$job\",result=\"reused\"}[$__interval]) unless last_over_time(aktenfuchs_oauth_tokens_total{namespace=~\"$namespace\",job=~\"$job\",result=\"reused\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1d",
+     "legendFormat": "reused",
+     "range": true,
+     "refId": "D"
+    }
+   ],
+   "title": "Apps that want to be connected",
+   "type": "timeseries"
+  },
+  {
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 64
+   },
+   "id": 22,
+   "panels": [],
+   "title": "Do the providers answer?",
+   "type": "row"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Every try counts. rate_limited: the provider asked to wait. Both kinds of failure are tried again.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No AI request in this time. Is a provider configured?",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "canceled"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "dead"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "degraded"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "delivered"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "done"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "empty"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "error"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "failed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "gone"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "known"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "note"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ok"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rate_limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "refused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "retry"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "stopped"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "taken"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "timeout"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 65
+   },
+   "id": 23,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (result) (increase(aktenfuchs_ai_requests_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_ai_requests_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) unless last_over_time(aktenfuchs_ai_requests_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "{{result}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Requests by result",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "key and budget: look at your account at the provider. outage, timeout and connection: look at its status page. refused and answer: a fault of aktenfuchs or the model. canceled: the person left.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No request has failed",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "answer"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "budget"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "canceled"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "conflict"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "connection"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "deadlock"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "empty"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "internal"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "key"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#dc3c3d",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "limit"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "lock_timeout"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "login"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e24d8b",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "not_configured"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "not_ready"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "other"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8e8e8e",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "outage"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8a76ea",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "permission"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "provider"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8a76ea",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rate_limited"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "refused"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#0aac23",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "sender"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "serialization"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "timeout"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "too_large"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "unknown"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "unsupported"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 65
+   },
+   "id": 24,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (reason) (increase(aktenfuchs_ai_request_failures_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_ai_request_failures_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) unless last_over_time(aktenfuchs_ai_request_failures_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "{{reason}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Failed requests by reason",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Each point is the day before it. Only chat and search make people wait.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No AI request in this time. Is a provider configured?",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "chat"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "embed"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#8a76ea",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "extract"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "ocr"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#d28e05",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "search"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 73
+   },
+   "id": 25,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (le, feature) (rate(aktenfuchs_ai_request_duration_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[1d]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "{{feature}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Time of the answers by purpose, 95 of 100",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "In the chat, by model. It shows how busy the provider is.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No questions in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 73
+   },
+   "id": 26,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (le, model) (rate(aktenfuchs_ai_first_token_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[1d]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "{{model}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Time to the first token, 95 of 100",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "Time until a request may start under AI_REQUESTS_PER_MINUTE. If it is long and the provider allows more, raise the limit.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "drawStyle": "line",
+      "fillOpacity": 0,
+      "lineInterpolation": "linear",
+      "lineWidth": 2,
+      "pointSize": 5,
+      "showPoints": "auto",
+      "spanNulls": 3600000
+     },
+     "noValue": "No AI request in this time. Is a provider configured?",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "s"
+    },
+    "overrides": []
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 81
+   },
+   "id": 27,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "histogram_quantile(0.95, sum by (le, model) (rate(aktenfuchs_ai_wait_seconds_bucket{namespace=~\"$namespace\",job=~\"$job\"}[1d]))) \u003e= 0",
+     "instant": false,
+     "interval": "5m",
+     "legendFormat": "{{model}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Wait for our own limit, 95 of 100",
+   "type": "timeseries"
+  },
+  {
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "description": "tesseract runs here and costs nothing. Many of its pages although a provider is set up: the provider did not answer.",
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "palette-classic"
+     },
+     "custom": {
+      "axisSoftMin": 0,
+      "barWidthFactor": 0.7,
+      "drawStyle": "bars",
+      "fillOpacity": 90,
+      "lineInterpolation": "linear",
+      "lineWidth": 0,
+      "pointSize": 5,
+      "showPoints": "never",
+      "spanNulls": 3600000,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     },
+     "noValue": "No page in this time",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "unit": "locale"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "hetzner"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#e76624",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "mistral"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#338ced",
+         "mode": "fixed"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "tesseract"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "fixedColor": "#00a888",
+         "mode": "fixed"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 81
+   },
+   "id": 28,
+   "maxDataPoints": 60,
+   "options": {
+    "legend": {
+     "calcs": [],
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "editorMode": "code",
+     "expr": "sum by (provider) (increase(aktenfuchs_ocr_pages_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) or label_replace(min_over_time(aktenfuchs_ocr_pages_total{namespace=~\"$namespace\",job=~\"$job\"}[$__interval]) unless last_over_time(aktenfuchs_ocr_pages_total{namespace=~\"$namespace\",job=~\"$job\"}[1h] offset $__interval), \"first\", \"1\", \"\", \"\"))",
+     "instant": false,
+     "interval": "1h",
+     "legendFormat": "{{provider}}",
+     "range": true,
+     "refId": "A"
+    }
+   ],
+   "title": "Pages with recognized text",
+   "type": "timeseries"
+  }
+ ],
+ "refresh": "5m",
+ "schemaVersion": 41,
+ "tags": [
+  "aktenfuchs"
+ ],
+ "templating": {
+  "list": [
+   {
+    "current": {},
+    "label": "Data source",
+    "name": "datasource",
+    "query": "prometheus",
+    "refresh": 1,
+    "type": "datasource"
+   },
+   {
+    "current": {},
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(aktenfuchs_database_up, namespace)",
+    "includeAll": false,
+    "label": "Namespace",
+    "multi": false,
+    "name": "namespace",
+    "query": {
+     "query": "label_values(aktenfuchs_database_up, namespace)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   },
+   {
+    "current": {},
+    "datasource": {
+     "type": "prometheus",
+     "uid": "${datasource}"
+    },
+    "definition": "label_values(aktenfuchs_database_up{namespace=~\"$namespace\"}, job)",
+    "includeAll": false,
+    "label": "Job",
+    "multi": false,
+    "name": "job",
+    "query": {
+     "query": "label_values(aktenfuchs_database_up{namespace=~\"$namespace\"}, job)",
+     "refId": "variable"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "type": "query"
+   },
+   {
+    "current": {
+     "text": "30d",
+     "value": "30d"
+    },
+    "includeAll": false,
+    "label": "Sums of the last",
+    "multi": false,
+    "name": "window",
+    "query": "1d,7d,30d",
+    "type": "custom"
+   }
+  ]
+ },
+ "time": {
+  "from": "now-30d",
+  "to": "now"
+ },
+ "timezone": "",
+ "title": "aktenfuchs / Fips and AI",
+ "uid": "aktenfuchs-fips",
+ "version": 1
+}

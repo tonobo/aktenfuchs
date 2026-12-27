@@ -1,0 +1,47 @@
+/* Invisible text above the drawn page, for selecting, screen readers and search marks. */
+.pdf-text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  overflow-wrap: normal;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+  forced-color-adjust: none;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  :is(span, br) {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0% 0%;
+  }
+  .markedContent { display: contents; }
+  > :not(.markedContent),
+  .markedContent span:not(.markedContent) {
+    --font-height: 0;
+    --scale-x: 1;
+    --rotate: 0deg;
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+  ::selection { background: rgb(217 87 28 / 0.28); color: transparent; }
+  mark {
+    padding: 0;
+    border-radius: 2px;
+    background: rgb(255 170 60 / 0.42);
+    color: transparent;
+    /* The paper is white in both themes, so the mark is too. */
+    mix-blend-mode: multiply;
+  }
+  mark[data-current] {
+    background: rgb(240 96 24 / 0.55);
+    outline: 2px solid rgb(194 74 18 / 0.9);
+  }
+}

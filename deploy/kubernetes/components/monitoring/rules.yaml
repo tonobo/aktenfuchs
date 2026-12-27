@@ -1,0 +1,314 @@
+# How to write rules here: numbers read from the database (jobs, documents,
+# blobs, channels) are the same in every pod, so use max, never sum. Counters
+# belong to a pod, so sum their rates. Only one worker runs the integrity check
+# and forgets the result when it restarts, so look back in time.
+# Metric names and labels: docs/operations.md. Tests: rules.test.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: aktenfuchs
+  labels:
+    app.kubernetes.io/name: aktenfuchs
+spec:
+  groups:
+    - name: aktenfuchs
+      rules:
+        - alert: AktenfuchsDown
+          expr: absent(aktenfuchs_database_up)
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: aktenfuchs delivers no metrics
+            description: No process of aktenfuchs has answered for 10 minutes.
+
+        # The label "role" comes from servicemonitor.yaml. Without it, or if one
+        # process has all roles, AktenfuchsDown is enough. If you leave out a role
+        # on purpose, delete its line.
+        - alert: AktenfuchsRoleDown
+          expr: |
+            (
+              absent(aktenfuchs_database_up{role="web"})
+              or absent(aktenfuchs_database_up{role="worker"})
+              or absent(aktenfuchs_database_up{role="ingest"})
+            ) and on () count(aktenfuchs_database_up{role=~"web|worker|ingest"}) > 0
+          for: 15m
+          labels: {severity: critical}
+          annotations:
+            summary: "aktenfuchs runs without the role {{ $labels.role }}"
+            description: Without web nobody can open aktenfuchs, without the worker nothing is processed, cleaned up or backed up, without ingest no mail, printer or folder delivers anything.
+
+        - alert: AktenfuchsRestartsWork
+          expr: sum by (name) (increase(aktenfuchs_background_restarts_total[30m])) > 3
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "The part {{ $labels.name }} fails again and again"
+            description: "It was started about {{ $value | humanize }} times in 30 minutes. The log names the reason."
+
+        - alert: AktenfuchsDatabaseUnreachable
+          expr: max(aktenfuchs_database_up) == 0
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: aktenfuchs cannot read its database
+            description: Nobody can open documents, and mail is not accepted. Check Postgres and the migration.
+
+        - alert: AktenfuchsRequestErrors
+          expr: |
+            sum(rate(aktenfuchs_http_requests_total{status=~"5.."}[10m]))
+              / sum(rate(aktenfuchs_http_requests_total[10m])) > 0.05
+            and sum(increase(aktenfuchs_http_requests_total{status=~"5.."}[10m])) > 5
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: aktenfuchs answers requests with errors
+            description: "{{ $value | humanizePercentage }} of the requests failed in the last 10 minutes."
+
+        - alert: AktenfuchsQueueStuck
+          expr: max by (kind) (aktenfuchs_job_oldest_queued_seconds) > 1800
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "Jobs of kind {{ $labels.kind }} are waiting"
+            description: "The oldest one has been due for {{ $value | humanizeDuration }}. Is the worker running, and does the AI provider answer?"
+
+        # Only new ones, so that an old one does not hide them. All are on the
+        # dashboard.
+        - alert: AktenfuchsJobsDead
+          expr: sum by (kind) (increase(aktenfuchs_job_results_total{result="dead"}[1d])) > 0
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: "Jobs of kind {{ $labels.kind }} gave up"
+            description: "About {{ $value | humanize }} in the last day. The settings of the app show the reason and a button to repeat them, to whom they belong. Those for documents are tried again now and then."
+
+        - alert: AktenfuchsMailFetchStale
+          expr: time() - max by (channel, kind) (aktenfuchs_channel_last_success_timestamp_seconds{kind=~"imap|jmap"}) > 6 * 3600
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "A mailbox ({{ $labels.kind }}) has not been fetched"
+            description: "Channel {{ $labels.channel }} was last fetched {{ $value | humanizeDuration }} ago. Is the ingest role running?"
+
+        - alert: AktenfuchsChannelFailing
+          expr: max by (channel, kind) (aktenfuchs_channel_failing) == 1
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: "An import channel ({{ $labels.kind }}) fails"
+            description: "Channel {{ $labels.channel }} has reported an error for an hour. The settings of the app show it."
+
+        - alert: AktenfuchsAIErrors
+          expr: |
+            sum by (provider) (rate(aktenfuchs_ai_requests_total{result!="ok", provider!="own"}[30m]))
+              / sum by (provider) (rate(aktenfuchs_ai_requests_total{provider!="own"}[30m])) > 0.25
+            and sum by (provider) (increase(aktenfuchs_ai_requests_total{result!="ok", provider!="own"}[30m])) > 5
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "The AI provider {{ $labels.provider }} fails"
+            description: "{{ $value | humanizePercentage }} of the requests failed or were limited. Documents still arrive and are processed later. Check the key, its cost limit and the status of the provider."
+
+        # aktenfuchs does not know the limit of your key. 8 is 80 % of a limit
+        # of 10 a month: change it together with the limit.
+        - alert: AktenfuchsAICostNearLimit
+          expr: sum by (provider, currency) (max by (feature, provider, model, currency) (aktenfuchs_ai_usage_cost{window="month"})) > 8
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "AI cost of {{ $labels.provider }} is close to the limit"
+            description: "About {{ $value | humanize }} {{ $labels.currency }} since the first of the month, estimated by aktenfuchs. At the limit the provider refuses requests."
+
+        # At the cap nothing stops but AI: documents wait for it.
+        - alert: AktenfuchsAICapNear
+          expr: max(aktenfuchs_ai_cap_cost) / (max(aktenfuchs_ai_cap) > 0) > 0.8
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: The monthly cap for AI is nearly reached
+            description: "{{ $value | humanizePercentage }} of the cap for the whole installation are used. Then documents wait for the AI until next month. The administration of the app shows who uses how much, and changes the cap."
+
+        - alert: AktenfuchsIntegrityErrors
+          expr: |
+            max by (check) (
+              last_over_time(aktenfuchs_integrity_errors[2d])
+              and on (instance) (
+                max_over_time(aktenfuchs_integrity_last_run_timestamp_seconds[2d])
+                  == scalar(max(max_over_time(aktenfuchs_integrity_last_run_timestamp_seconds[2d])))
+              )
+            ) > 0
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "The integrity check ({{ $labels.check }}) found {{ $value }} problems"
+            description: "Run \"aktenfuchs check\" for details and keep the backups from before today. See docs/backup.md."
+
+        - alert: AktenfuchsIntegrityCheckMissing
+          expr: time() - max(max_over_time(aktenfuchs_integrity_last_run_timestamp_seconds[3d])) > 2 * 86400
+          for: 1d # a new installation has not had its first night yet
+          labels: {severity: warning}
+          annotations:
+            summary: The nightly integrity check does not run
+            description: Its last run is more than two days ago. Is the worker running?
+
+        - alert: AktenfuchsBackupNever
+          expr: |
+            (max(aktenfuchs_backup_targets) == 0 and max(aktenfuchs_backup_expected) == 0 and sum(max by (status) (aktenfuchs_documents)) > 0)
+              unless max(aktenfuchs_backup_ended) == 1
+          for: 1d
+          labels: {severity: warning}
+          annotations:
+            summary: There is no backup
+            description: The documents exist only in the database. Set up a backup as in docs/backup.md. If another program makes one, run "aktenfuchs backup end".
+
+        # Without a target for backups only the one above and AktenfuchsBackupGone
+        # can fire. A server
+        # that was taken over can keep all of these quiet: see "aktenfuchs-backup
+        # check" in docs/backup.md.
+        - alert: AktenfuchsBackupLate
+          expr: time() - max by (target) (aktenfuchs_backup_last_success_timestamp_seconds) > 36 * 3600
+          for: 30m
+          labels: {severity: critical}
+          annotations:
+            summary: There is no new backup
+            description: "The last one is {{ $value | humanizeDuration }} old (target {{ $labels.target }}). \"aktenfuchs backup status\" shows the reason."
+
+        - alert: AktenfuchsBackupCheckMissing
+          expr: time() - max by (target) (aktenfuchs_backup_last_check_timestamp_seconds) > 2 * 86400
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: Nobody looks after the backup
+            description: "The last check of target {{ $labels.target }} is {{ $value | humanizeDuration }} old, so changes there go unnoticed. The log of the worker names the reason."
+
+        - alert: AktenfuchsBackupProblem
+          expr: max by (target, check) (aktenfuchs_backup_problem) == 1
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: "The check of the backup found something ({{ $labels.check }})"
+            description: "Look at \"aktenfuchs backup status\" (target {{ $labels.target }}) and see docs/backup.md before you delete anything. It can be an attack."
+
+        - alert: AktenfuchsBackupUnprotected
+          expr: max by (target) (aktenfuchs_backup_protected) == 0
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: The backup can be deleted
+            description: "Target {{ $labels.target }} does not protect what is stored there. Somebody with the keys of this server could delete it."
+
+        - alert: AktenfuchsBackupGone
+          expr: max(aktenfuchs_backup_expected) == 1 and max(aktenfuchs_backup_targets) == 0
+          for: 15m
+          labels: {severity: critical}
+          annotations:
+            summary: Backups are switched off
+            description: Somebody has set up a backup, and now no target is switched on. If that is right, run "aktenfuchs backup end".
+
+        - alert: AktenfuchsBackupLockShort
+          expr: min by (target) (aktenfuchs_backup_lock_until_timestamp_seconds) - time() < 28 * 86400
+          for: 1h
+          labels: {severity: critical}
+          annotations:
+            summary: Locks of the backup run out
+            description: "Something that the snapshots at target {{ $labels.target }} need can be deleted in {{ $value | humanizeDuration }}. \"aktenfuchs backup status\" shows why the lock is not made longer."
+
+        - alert: AktenfuchsBackupFailing
+          expr: max by (target) (aktenfuchs_backup_failing) == 1
+          for: 3h
+          labels: {severity: warning}
+          annotations:
+            summary: The backup does not work as it should
+            description: "Making a snapshot, looking after old ones or the check fails for target {{ $labels.target }}. \"aktenfuchs backup status\" shows the step and the reason."
+
+        - alert: AktenfuchsBackupNotProved
+          expr: time() - max by (target) (aktenfuchs_backup_last_proof_timestamp_seconds) > 30 * 86400
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: Nobody has opened the backup for a long time
+            description: "The last proof for target {{ $labels.target }} is {{ $value | humanizeDuration }} old. Run \"aktenfuchs backup verify\" with a recovery key and enter its code."
+
+        - alert: AktenfuchsPeriodicTaskFailing
+          expr: max by (task) (aktenfuchs_periodic_failing) == 1
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "The task {{ $labels.task }} fails"
+            description: Its last run ended with an error. The log of the worker names it.
+
+        # Tasks that run every hour or more often. One that hangs does not fail.
+        - alert: AktenfuchsPeriodicTaskLate
+          expr: time() - max by (task) (aktenfuchs_periodic_last_run_timestamp_seconds{task=~"core.cleanup|ingest.sweep|ingest.resume|deadlines.remind|mail.logins|chat.forget"}) > 6 * 3600
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: "The task {{ $labels.task }} does not run"
+            description: "Its last run ended {{ $value | humanizeDuration }} ago. Is the worker running, or does the task hang? A restart of the worker ends it."
+
+        - alert: AktenfuchsIngestFailures
+          expr: sum by (source) (increase(aktenfuchs_ingest_failures_total[1h])) > 3
+          labels: {severity: warning}
+          annotations:
+            summary: "Files from {{ $labels.source }} are not accepted"
+            description: "About {{ $value | humanize }} in the last hour. The log names the reason."
+
+        - alert: AktenfuchsMailCertificateEnds
+          expr: min(aktenfuchs_smtp_certificate_expiry_timestamp_seconds > 0) - time() < 7 * 86400
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: The certificate for receiving mail ends soon
+            description: "In {{ $value | humanizeDuration }} printers stop sending documents. It should have been renewed by now."
+
+        - alert: AktenfuchsTempDiskFull
+          expr: min by (instance) (aktenfuchs_temp_bytes{state="free"}) / min by (instance) (aktenfuchs_temp_bytes{state="total"}) < 0.05
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: There is hardly any space for temporary files
+            description: "{{ $value | humanizePercentage }} are free at {{ $labels.instance }}. Uploads and the reading of documents fail when nothing is left."
+
+        # The volumes of the cluster in deploy/kubernetes/example. Needs the
+        # numbers of the kubelet, which not every storage driver delivers.
+        - alert: AktenfuchsDatabaseDiskFull
+          expr: |
+            min by (namespace, persistentvolumeclaim) (
+              kubelet_volume_stats_available_bytes{persistentvolumeclaim=~"aktenfuchs-db-.*"} / kubelet_volume_stats_capacity_bytes
+            ) < 0.15
+          for: 10m
+          labels: {severity: critical}
+          annotations:
+            summary: The disk of the database fills up
+            description: "{{ $value | humanizePercentage }} of {{ $labels.persistentvolumeclaim }} are free. Postgres stops when nothing is left. Enlarge the volume, and stop an import until then."
+
+        - alert: AktenfuchsDatabaseVacuum
+          expr: max(aktenfuchs_database_transaction_id_age) > 1e9
+          for: 1h
+          labels: {severity: critical}
+          annotations:
+            summary: Postgres does not clean up old transactions
+            description: "The oldest one is {{ $value | humanize }} transactions old. At 2 billion Postgres takes no more changes. Look for a transaction or a replication slot that is stuck."
+
+        - alert: AktenfuchsDatabaseConnections
+          expr: sum(max by (state) (aktenfuchs_database_connections)) / max(aktenfuchs_database_connections_max) > 0.9
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: Postgres is running out of connections
+            description: "aktenfuchs uses {{ $value | humanizePercentage }} of what Postgres allows. At the limit requests fail."
+
+        - alert: AktenfuchsNumbersMissing
+          expr: max by (group) (aktenfuchs_metrics_group_up) == 0
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: "Numbers of the group {{ $labels.group }} cannot be read"
+            description: Alerts and dashboards that use them see nothing. The log names the reason.
+
+        - alert: AktenfuchsLoginFailures
+          expr: sum(increase(aktenfuchs_login_failures_total[15m])) > 30
+          labels: {severity: warning}
+          annotations:
+            summary: Many failed logins
+            description: "About {{ $value | humanize }} in 15 minutes. Somebody may be guessing passwords."

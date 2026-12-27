@@ -1,0 +1,19 @@
+/*
+ * Two hues with one meaning each: money is orange, documents are blue. Both steps
+ * per theme pass the contrast and colour-blindness checks against the sheet.
+ */
+:root {
+  --chart-money: #c24a12;
+  --chart-count: #0a7ea4;
+}
+[data-theme='dark'] {
+  --chart-money: #e76f35;
+  --chart-count: #1f9cc6;
+}
+.chart-bar { fill: var(--tone); transition: opacity 150ms; }
+.chart-has-active .chart-bar:not(.is-active) { opacity: 0.45; }
+.chart-hit { outline: none; }
+.chart-hit:focus-visible .chart-focus { stroke: var(--c-fox); }
+@media (forced-colors: active) {
+  .chart-bar { fill: CanvasText; }
+}

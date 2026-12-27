@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: aktenfuchs
+  labels:
+    app.kubernetes.io/name: aktenfuchs
+    app.kubernetes.io/component: web
+spec:
+  selector:
+    app.kubernetes.io/name: aktenfuchs
+    app.kubernetes.io/component: web
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# For printers and mail servers. They are outside of the cluster, so this needs
+# an address of its own.
+apiVersion: v1
+kind: Service
+metadata:
+  name: aktenfuchs-smtp
+  labels:
+    app.kubernetes.io/name: aktenfuchs
+    app.kubernetes.io/component: ingest
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local # keeps the sender's address
+  selector:
+    app.kubernetes.io/name: aktenfuchs
+    app.kubernetes.io/component: ingest
+  ports:
+    - {name: smtp, port: 25, targetPort: smtp}
+    - {name: submission, port: 587, targetPort: smtp}
+    - {name: smtps, port: 465, targetPort: smtps}
+---
+# Metrics of all roles, for Prometheus only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: aktenfuchs-metrics
+  labels:
+    app.kubernetes.io/name: aktenfuchs
+    app.kubernetes.io/component: metrics
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: aktenfuchs
+  ports:
+    - {name: metrics, port: 9090, targetPort: metrics}

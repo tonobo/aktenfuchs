@@ -1,0 +1,20 @@
+{
+  "title": "Willkommen zurück",
+  "text": "Melde dich an, um deine Dokumente zu sehen.",
+  "sso": "Mit deinem Konto anmelden",
+  "or": "oder",
+  "local": "Mit Passwort anmelden",
+  "email": "E-Mail-Adresse",
+  "password": "Passwort",
+  "submit": "Anmelden",
+  "wrong": "E-Mail-Adresse oder Passwort stimmen nicht.",
+  "unavailable": "Auf diesem Server ist keine Anmeldung eingerichtet.",
+  "failed": {
+    "not_allowed": "Dein Konto ist für diesen Server nicht freigeschaltet. Frag die Person, die ihn betreut.",
+    "email_taken": "Für diese E-Mail-Adresse gibt es hier schon ein anderes Konto. Melde dich an wie bisher oder frag die Person, die den Server betreut.",
+    "no_email": "Dein Anmeldedienst hat keine E-Mail-Adresse übermittelt. Prüfe dort dein Profil.",
+    "email_unverified": "Dein Anmeldedienst hat deine E-Mail-Adresse noch nicht bestätigt. Bestätige sie dort oder frag die Person, die den Server betreut.",
+    "login_failed": "Die Anmeldung hat nicht geklappt. Versuch es noch einmal."
+  },
+  "demo": "Demo mit erfundenen Dokumenten"
+}

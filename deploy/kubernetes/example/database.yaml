@@ -1,0 +1,80 @@
+# Postgres 18 with CloudNativePG. The "standard" images contain pgvector, the
+# "minimal" ones do not. All documents are in here: plan for their size and set
+# up a backup before you trust it, see docs/backup.md.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: aktenfuchs-db
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-standard-trixie
+  storage:
+    size: 50Gi
+  walStorage:
+    size: 10Gi
+  resources:
+    requests: {cpu: 250m, memory: 1Gi}
+    limits: {memory: 2Gi}
+  postgresql:
+    parameters:
+      shared_buffers: 512MB
+      maintenance_work_mem: 256MB
+  bootstrap:
+    initdb:
+      database: aktenfuchs
+      owner: aktenfuchs_owner
+      dataChecksums: true
+      # Runs once as superuser: extensions, and the right of the owner to create
+      # the application roles.
+      postInitApplicationSQL:
+        - create extension vector
+        - create extension pg_trgm
+        - alter role aktenfuchs_owner createrole
+      # Creates the login of the application, with its password.
+      postInitApplicationSQLRefs:
+        secretRefs:
+          - {name: aktenfuchs-db-init, key: init.sql}
+  # Do not list aktenfuchs_login or aktenfuchs_owner under managed.roles without
+  # their memberships in inRoles: the operator would take away the application
+  # roles that the migration grants.
+---
+# Clients and the operator may reach the database, others may not.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aktenfuchs-db
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: aktenfuchs-db
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [aktenfuchs, aktenfuchs-migrate]}
+      ports:
+        - {port: 5432}
+    - from: # replication and status between the instances
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: aktenfuchs-db
+      ports:
+        - {port: 5432}
+        - {port: 8000}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudnative-pg
+      ports:
+        - {port: 5432}
+        - {port: 8000}
+    - from: # metrics
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - {port: 9187}

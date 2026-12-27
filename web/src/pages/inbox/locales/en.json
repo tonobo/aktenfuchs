@@ -1,0 +1,43 @@
+{
+  "title": "Inbox",
+  "waiting_one": "{{count}} document waiting",
+  "waiting_other": "{{count}} documents waiting",
+  "tidy_one": "Some pages may belong together.",
+  "tidy_other": "{{count}} stacks may belong together.",
+  "tidyOpen": "Have a look",
+  "confirm": "Looks good",
+  "confirmNamed": "Looks good: {{title}}",
+  "later": "Later",
+  "fileAnyway": "File anyway",
+  "trash": "Move to trash",
+  "openDocument": "Open document",
+  "preview": "Preview",
+  "firstOf": "Page 1 of {{count}}",
+  "reading": "Being read",
+  "duplicateText": "This document already exists.",
+  "duplicateOpen": "Compare",
+  "missingText": "The mail only contained a link, the document itself is missing.",
+  "missingOpen": "View mail",
+  "keys": { "move": "Browse", "edit": "Edit", "open": "Open" },
+  "empty": {
+    "title": "All filed",
+    "text": "New documents arrive here, for example by mail, printer or camera.",
+    "count_one": "You have just filed one document. You can always find it in the archive.",
+    "count_other": "You have just filed {{count}} documents. You can always find them in the archive.",
+    "reading": "Something is on its way",
+    "readingText": "New documents are being read. They will appear here by themselves.",
+    "upload": "Upload",
+    "scan": "Scan"
+  },
+  "handover": {
+    "incoming": "Handovers to you",
+    "outgoing": "Offered, not accepted yet",
+    "from": "{{name}} would like to hand this document over to you",
+    "fromFor": "{{name}} would like to hand this document over to {{to}}",
+    "to": "Waiting for {{name}}",
+    "accept": "Accept",
+    "decline": "Decline",
+    "withdraw": "Withdraw",
+    "done": { "accept": "“{{title}}” now belongs to you", "decline": "Handover declined", "withdraw": "Handover withdrawn" }
+  }
+}

@@ -1,0 +1,164 @@
+# A small installation on one machine. Start with: make env && make up
+name: aktenfuchs
+
+x-app: &app
+  image: ${AKTENFUCHS_IMAGE:-aktenfuchs:local}
+  build:
+    context: .
+    args:
+      VERSION: ${VERSION:-dev}
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  db:
+    image: pgvector/pgvector:pg18-trixie
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "make env" first}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?run "make env" first}
+      DB_LOGIN_PASSWORD: ${DB_LOGIN_PASSWORD:?run "make env" first}
+    volumes:
+      - db:/var/lib/postgresql
+      - ./deploy/compose/init-db.sh:/docker-entrypoint-initdb.d/10-aktenfuchs.sh:ro
+    networks: [internal]
+    shm_size: 256mb
+    healthcheck:
+      # Over TCP: the temporary server of the first start listens on a socket only.
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, postgres, -d, aktenfuchs]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 60s
+
+  migrate:
+    <<: *app
+    command: [migrate]
+    restart: "no"
+    environment:
+      AKTENFUCHS_DATABASE_URL: postgres://aktenfuchs_login:${DB_LOGIN_PASSWORD}@db:5432/aktenfuchs?sslmode=disable
+      AKTENFUCHS_MIGRATE_DATABASE_URL: postgres://aktenfuchs_owner:${DB_OWNER_PASSWORD}@db:5432/aktenfuchs?sslmode=disable
+      AKTENFUCHS_SECRET_KEY: ${AKTENFUCHS_SECRET_KEY:?run "make env" first}
+    tmpfs: ["/tmp:size=16m"]
+    networks: [internal]
+    depends_on:
+      db: {condition: service_healthy}
+
+  app:
+    <<: *app
+    command: [serve]
+    restart: unless-stopped
+    environment:
+      AKTENFUCHS_DATABASE_URL: postgres://aktenfuchs_login:${DB_LOGIN_PASSWORD}@db:5432/aktenfuchs?sslmode=disable
+      AKTENFUCHS_EXPORT_DIR: /data/exports
+      AKTENFUCHS_WATCH_ROOT: /data/watch
+      # Decides what "today" is, also in the database.
+      TZ: ${TZ:-UTC}
+      # Names without a value are taken from .env.
+      AKTENFUCHS_SECRET_KEY:
+      AKTENFUCHS_BASE_URL:
+      AKTENFUCHS_TRUSTED_PROXIES:
+      AKTENFUCHS_LOG_LEVEL:
+      AKTENFUCHS_SESSION_TTL:
+      AKTENFUCHS_ADMIN_EMAIL:
+      AKTENFUCHS_ADMIN_PASSWORD:
+      AKTENFUCHS_LOCAL_LOGIN:
+      AKTENFUCHS_OIDC_ISSUER:
+      AKTENFUCHS_OIDC_CLIENT_ID:
+      AKTENFUCHS_OIDC_CLIENT_SECRET:
+      AKTENFUCHS_OIDC_SCOPES:
+      AKTENFUCHS_OIDC_GROUPS_CLAIM:
+      AKTENFUCHS_OIDC_ALLOWED_GROUP:
+      AKTENFUCHS_OIDC_ADMIN_GROUP:
+      AKTENFUCHS_OIDC_APPROVED_GROUP:
+      AKTENFUCHS_OIDC_AI_GROUP:
+      AKTENFUCHS_OIDC_GROUPS_TTL:
+      AKTENFUCHS_OIDC_GROUP_MAP:
+      AKTENFUCHS_HETZNER_API_KEY:
+      AKTENFUCHS_MODEL_CHAT:
+      AKTENFUCHS_MODEL_EXTRACT:
+      AKTENFUCHS_MODEL_SORT:
+      AKTENFUCHS_MODEL_CHAT_EFFORT:
+      AKTENFUCHS_MODEL_EXTRACT_EFFORT:
+      AKTENFUCHS_MODEL_SORT_EFFORT:
+      AKTENFUCHS_AI_PRICES:
+      AKTENFUCHS_OCR_PROVIDER:
+      AKTENFUCHS_MISTRAL_API_KEY:
+      AKTENFUCHS_GOTENBERG_URL:
+      AKTENFUCHS_SMTP_LISTEN:
+      AKTENFUCHS_SMTP_DOMAIN:
+      AKTENFUCHS_SMTP_PUBLIC:
+      AKTENFUCHS_SMTP_INSECURE_AUTH:
+      AKTENFUCHS_MAX_UPLOAD_MB:
+      AKTENFUCHS_JOB_WORKERS:
+      AKTENFUCHS_ALLOW_PRIVATE_HOOKS:
+      AKTENFUCHS_OUTBOUND_DENY:
+      AKTENFUCHS_CHANNEL_ALLOW:
+      AKTENFUCHS_VAPID_SUBJECT:
+      AKTENFUCHS_GOOGLE_CLIENT_ID:
+      AKTENFUCHS_GOOGLE_CLIENT_SECRET:
+      AKTENFUCHS_MICROSOFT_CLIENT_ID:
+      AKTENFUCHS_MICROSOFT_CLIENT_SECRET:
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+      - "${SMTP_BIND:-127.0.0.1}:${SMTP_PORT:-2525}:2525"
+    volumes:
+      - tmp:/tmp
+      - exports:/data/exports
+      - watch:/data/watch
+    networks: [default, internal]
+    depends_on:
+      db: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:9090/readyz"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+  # Fills the empty database of a new installation from an encrypted backup, see
+  # docs/backup.md. Only for: docker compose run --rm restore
+  restore:
+    <<: *app
+    profiles: [restore]
+    command: [backup, restore, --secret-key-file, "-"]
+    restart: "no"
+    logging: {driver: none} # it shows a secret
+    environment:
+      AKTENFUCHS_DATABASE_URL: postgres://aktenfuchs_login:${DB_LOGIN_PASSWORD}@db:5432/aktenfuchs?sslmode=disable
+      AKTENFUCHS_MIGRATE_DATABASE_URL: postgres://aktenfuchs_owner:${DB_OWNER_PASSWORD}@db:5432/aktenfuchs?sslmode=disable
+      AKTENFUCHS_SECRET_KEY:
+    tmpfs: ["/tmp:size=16m"]
+    networks: [default, internal]
+    depends_on:
+      db: {condition: service_healthy}
+
+  # Converts Office files to PDF. It has no way out to the internet.
+  gotenberg:
+    profiles: [office]
+    image: gotenberg/gotenberg:9-libreoffice
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [internal]
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+
+networks:
+  default:
+  internal:
+    internal: true
+
+volumes:
+  db:
+  tmp:
+  exports:
+  watch:

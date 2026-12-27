@@ -1,0 +1,38 @@
+{
+  "name": "Fips",
+  "ask": "Frag Fips",
+  "askDocument": "Frag dieses Dokument",
+  "chat": "Chat",
+  "newTip": "Fips hat einen Tipp",
+  "tip": "Tipp",
+  "openTip": "Ansehen",
+  "closeTip": "Tipp schließen",
+  "dismissTip": "Nicht mehr zeigen",
+  "noAi": "Dieses Dokument ist ohne KI. Das darf ich nicht lesen.",
+  "state": {
+    "idle": "Bereit",
+    "sleep": "Macht ein Nickerchen",
+    "catch": "Fängt ein neues Dokument",
+    "read": "Liest gerade",
+    "search": "Wühlt in den Akten",
+    "joy": "Fertig!",
+    "confused": "Da stimmt etwas nicht",
+    "tip": "Hat einen Tipp"
+  },
+  "gallery": {
+    "title": "Der Fuchs",
+    "states": "Alle Zustände",
+    "sizes": "Größen",
+    "still": "Standbilder bei reduzierter Bewegung",
+    "helper": "Helfer",
+    "button": "Knopf in der mobilen Leiste",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "play": "Abspielen",
+    "mode": "Modus",
+    "noAi": "Dokument ohne KI",
+    "chatOpened": "Chat geöffnet mit",
+    "sampleTip": "3 Rechnungen sind diese Woche fällig.",
+    "sampleTip2": "Diese Mail hat nur einen Link, der Anhang fehlt."
+  }
+}

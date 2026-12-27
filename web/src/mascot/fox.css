@@ -1,0 +1,375 @@
+.fox {
+  --fox-fur-base: #dd6420;
+  --fox-fur-mid: #ee7c30;
+  --fox-fur-light: #f78f42;
+  --fox-cream-base: #f3d9bb;
+  --fox-cream-light: #fff4e4;
+  --fox-sock: #78422f;
+  --fox-ink: #2e1b18;
+  --fox-look-x: 0;
+  --fox-look-y: 0;
+  --fox-spring: cubic-bezier(0.34, 1.5, 0.64, 1);
+  --fox-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-block;
+  flex: none;
+}
+
+/* Fills */
+.fx-fur-base { fill: var(--fox-fur-base); }
+.fx-fur-mid { fill: var(--fox-fur-mid); }
+.fx-fur-light { fill: var(--fox-fur-light); }
+.fx-cream-base { fill: var(--fox-cream-base); }
+.fx-cream-light { fill: var(--fox-cream-light); }
+.fx-sock { fill: var(--fox-sock); }
+.fx-haunch { fill: var(--fox-fur-light); }
+.fx-ink { fill: var(--fox-ink); }
+.fx-ear-inner { fill: #8d4632; }
+.fx-iris { fill: #b9672f; }
+.fx-glint, .fx-nose-shine { fill: #fff; }
+.fx-nose-shine { opacity: 0.45; }
+.fx-blush { fill: #f2905c; opacity: 0.45; }
+.fx-brow { fill: var(--fox-cream-light); }
+.fx-toe { fill: none; stroke: #4a261c; stroke-width: 2; stroke-linecap: round; }
+.fx-shadow { fill: currentColor; opacity: 0.13; }
+.fx-mouth, .fx-eye-happy, .fx-eye-closed {
+  fill: none; stroke: var(--fox-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+}
+.fx-eye-happy, .fx-eye-closed { stroke-width: 4.5; }
+.fx-maw { fill: #7a2a26; }
+.fx-tongue { fill: #ee8577; }
+.fx-lens { fill: rgb(255 255 255 / 0.12); stroke: #35506b; stroke-width: 4; }
+.fx-rim { fill: none; stroke: #35506b; stroke-width: 4; stroke-linecap: round; }
+.fx-lens-shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: 0.7; }
+.fx-paper { fill: #fffdf8; }
+.fx-paper-edge { fill: #fffdf8; stroke: #cdb89c; stroke-width: 1.5; }
+.fx-paper-fold { fill: #e6d6bf; }
+.fx-print { fill: none; stroke: #c3b5a2; stroke-width: 3; stroke-linecap: round; }
+.fx-print-title { stroke: #6f6257; stroke-width: 4.5; }
+.fx-stamp { fill: none; stroke: #cf5a2a; stroke-width: 2.5; opacity: 0.75; }
+.fx-pole { fill: none; stroke: #a8743f; stroke-width: 7; stroke-linecap: round; }
+.fx-board-edge { fill: #35506b; }
+.fx-board { fill: #fffaf0; }
+.fx-bulb { fill: #f8bd3c; }
+.fx-bulb-base { fill: none; stroke: #6f6257; stroke-width: 4; stroke-linecap: round; }
+.fx-file-a { fill: #3f7f7b; }
+.fx-file-b { fill: #e0a93b; }
+.fx-file-c { fill: #35506b; }
+.fx-file-label { fill: #fffaf0; }
+.fx-spark { fill: #f8bd3c; }
+.fx-question-mark, .fx-z { fill: none; stroke: #d98232; stroke-linecap: round; stroke-linejoin: round; }
+.fx-question-mark { stroke-width: 9; }
+.fx-z { stroke-width: 5; }
+
+/*
+ * Poses are transitions of translate/rotate/scale on `fx-name`, loops are transform animations
+ * on the nested `fx-name-loop` (see Part.tsx), so the two add up.
+ */
+.fx-figure, .fx-body, .fx-loaf, .fx-head, .fx-ear, .fx-arm, .fx-fore, .fx-brow, .fx-glasses,
+.fx-sheet, .fx-sign, .fx-stack, .fx-tail, .fx-seg, .fx-shadow {
+  transform-origin: 0 0;
+  transition: translate 460ms var(--fox-spring), rotate 460ms var(--fox-spring), scale 460ms var(--fox-spring),
+    opacity 160ms linear;
+}
+.fx-seg { translate: 0 -12.5px; }
+.fx-seg-0 { translate: 0 0; }
+.fx-ear { transition-duration: 560ms; }
+.fx-eye { translate: calc(var(--fox-look-x) * 5px) calc(var(--fox-look-y) * 4px); transition: translate 120ms ease-out; }
+.fx-face { translate: calc(var(--fox-look-x) * 3px) calc(var(--fox-look-y) * 2.5px); transition: translate 200ms ease-out; }
+.fx-eye-open, .fx-eye-happy, .fx-eye-closed, .fx-mouth, .fx-mouth-open, .fx-question, .fx-sparks, .fx-zzz, .fx-arms {
+  transition: opacity 120ms linear;
+}
+
+/* Opaque at once when waking up, while the lying figure still fades above. */
+.fx-body, .fx-tail-back { transition: translate 460ms var(--fox-spring), rotate 460ms var(--fox-spring), scale 460ms var(--fox-spring); }
+
+/* Hidden unless a state shows them */
+.fx-eye-happy, .fx-eye-closed, .fx-mouth-open, .fx-mouth-wavy, .fx-glasses, .fx-sheet, .fx-sign, .fx-stack, .fx-flying,
+.fx-loaf, .fx-tail-front, .fx-question, .fx-sparks, .fx-zzz { opacity: 0; }
+
+/* Resting pose */
+.fx-figure { translate: -10px 0; }
+.fx-arm { rotate: 6deg; }
+.fx-fore { rotate: -7deg; }
+.fx-ear-l { rotate: calc(var(--fox-look-x) * -6deg + var(--fox-look-y) * -3deg); }
+.fx-ear-r { rotate: calc(var(--fox-look-x) * 6deg + var(--fox-look-y) * 3deg); }
+.fx-tail { rotate: 92deg; }
+.fx-seg { rotate: var(--fox-tail-base); }
+.fx-seg-0 { rotate: 0deg; }
+:is(.fx-seg-5, .fx-seg-6, .fx-seg-7, .fx-seg-8, .fx-seg-9) { rotate: var(--fox-tail-mid); }
+:is(.fx-seg-10, .fx-seg-11, .fx-seg-12, .fx-seg-13, .fx-seg-14) { rotate: var(--fox-tail-tip); }
+.fx-tail { --fox-tail-base: -7deg; --fox-tail-mid: -15deg; --fox-tail-tip: 9deg; }
+.fx-tail-front { rotate: -60deg; scale: 0.8; }
+.fx-glasses { translate: 0 -40px; }
+.fx-sheet { translate: 0 60px; scale: 0.7; }
+.fx-sign { translate: 0 70px; rotate: -20deg; scale: 0.5; }
+.fx-stack { translate: 0 26px; }
+.fx-loaf { scale: 0.75 1.2; }
+
+/* Loops shared by every awake state */
+.fx-body-loop { animation: fx-breathe 3.6s ease-in-out infinite; }
+.fx-head-loop { animation: fx-bob 3.6s ease-in-out infinite; }
+.fx-eye-open { animation: fx-blink 5.4s linear infinite; }
+.fx-seg-loop { animation: fx-sway 3.6s ease-in-out infinite; }
+.fx-ear-r-loop { animation: fx-twitch 7.8s linear infinite; }
+.fx-seg-1-loop { animation-delay: 0.07s; }
+.fx-seg-2-loop { animation-delay: 0.14s; }
+.fx-seg-3-loop { animation-delay: 0.21s; }
+.fx-seg-4-loop { animation-delay: 0.28s; }
+.fx-seg-5-loop { animation-delay: 0.35s; }
+.fx-seg-6-loop { animation-delay: 0.42s; }
+.fx-seg-7-loop { animation-delay: 0.49s; }
+.fx-seg-8-loop { animation-delay: 0.56s; }
+.fx-seg-9-loop { animation-delay: 0.63s; }
+.fx-seg-10-loop { animation-delay: 0.70s; }
+.fx-seg-11-loop { animation-delay: 0.77s; }
+.fx-seg-12-loop { animation-delay: 0.84s; }
+.fx-seg-13-loop { animation-delay: 0.91s; }
+.fx-seg-14-loop { animation-delay: 0.98s; }
+
+/* Only the visible tail moves. */
+.fox:not([data-state='sleep']) .fx-tail-front .fx-seg-loop, .fox[data-state='sleep'] .fx-tail-back .fx-seg-loop { animation: none; }
+
+@keyframes fx-breathe { 50% { transform: scale(1.012, 1.018); } }
+@keyframes fx-bob { 55% { transform: translateY(-2.5px); } }
+@keyframes fx-blink { 0%, 62%, 65.5%, 68%, 71.5%, 100% { transform: none; } 63.5%, 69.5% { transform: scaleY(0.06); } }
+@keyframes fx-sway { 25% { transform: rotate(1.6deg); } 75% { transform: rotate(-1.6deg); } }
+@keyframes fx-twitch { 0%, 40%, 45%, 100% { transform: none; } 41% { transform: rotate(13deg); } 42.5% { transform: rotate(-4deg); } 43.5% { transform: rotate(8deg); } }
+
+/* sleep: curled up, tail over the paws */
+[data-state='sleep'] :is(.fx-body, .fx-tail-back) { transition: translate 460ms var(--fox-spring), rotate 460ms var(--fox-spring), scale 460ms var(--fox-spring), opacity 1ms linear 160ms; }
+[data-state='sleep'] .fx-body { opacity: 0; scale: 1.25 0.5; }
+[data-state='sleep'] .fx-body-loop { animation: none; }
+[data-state='sleep'] .fx-arms, [data-state='sleep'] .fx-tail-back, [data-state='sleep'] .fx-eye-open,
+[data-state='sleep'] .fx-brow { opacity: 0; }
+[data-state='sleep'] .fx-loaf { opacity: 1; scale: 1; }
+[data-state='sleep'] .fx-loaf-loop { animation: fx-doze 4.4s ease-in-out infinite; }
+[data-state='sleep'] .fx-head { translate: -30px 98px; rotate: -5deg; }
+[data-state='sleep'] .fx-head-loop { animation: fx-doze-head 4.4s ease-in-out infinite; }
+[data-state='sleep'] .fx-ear { rotate: 14deg; }
+[data-state='sleep'] .fx-eye-closed { opacity: 1; }
+[data-state='sleep'] .fx-tail-back { rotate: 42deg; }
+[data-state='sleep'] .fx-tail-front { opacity: 1; translate: -4px -4px; rotate: -76deg; }
+[data-state='sleep'] .fx-tail-front { --fox-tail-base: -3deg; --fox-tail-mid: -1deg; --fox-tail-tip: 7deg; }
+[data-state='sleep'] .fx-seg-loop { animation-duration: 8.8s; }
+[data-state='sleep'] .fx-shadow { translate: -14px 0; scale: 1.22 1; }
+[data-state='sleep'] .fx-snout { opacity: 0; transition: opacity 1ms linear 160ms; }
+[data-state='sleep'] .fx-zzz { opacity: 1; }
+.fx-z { transform-box: fill-box; transform-origin: 0 100%; }
+[data-state='sleep'] .fx-z { animation: fx-z 4.4s ease-in-out infinite; }
+[data-state='sleep'] .fx-z-b { animation-delay: 0.5s; }
+[data-state='sleep'] .fx-z-c { animation-delay: 1s; }
+@keyframes fx-doze { 45% { transform: scale(1.015, 1.045); } }
+@keyframes fx-doze-head { 50% { transform: translateY(-3px) rotate(0.8deg); } }
+@keyframes fx-z { 0% { transform: translate(-8px, 12px) scale(0.5); opacity: 0; } 35%, 65% { transform: none; opacity: 1; } 100% { transform: translate(8px, -14px); opacity: 0; } }
+
+/* catch: a sheet drops in, both paws close on it */
+[data-state='catch'] .fx-arm { rotate: 66deg; scale: 1 0.55; }
+[data-state='catch'] .fx-arm-loop { animation: fx-reach 1.25s var(--fox-ease) both; }
+[data-state='catch'] .fx-fore { rotate: -12deg; scale: 1 1.3; }
+[data-state='catch'] .fx-fore-loop { animation: fx-reach-fore 1.25s var(--fox-ease) both; }
+[data-state='catch'] .fx-sheet { opacity: 1; translate: 0 16px; rotate: -3deg; scale: 1; }
+[data-state='catch'] .fx-sheet-loop { animation: fx-drop 1.25s linear both; }
+[data-state='catch'] .fx-head { translate: 0 -7px; }
+[data-state='catch'] .fx-head-loop { animation: fx-look-up 1.25s var(--fox-ease) both; }
+[data-state='catch'] .fx-body-loop { animation: fx-catch-body 1.25s var(--fox-ease) both; }
+[data-state='catch'] .fx-eye { translate: 0 0; }
+[data-state='catch'] .fx-eye-loop { animation: fx-watch 1.25s var(--fox-ease) both; }
+[data-state='catch'] .fx-ear { rotate: -4deg; }
+[data-state='catch'] .fx-brow { translate: 0 -4px; }
+[data-state='catch'] .fx-mouth-smile { opacity: 0; }
+[data-state='catch'] .fx-mouth-open { opacity: 1; }
+[data-state='catch'] .fx-seg-loop { animation-duration: 1.2s; }
+@keyframes fx-drop {
+  0% { transform: translate(-40px, -205px) rotate(30deg); opacity: 0; animation-timing-function: ease-in-out; }
+  10% { opacity: 1; }
+  28% { transform: translate(34px, -160px) rotate(-24deg); animation-timing-function: ease-in-out; }
+  56% { transform: translate(-10px, -52px) rotate(16deg); animation-timing-function: ease-in; }
+  68% { transform: translateY(9px) rotate(-4deg); }
+  82% { transform: translateY(-3px); }
+  100% { transform: none; }
+}
+@keyframes fx-reach { 0% { transform: rotate(-30deg); } 30%, 54% { transform: rotate(38deg) scale(1, 1.5); } 68% { transform: rotate(-9deg); } 82% { transform: rotate(3deg); } 100% { transform: none; } }
+@keyframes fx-reach-fore { 0% { transform: none; } 30%, 54% { transform: rotate(16deg) scale(1, 0.8); } 68% { transform: rotate(-6deg); } 100% { transform: none; } }
+@keyframes fx-look-up { 0% { transform: translateY(8px); } 30%, 54% { transform: translateY(-6px) rotate(-2deg); } 69% { transform: translateY(9px); } 84% { transform: translateY(-2px); } 100% { transform: none; } }
+@keyframes fx-catch-body { 15% { transform: scale(1.04, 0.95); } 45% { transform: scale(0.97, 1.04); } 69% { transform: scale(1.05, 0.94); } 85% { transform: scale(0.99, 1.01); } 100% { transform: none; } }
+@keyframes fx-watch { 0% { transform: translate(-3px, -5px); } 28% { transform: translate(4px, -5px); } 56% { transform: translate(-1px, -3px); } 72%, 100% { transform: translate(0, 4px); } }
+
+/* read: glasses on, eyes run along the lines */
+[data-state='read'] .fx-glasses { opacity: 1; translate: 0 0; }
+[data-state='read'] .fx-sheet { opacity: 1; translate: 0 34px; scale: 1; }
+[data-state='read'] .fx-sheet-loop { animation: fx-hold 5.2s ease-in-out infinite; }
+[data-state='read'] .fx-arm { rotate: 40deg; scale: 1 0.62; }
+[data-state='read'] .fx-fore { rotate: -6deg; scale: 1 1.25; }
+[data-state='read'] .fx-head { translate: 0 2px; rotate: 2deg; }
+[data-state='read'] .fx-face { translate: 0 3px; }
+[data-state='read'] .fx-eye { translate: 0 4px; }
+[data-state='read'] .fx-eye-loop { animation: fx-scan 2.6s linear infinite; }
+[data-state='read'] .fx-ear { rotate: 4deg; }
+[data-state='read'] .fx-brow { translate: 0 -3px; }
+@keyframes fx-scan { 0% { transform: none; } 6% { transform: translateX(-4.5px); } 24% { transform: translateX(-1.5px); } 30% { transform: translateX(0); } 50% { transform: translateX(4.5px); } 57% { transform: translate(-4.5px, 1px); } 92% { transform: translate(4px, 1px); } 100% { transform: none; } }
+@keyframes fx-hold { 50% { transform: translateY(-2px) rotate(-0.8deg); } }
+
+/* search: nose first into the files */
+[data-state='search'] .fx-stack { opacity: 1; translate: 0 0; }
+[data-state='search'] .fx-stack-loop { animation: fx-rattle 0.9s ease-in-out infinite; }
+[data-state='search'] .fx-head { translate: 0 46px; }
+[data-state='search'] .fx-head-loop { animation: fx-sniff-along 3.6s ease-in-out infinite; }
+[data-state='search'] .fx-body { scale: 1.03 0.94; }
+[data-state='search'] .fx-snout { animation: fx-sniff 0.45s ease-in-out infinite; }
+[data-state='search'] .fx-eye { translate: 0 4px; }
+[data-state='search'] .fx-eye-loop { animation: fx-sniff-eyes 3.6s ease-in-out infinite; }
+[data-state='search'] .fx-face { translate: 0 4px; }
+[data-state='search'] .fx-arms { opacity: 0; }
+[data-state='search'] .fx-grip { animation: fx-dig 0.9s ease-in-out infinite; }
+[data-state='search'] .fx-grip-r { animation-delay: -0.45s; }
+[data-state='search'] .fx-ear { rotate: 3deg; }
+[data-state='search'] .fx-seg-loop { animation-duration: 1.4s; }
+[data-state='search'] .fx-flying-a { animation: fx-toss-a 2.7s linear infinite; }
+[data-state='search'] .fx-flying-b { animation: fx-toss-b 2.7s linear 1.35s infinite; }
+@keyframes fx-rattle { 25% { transform: rotate(0.5deg); } 75% { transform: rotate(-0.5deg); } }
+@keyframes fx-sniff { 50% { transform: translateY(-2.5px) scale(1.05, 0.95); } }
+@keyframes fx-sniff-along { 25% { transform: translateX(-13px) rotate(-5deg); } 50% { transform: translateY(5px); } 75% { transform: translateX(13px) rotate(5deg); } }
+@keyframes fx-sniff-eyes { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes fx-dig { 0%, 45%, 100% { transform: none; } 20% { transform: translate(-6px, -11px) rotate(-16deg); } 32% { transform: translate(4px, -5px) rotate(8deg); } }
+@keyframes fx-toss-a {
+  0% { transform: translate(-70px, 0) rotate(0deg); opacity: 0; animation-timing-function: ease-out; }
+  6% { opacity: 1; }
+  28% { transform: translate(-112px, -130px) rotate(-70deg); animation-timing-function: ease-in-out; }
+  44% { transform: translate(-128px, -70px) rotate(-30deg); animation-timing-function: ease-in-out; }
+  58% { transform: translate(-112px, -10px) rotate(-85deg); opacity: 1; }
+  66%, 100% { transform: translate(-108px, 22px) rotate(-90deg); opacity: 0; }
+}
+@keyframes fx-toss-b {
+  0% { transform: translate(70px, 0) rotate(0deg); opacity: 0; animation-timing-function: ease-out; }
+  6% { opacity: 1; }
+  28% { transform: translate(108px, -150px) rotate(60deg); animation-timing-function: ease-in-out; }
+  44% { transform: translate(132px, -84px) rotate(25deg); animation-timing-function: ease-in-out; }
+  58% { transform: translate(116px, -12px) rotate(80deg); opacity: 1; }
+  66%, 100% { transform: translate(112px, 22px) rotate(90deg); opacity: 0; }
+}
+
+/* joy: two hops, then a wagging glow */
+[data-state='joy'] .fx-figure-loop { animation: fx-hop 0.95s linear 2; }
+[data-state='joy'] .fx-shadow-loop { animation: fx-hop-shadow 0.95s linear 2; }
+[data-state='joy'] .fx-arm { rotate: 96deg; }
+[data-state='joy'] .fx-arm-loop { animation: fx-cheer 0.95s ease-in-out infinite; }
+[data-state='joy'] .fx-fore { rotate: 34deg; }
+[data-state='joy'] .fx-eye-open, [data-state='joy'] .fx-mouth-smile { opacity: 0; }
+[data-state='joy'] .fx-eye-happy, [data-state='joy'] .fx-mouth-open { opacity: 1; }
+[data-state='joy'] .fx-brow { translate: 0 -5px; }
+[data-state='joy'] .fx-ear-loop { animation: fx-ear-flop 0.95s ease-in-out 2; }
+[data-state='joy'] .fx-seg-loop { animation-name: fx-wag; animation-duration: 0.62s; }
+[data-state='joy'] .fx-sparks { opacity: 1; }
+.fx-spark { transform-box: fill-box; transform-origin: center; }
+[data-state='joy'] .fx-spark { animation: fx-twinkle 1.9s ease-in-out infinite; }
+[data-state='joy'] .fx-spark-b { animation-delay: 0.35s; }
+[data-state='joy'] .fx-spark-c { animation-delay: 0.7s; }
+@keyframes fx-hop {
+  0% { transform: none; animation-timing-function: ease-out; }
+  20% { transform: scale(1.07, 0.88); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  48% { transform: translateY(-32px) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
+  70% { transform: scale(0.97, 1.05); animation-timing-function: ease-out; }
+  80% { transform: scale(1.07, 0.9); animation-timing-function: ease-in-out; }
+  92% { transform: scale(0.99, 1.02); }
+  100% { transform: none; }
+}
+@keyframes fx-hop-shadow { 20%, 70% { transform: none; } 48% { transform: scale(0.72); } }
+@keyframes fx-cheer { 50% { transform: rotate(14deg); } }
+@keyframes fx-ear-flop { 20% { transform: rotate(8deg); } 40% { transform: rotate(16deg); } 62% { transform: rotate(-9deg); } 82% { transform: rotate(12deg); } }
+@keyframes fx-wag { 25% { transform: rotate(2.8deg); } 75% { transform: rotate(-2.8deg); } }
+@keyframes fx-twinkle { 0%, 100% { transform: scale(0.3) rotate(0deg); opacity: 0; } 35%, 60% { transform: scale(1) rotate(20deg); opacity: 1; } }
+
+/* confused: head to one side, ears down */
+[data-state='confused'] .fx-head { translate: 2px 5px; rotate: 13deg; }
+[data-state='confused'] .fx-head-loop { animation: fx-ponder 4.2s ease-in-out infinite; }
+[data-state='confused'] .fx-ear-l { rotate: 50deg; }
+[data-state='confused'] .fx-ear-r { rotate: 47deg; }
+[data-state='confused'] .fx-brow-l { rotate: -14deg; translate: 0 -7px; }
+[data-state='confused'] .fx-brow-r { rotate: 16deg; translate: 0 2px; }
+[data-state='confused'] .fx-mouth-smile { opacity: 0; }
+[data-state='confused'] .fx-mouth-wavy, [data-state='confused'] .fx-question { opacity: 1; }
+[data-state='confused'] .fx-tail { rotate: 86deg; scale: 0.8; --fox-tail-base: 1deg; --fox-tail-mid: -4deg; --fox-tail-tip: -13deg; }
+.fx-question-mark { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-state='confused'] .fx-question-mark { animation: fx-wonder 2.1s ease-in-out infinite; }
+@keyframes fx-ponder { 50% { transform: rotate(3deg) translateY(1.5px); } }
+@keyframes fx-wonder { 25% { transform: rotate(7deg) translateY(-3px); } 75% { transform: rotate(-7deg); } }
+
+/* tip: holds up the sign */
+[data-state='tip'] .fx-figure { translate: 16px 0; }
+[data-state='tip'] .fx-sign { opacity: 1; translate: 0 0; rotate: -8deg; scale: 1; }
+[data-state='tip'] .fx-sign-loop { animation: fx-sign 3s ease-in-out infinite; }
+[data-state='tip'] .fx-arm-l { rotate: 112deg; }
+[data-state='tip'] .fx-arm-l-loop { animation: fx-sign-arm 3s ease-in-out infinite; }
+[data-state='tip'] .fx-fore-l { rotate: -26deg; }
+[data-state='tip'] .fx-tail { --fox-tail-base: -10deg; }
+[data-state='tip'] .fx-head { rotate: 5deg; translate: 4px 0; }
+[data-state='tip'] .fx-brow { translate: 0 -5px; }
+[data-state='tip'] .fx-mouth-smile { opacity: 0; }
+[data-state='tip'] .fx-mouth-open { opacity: 1; }
+@keyframes fx-sign { 50% { transform: translateY(-5px) rotate(2.5deg); } }
+@keyframes fx-sign-arm { 50% { transform: rotate(5deg); } }
+
+/* Small mark: the same states, told by the head alone */
+.fox-mark :is(.fx-eye-happy, .fx-eye-closed) { stroke-width: 9; }
+.fox-mark :is(.fx-lens, .fx-rim) { stroke-width: 9; }
+.fox-mark[data-state] .fx-head { translate: 0 0; }
+.fox-mark[data-state] .fx-head-loop { animation: none; }
+.fox-mark[data-state='sleep'] .fx-head { translate: 0 8px; rotate: -8deg; }
+.fox-mark[data-state='sleep'] .fx-ear { rotate: 14deg; }
+.fox-mark[data-state='confused'] .fx-head { rotate: 12deg; }
+.fox-mark[data-state='catch'] .fx-head-loop { animation: fx-nod 0.7s ease-in-out 2; }
+.fox-mark[data-state='joy'] .fx-head-loop { animation: fx-nod 0.5s ease-in-out 3; }
+.fox-mark[data-state='search'] .fx-head-loop { animation: fx-sniff-along 1.8s ease-in-out infinite; }
+.fox-mark[data-state='read'] .fx-glasses { translate: 0 0; }
+@keyframes fx-nod { 35% { transform: translateY(-12px); } 70% { transform: translateY(5px); } }
+
+/* Hidden tab */
+.fox[data-paused] * { animation-play-state: paused !important; }
+
+/* Still poses: every state reads without motion */
+@media (prefers-reduced-motion: reduce) {
+  .fox, .fox * { animation: none !important; transition: none !important; }
+}
+
+/* Helper and button take their colors from the surrounding text color, so they fit any theme. */
+.fox-helper { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; font-size: 0.875rem; line-height: 1.4; }
+.fox-helper-live { align-self: stretch; }
+.fox-tip {
+  position: relative;
+  margin-bottom: 0.625rem;
+  padding: 0.75rem 2.25rem 0.5rem 0.875rem;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, #f78f42 12%, transparent);
+  animation: fx-tip-in 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.fox-tip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.4375rem;
+  width: 0.75rem;
+  height: 0.4375rem;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  translate: -50% 0;
+}
+.fox-tip p { margin: 0; overflow-wrap: anywhere; }
+.fox-tip-actions { display: flex; flex-wrap: wrap; column-gap: 0.875rem; margin-top: 0.25rem; }
+.fox-tip-actions > * { padding: 0.25rem 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.8125rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.fox-tip-actions > a { font-weight: 600; }
+.fox-tip-actions > button { opacity: 0.8; }
+.fox-tip-close { position: absolute; top: 0.375rem; right: 0.375rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: 0.5rem; background: none; color: inherit; cursor: pointer; }
+.fox-tip-close:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.fox-helper-ask { display: flex; flex-direction: column; align-items: center; padding: 0.25rem 0.75rem 0.375rem; border: 0; border-radius: 1rem; background: none; color: inherit; font: inherit; cursor: pointer; }
+.fox-helper-label { padding: 0.125rem 0.625rem; border-radius: 99px; font-weight: 600; }
+.fox-helper-ask:hover .fox-helper-label { background: color-mix(in srgb, #f78f42 26%, transparent); }
+.fox-helper-note { margin: 0; text-align: center; font-size: 0.8125rem; opacity: 0.8; }
+.fox-button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0.25rem; border: 0; background: none; color: inherit; font: inherit; font-size: 0.6875rem; cursor: pointer; }
+.fox-button[aria-current='page'] { font-weight: 700; }
+.fox-button-icon { position: relative; display: grid; }
+.fox-button-dot { position: absolute; top: -0.125rem; right: -0.25rem; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: #d23a2a; }
+.fox-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is(.fox-tip-actions > *, .fox-tip-close, .fox-helper-ask, .fox-button):focus-visible { outline: 2px solid #dd6420; outline-offset: 2px; }
+@keyframes fx-tip-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .fox-tip { animation: none; } }

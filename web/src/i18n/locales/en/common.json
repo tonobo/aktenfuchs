@@ -1,0 +1,22 @@
+{
+  "add": "Add",
+  "back": "Back",
+  "cancel": "Cancel",
+  "close": "Close",
+  "create": "Create",
+  "createNamed": "Create “{{name}}”",
+  "delete": "Delete",
+  "done": "Done",
+  "edit": "Edit",
+  "loading": "Loading …",
+  "loadMore": "Load more",
+  "more": "More",
+  "noMatches": "No matches",
+  "notifications": "Notifications",
+  "remove": "Remove",
+  "retry": "Try again",
+  "save": "Save",
+  "share": "Share",
+  "undoKey": "Press Z to undo.",
+  "undo": "Undo"
+}

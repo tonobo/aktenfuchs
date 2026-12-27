@@ -1,0 +1,397 @@
+# promtool test rules, run by deploy/check.sh, which extracts rules.yml.
+rule_files: [rules.yml]
+evaluation_interval: 5m
+tests:
+  - name: numbers from the database are not added up across pods
+    interval: 1m
+    input_series:
+      - {series: 'aktenfuchs_database_up{instance="web"}', values: '1x60'}
+      - {series: 'aktenfuchs_database_up{instance="worker"}', values: '1x60'}
+      - {series: 'aktenfuchs_job_oldest_queued_seconds{kind="process",instance="web"}', values: '1000x60'}
+      - {series: 'aktenfuchs_job_oldest_queued_seconds{kind="process",instance="worker"}', values: '1000x60'}
+      - {series: 'aktenfuchs_job_oldest_queued_seconds{kind="embed",instance="web"}', values: '1801x60'}
+      - {series: 'aktenfuchs_job_oldest_queued_seconds{kind="embed",instance="worker"}', values: '1801x60'}
+    alert_rule_test:
+      - {eval_time: 30m, alertname: AktenfuchsDown, exp_alerts: []}
+      - {eval_time: 30m, alertname: AktenfuchsDatabaseUnreachable, exp_alerts: []}
+      - eval_time: 30m
+        alertname: AktenfuchsQueueStuck
+        exp_alerts:
+          - exp_labels: {severity: warning, kind: embed}
+            exp_annotations:
+              summary: Jobs of kind embed are waiting
+              description: "The oldest one has been due for 30m 1s. Is the worker running, and does the AI provider answer?"
+
+  - name: an old dead job is no news
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_job_results_total{kind="webhook",result="dead",instance="worker"}', values: '0x12 1x600'}
+      - {series: 'aktenfuchs_job_results_total{kind="process",result="dead",instance="worker"}', values: '3x612'}
+      - {series: 'aktenfuchs_job_results_total{kind="process",result="ok",instance="worker"}', values: '0+1x612'}
+      - {series: 'aktenfuchs_jobs{kind="webhook",state="dead",instance="worker"}', values: '0x12 1x600'}
+    alert_rule_test:
+      - {eval_time: 1h, alertname: AktenfuchsJobsDead, exp_alerts: []}
+      - eval_time: 12h
+        alertname: AktenfuchsJobsDead
+        exp_alerts:
+          - exp_labels: {severity: warning, kind: webhook}
+            exp_annotations:
+              summary: Jobs of kind webhook gave up
+              description: "About 1 in the last day. The settings of the app show the reason and a button to repeat them, to whom they belong. Those for documents are tried again now and then."
+      - {eval_time: 26h, alertname: AktenfuchsJobsDead, exp_alerts: []}
+
+  - name: one role is gone, one crashes in circles, one hangs
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_database_up{role="web",instance="web"}', values: '1x200'}
+      - {series: 'aktenfuchs_database_up{role="worker",instance="worker"}', values: '1x12 _x188'}
+      - {series: 'aktenfuchs_database_up{role="ingest",instance="ingest"}', values: '1x200'}
+      - {series: 'aktenfuchs_background_restarts_total{name="smtp",instance="ingest"}', values: '0x12 0+5x188'}
+      - {series: 'aktenfuchs_background_restarts_total{name="events",instance="web"}', values: '0x12 1x188'}
+      - {series: 'aktenfuchs_periodic_last_run_timestamp_seconds{task="ingest.sweep",instance="web"}', values: '0x200'}
+      - {series: 'aktenfuchs_periodic_last_run_timestamp_seconds{task="core.cleanup",instance="web"}', values: '0+300x200'}
+      - {series: 'aktenfuchs_periodic_last_run_timestamp_seconds{task="integrity",instance="web"}', values: '0x200'}
+    alert_rule_test:
+      - {eval_time: 1h, alertname: AktenfuchsRoleDown, exp_alerts: []}
+      - {eval_time: 1h, alertname: AktenfuchsRestartsWork, exp_alerts: []}
+      - {eval_time: 6h, alertname: AktenfuchsPeriodicTaskLate, exp_alerts: []}
+      - {eval_time: 2h, alertname: AktenfuchsDown, exp_alerts: []}
+      - eval_time: 2h
+        alertname: AktenfuchsRoleDown
+        exp_alerts:
+          - exp_labels: {severity: critical, role: worker}
+            exp_annotations:
+              summary: aktenfuchs runs without the role worker
+              description: Without web nobody can open aktenfuchs, without the worker nothing is processed, cleaned up or backed up, without ingest no mail, printer or folder delivers anything.
+      - eval_time: 3h
+        alertname: AktenfuchsRestartsWork
+        exp_alerts:
+          - exp_labels: {severity: warning, name: smtp}
+            exp_annotations:
+              summary: The part smtp fails again and again
+              description: "It was started about 30 times in 30 minutes. The log names the reason."
+      - eval_time: 7h
+        alertname: AktenfuchsPeriodicTaskLate
+        exp_alerts:
+          - exp_labels: {severity: warning, task: ingest.sweep}
+            exp_annotations:
+              summary: The task ingest.sweep does not run
+              description: "Its last run ended 7h 0m 0s ago. Is the worker running, or does the task hang? A restart of the worker ends it."
+
+  - name: one process with all roles, or no label for the role
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_database_up{instance="all"}', values: '1x20'}
+    alert_rule_test:
+      - {eval_time: 1h, alertname: AktenfuchsRoleDown, exp_alerts: []}
+
+  - name: the cap for AI and the disk of the database
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_ai_cap_cost{instance="web"}', values: '39x12 41x20'}
+      - {series: 'aktenfuchs_ai_cap_cost{instance="worker"}', values: '39x12 41x20'}
+      - {series: 'aktenfuchs_ai_cap{instance="web"}', values: '50x32'}
+      - {series: 'aktenfuchs_database_transaction_id_age{instance="web"}', values: '200000000x12 1100000000x20'}
+      - {series: 'kubelet_volume_stats_available_bytes{namespace="a",persistentvolumeclaim="aktenfuchs-db-1"}', values: '20x12 10x20'}
+      - {series: 'kubelet_volume_stats_capacity_bytes{namespace="a",persistentvolumeclaim="aktenfuchs-db-1"}', values: '100x32'}
+      - {series: 'kubelet_volume_stats_available_bytes{namespace="a",persistentvolumeclaim="something"}', values: '1x32'}
+      - {series: 'kubelet_volume_stats_capacity_bytes{namespace="a",persistentvolumeclaim="something"}', values: '100x32'}
+    alert_rule_test:
+      - {eval_time: 1h, alertname: AktenfuchsAICapNear, exp_alerts: []}
+      - {eval_time: 1h, alertname: AktenfuchsDatabaseDiskFull, exp_alerts: []}
+      - {eval_time: 1h, alertname: AktenfuchsDatabaseVacuum, exp_alerts: []}
+      - eval_time: 90m
+        alertname: AktenfuchsAICapNear
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: The monthly cap for AI is nearly reached
+              description: "82% of the cap for the whole installation are used. Then documents wait for the AI until next month. The administration of the app shows who uses how much, and changes the cap."
+      - eval_time: 90m
+        alertname: AktenfuchsDatabaseDiskFull
+        exp_alerts:
+          - exp_labels: {severity: critical, namespace: a, persistentvolumeclaim: aktenfuchs-db-1}
+            exp_annotations:
+              summary: The disk of the database fills up
+              description: "10% of aktenfuchs-db-1 are free. Postgres stops when nothing is left. Enlarge the volume, and stop an import until then."
+      - eval_time: 150m
+        alertname: AktenfuchsDatabaseVacuum
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Postgres does not clean up old transactions
+              description: "The oldest one is 1.1G transactions old. At 2 billion Postgres takes no more changes. Look for a transaction or a replication slot that is stuck."
+
+  - name: nobody has ever set up a backup
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_backup_targets{instance="web"}', values: '0x900'}
+      - {series: 'aktenfuchs_backup_expected{instance="web"}', values: '0x900'}
+      - {series: 'aktenfuchs_backup_ended{instance="web"}', values: '0x600 1x300'} # after 50 hours an admin wants none
+      - {series: 'aktenfuchs_documents{status="filed",instance="web"}', values: '0x12 5x888'}
+      - {series: 'aktenfuchs_documents{status="inbox",instance="web"}', values: '0x900'}
+    alert_rule_test:
+      - {eval_time: 24h, alertname: AktenfuchsBackupNever, exp_alerts: []}
+      - eval_time: 26h
+        alertname: AktenfuchsBackupNever
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: There is no backup
+              description: The documents exist only in the database. Set up a backup as in docs/backup.md. If another program makes one, run "aktenfuchs backup end".
+      - {eval_time: 3d, alertname: AktenfuchsBackupNever, exp_alerts: []}
+
+  - name: no process answers
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: AktenfuchsDown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: aktenfuchs delivers no metrics
+              description: No process of aktenfuchs has answered for 10 minutes.
+
+  - name: only mailboxes are fetched on a schedule
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_channel_last_success_timestamp_seconds{channel="a",kind="imap"}', values: '0x100'}
+      - {series: 'aktenfuchs_channel_last_success_timestamp_seconds{channel="b",kind="watch"}', values: '0x100'}
+      - {series: 'aktenfuchs_channel_last_success_timestamp_seconds{channel="c",kind="jmap"}', values: '0+300x100'}
+    alert_rule_test:
+      - {eval_time: 6h, alertname: AktenfuchsMailFetchStale, exp_alerts: []}
+      - eval_time: 7h
+        alertname: AktenfuchsMailFetchStale
+        exp_alerts:
+          - exp_labels: {severity: warning, channel: a, kind: imap}
+            exp_annotations:
+              summary: A mailbox (imap) has not been fetched
+              description: "Channel a was last fetched 7h 0m 0s ago. Is the ingest role running?"
+
+  - name: the AI provider fails, counted over all pods
+    interval: 1m
+    input_series:
+      - {series: 'aktenfuchs_ai_requests_total{provider="hetzner",model="m",result="ok",instance="web"}', values: '0+1x120'}
+      - {series: 'aktenfuchs_ai_requests_total{provider="hetzner",model="m",result="error",instance="worker"}', values: '0+1x120'}
+      - {series: 'aktenfuchs_ai_requests_total{provider="mistral",model="o",result="ok",instance="worker"}', values: '0+9x120'}
+      - {series: 'aktenfuchs_ai_requests_total{provider="mistral",model="o",result="rate_limited",instance="worker"}', values: '0+1x120'}
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: AktenfuchsAIErrors
+        exp_alerts:
+          - exp_labels: {severity: warning, provider: hetzner}
+            exp_annotations:
+              summary: The AI provider hetzner fails
+              description: "50% of the requests failed or were limited. Documents still arrive and are processed later. Check the key, its cost limit and the status of the provider."
+
+  # The check runs on worker a at 1 h and finds damage. The worker restarts at
+  # 2 h: the result is gone, the time is 0. At 25 h worker b checks and all is well.
+  - name: a restart hides no damage and a clean check ends the alert
+    interval: 1h
+    input_series:
+      - {series: 'aktenfuchs_integrity_errors{check="hash",instance="a"}', values: '_ 3 _x40'}
+      - {series: 'aktenfuchs_integrity_last_run_timestamp_seconds{instance="a"}', values: '0 3600 0x40'}
+      - {series: 'aktenfuchs_integrity_errors{check="hash",instance="b"}', values: '_x24 0x20'}
+      - {series: 'aktenfuchs_integrity_last_run_timestamp_seconds{instance="b"}', values: '0x24 90000x20'}
+    alert_rule_test:
+      - eval_time: 10h
+        alertname: AktenfuchsIntegrityErrors
+        exp_alerts:
+          - exp_labels: {severity: critical, check: hash}
+            exp_annotations:
+              summary: The integrity check (hash) found 3 problems
+              description: "Run \"aktenfuchs check\" for details and keep the backups from before today. See docs/backup.md."
+      - {eval_time: 26h, alertname: AktenfuchsIntegrityErrors, exp_alerts: []}
+      - {eval_time: 40h, alertname: AktenfuchsIntegrityCheckMissing, exp_alerts: []}
+
+  - name: the cost of the month adds up models, not pods and windows
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_ai_usage_cost{feature="chat",provider="hetzner",model="n",currency="EUR",window="month",instance="web"}', values: '3x24 5x100'}
+      - {series: 'aktenfuchs_ai_usage_cost{feature="chat",provider="hetzner",model="n",currency="EUR",window="month",instance="worker"}', values: '3x24 5x100'}
+      - {series: 'aktenfuchs_ai_usage_cost{feature="embed",provider="hetzner",model="b",currency="EUR",window="month",instance="web"}', values: '4x124'}
+      - {series: 'aktenfuchs_ai_usage_cost{feature="embed",provider="hetzner",model="b",currency="EUR",window="total",instance="web"}', values: '90x124'}
+      - {series: 'aktenfuchs_ai_usage_cost{feature="ocr",provider="mistral",model="o",currency="USD",window="month",instance="web"}', values: '7x124'}
+    alert_rule_test:
+      - {eval_time: 2h, alertname: AktenfuchsAICostNearLimit, exp_alerts: []}
+      - eval_time: 4h
+        alertname: AktenfuchsAICostNearLimit
+        exp_alerts:
+          - exp_labels: {severity: warning, provider: hetzner, currency: EUR}
+            exp_annotations:
+              summary: AI cost of hetzner is close to the limit
+              description: "About 9 EUR since the first of the month, estimated by aktenfuchs. At the limit the provider refuses requests."
+
+  - name: certificate, disk, connections and numbers
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_smtp_certificate_expiry_timestamp_seconds{instance="ingest"}', values: '619200x100'} # 7 days and 4 hours
+      - {series: 'aktenfuchs_smtp_certificate_expiry_timestamp_seconds{instance="web"}', values: '0x100'} # receives no mail
+      - {series: 'aktenfuchs_temp_bytes{state="free",instance="worker"}', values: '50x24 4x100'}
+      - {series: 'aktenfuchs_temp_bytes{state="total",instance="worker"}', values: '100x124'}
+      - {series: 'aktenfuchs_temp_bytes{state="free",instance="web"}', values: '50x124'}
+      - {series: 'aktenfuchs_temp_bytes{state="total",instance="web"}', values: '100x124'}
+      - {series: 'aktenfuchs_database_connections{state="idle",instance="web"}', values: '45x24 90x100'}
+      - {series: 'aktenfuchs_database_connections{state="idle",instance="worker"}', values: '45x24 90x100'}
+      - {series: 'aktenfuchs_database_connections{state="active",instance="web"}', values: '5x124'}
+      - {series: 'aktenfuchs_database_connections_max{instance="web"}', values: '100x124'}
+      - {series: 'aktenfuchs_metrics_group_up{group="ai",instance="web"}', values: '1x24 0x100'}
+      - {series: 'aktenfuchs_metrics_group_up{group="ai",instance="worker"}', values: '1x24 0x100'}
+      - {series: 'aktenfuchs_metrics_group_up{group="use",instance="web"}', values: '0x124'}
+      - {series: 'aktenfuchs_metrics_group_up{group="use",instance="worker"}', values: '1x124'}
+    alert_rule_test:
+      - {eval_time: 2h, alertname: AktenfuchsMailCertificateEnds, exp_alerts: []}
+      - {eval_time: 2h, alertname: AktenfuchsTempDiskFull, exp_alerts: []}
+      - {eval_time: 2h, alertname: AktenfuchsDatabaseConnections, exp_alerts: []}
+      - {eval_time: 2h, alertname: AktenfuchsNumbersMissing, exp_alerts: []}
+      - eval_time: 6h
+        alertname: AktenfuchsMailCertificateEnds
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: The certificate for receiving mail ends soon
+              description: "In 6d 22h 0m 0s printers stop sending documents. It should have been renewed by now."
+      - eval_time: 6h
+        alertname: AktenfuchsTempDiskFull
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: worker}
+            exp_annotations:
+              summary: There is hardly any space for temporary files
+              description: "4% are free at worker. Uploads and the reading of documents fail when nothing is left."
+      - eval_time: 6h
+        alertname: AktenfuchsDatabaseConnections
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: Postgres is running out of connections
+              description: "aktenfuchs uses 95% of what Postgres allows. At the limit requests fail."
+      - eval_time: 6h
+        alertname: AktenfuchsNumbersMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, group: ai}
+            exp_annotations:
+              summary: Numbers of the group ai cannot be read
+              description: Alerts and dashboards that use them see nothing. The log names the reason.
+
+  - name: a backup that is late, damaged, unprotected and never opened
+    interval: 5m
+    input_series: # time starts at 0; the last proof was 29 days before
+      - {series: 'aktenfuchs_backup_targets{instance="web"}', values: '1x900'}
+      - {series: 'aktenfuchs_backup_last_success_timestamp_seconds{target="t",instance="web"}', values: '0x480 144000x900'}
+      - {series: 'aktenfuchs_backup_last_success_timestamp_seconds{target="t",instance="worker"}', values: '0x480 144000x900'}
+      - {series: 'aktenfuchs_backup_last_check_timestamp_seconds{target="t",instance="web"}', values: '0x900'}
+      - {series: 'aktenfuchs_backup_last_proof_timestamp_seconds{target="t",instance="web"}', values: '-2505600x900'}
+      - {series: 'aktenfuchs_backup_protected{target="t",instance="web"}', values: '1x120 0x900'}
+      - {series: 'aktenfuchs_backup_problem{target="t",check="hidden",instance="web"}', values: '0x120 1x900'}
+      - {series: 'aktenfuchs_backup_problem{target="t",check="lock",instance="web"}', values: '0x900'}
+    alert_rule_test:
+      - {eval_time: 36h, alertname: AktenfuchsBackupLate, exp_alerts: []}
+      - eval_time: 40h
+        alertname: AktenfuchsBackupLate
+        exp_alerts:
+          - exp_labels: {severity: critical, target: t}
+            exp_annotations:
+              summary: There is no new backup
+              description: "The last one is 1d 16h 0m 0s old (target t). \"aktenfuchs backup status\" shows the reason."
+      - {eval_time: 42h, alertname: AktenfuchsBackupLate, exp_alerts: []}
+      - {eval_time: 47h, alertname: AktenfuchsBackupCheckMissing, exp_alerts: []}
+      - eval_time: 50h
+        alertname: AktenfuchsBackupCheckMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, target: t}
+            exp_annotations:
+              summary: Nobody looks after the backup
+              description: "The last check of target t is 2d 2h 0m 0s old, so changes there go unnoticed. The log of the worker names the reason."
+      - {eval_time: 9h, alertname: AktenfuchsBackupProblem, exp_alerts: []}
+      - eval_time: 13h
+        alertname: AktenfuchsBackupProblem
+        exp_alerts:
+          - exp_labels: {severity: critical, target: t, check: hidden}
+            exp_annotations:
+              summary: "The check of the backup found something (hidden)"
+              description: "Look at \"aktenfuchs backup status\" (target t) and see docs/backup.md before you delete anything. It can be an attack."
+      - {eval_time: 9h, alertname: AktenfuchsBackupUnprotected, exp_alerts: []}
+      - eval_time: 14h
+        alertname: AktenfuchsBackupUnprotected
+        exp_alerts:
+          - exp_labels: {severity: warning, target: t}
+            exp_annotations:
+              summary: The backup can be deleted
+              description: "Target t does not protect what is stored there. Somebody with the keys of this server could delete it."
+      - {eval_time: 23h, alertname: AktenfuchsBackupNotProved, exp_alerts: []}
+      - eval_time: 2d
+        alertname: AktenfuchsBackupNotProved
+        exp_alerts:
+          - exp_labels: {severity: warning, target: t}
+            exp_annotations:
+              summary: Nobody has opened the backup for a long time
+              description: "The last proof for target t is 31d 0h 0m 0s old. Run \"aktenfuchs backup verify\" with a recovery key and enter its code."
+      - {eval_time: 3d, alertname: AktenfuchsBackupGone, exp_alerts: []}
+
+  - name: the only target disappears
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_backup_targets{instance="web"}', values: '1x120 0x3000'}
+      - {series: 'aktenfuchs_backup_expected{instance="web"}', values: '1x3120'}
+    alert_rule_test:
+      - {eval_time: 10h, alertname: AktenfuchsBackupGone, exp_alerts: []}
+      - eval_time: 13h
+        alertname: AktenfuchsBackupGone
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Backups are switched off
+              description: Somebody has set up a backup, and now no target is switched on. If that is right, run "aktenfuchs backup end".
+      - eval_time: 10d # it does not end by itself
+        alertname: AktenfuchsBackupGone
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: Backups are switched off
+              description: Somebody has set up a backup, and now no target is switched on. If that is right, run "aktenfuchs backup end".
+
+  - name: locks run out, and steps after the snapshot fail
+    interval: 5m
+    input_series: # the lock ends after 30 days
+      - {series: 'aktenfuchs_backup_lock_until_timestamp_seconds{target="t",instance="web"}', values: '2592000x900'}
+      - {series: 'aktenfuchs_backup_failing{target="t",instance="web"}', values: '0x12 1x900'}
+      - {series: 'aktenfuchs_periodic_failing{task="sweep",instance="web"}', values: '0x12 1x900'}
+      - {series: 'aktenfuchs_periodic_failing{task="other",instance="web"}', values: '0x900'}
+    alert_rule_test:
+      - {eval_time: 47h, alertname: AktenfuchsBackupLockShort, exp_alerts: []}
+      - eval_time: 3d
+        alertname: AktenfuchsBackupLockShort
+        exp_alerts:
+          - exp_labels: {severity: critical, target: t}
+            exp_annotations:
+              summary: Locks of the backup run out
+              description: "Something that the snapshots at target t need can be deleted in 27d 0h 0m 0s. \"aktenfuchs backup status\" shows why the lock is not made longer."
+      - {eval_time: 3h, alertname: AktenfuchsBackupFailing, exp_alerts: []}
+      - eval_time: 5h
+        alertname: AktenfuchsBackupFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, target: t}
+            exp_annotations:
+              summary: The backup does not work as it should
+              description: "Making a snapshot, looking after old ones or the check fails for target t. \"aktenfuchs backup status\" shows the step and the reason."
+      - {eval_time: 1h, alertname: AktenfuchsPeriodicTaskFailing, exp_alerts: []}
+      - eval_time: 2h
+        alertname: AktenfuchsPeriodicTaskFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, task: sweep}
+            exp_annotations:
+              summary: "The task sweep fails"
+              description: Its last run ended with an error. The log of the worker names it.
+
+  - name: an installation without documents and backups is quiet
+    interval: 5m
+    input_series:
+      - {series: 'aktenfuchs_backup_targets{instance="web"}', values: '0x900'}
+      - {series: 'aktenfuchs_backup_expected{instance="web"}', values: '0x900'}
+    alert_rule_test:
+      - {eval_time: 3d, alertname: AktenfuchsBackupNever, exp_alerts: []}
+      - {eval_time: 3d, alertname: AktenfuchsBackupLate, exp_alerts: []}
+      - {eval_time: 3d, alertname: AktenfuchsBackupGone, exp_alerts: []}
+      - {eval_time: 3d, alertname: AktenfuchsBackupUnprotected, exp_alerts: []}
+      - {eval_time: 3d, alertname: AktenfuchsBackupNotProved, exp_alerts: []}

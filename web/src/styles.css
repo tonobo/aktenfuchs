@@ -1,0 +1,283 @@
+@import 'tailwindcss' source('.');
+@import '@fontsource-variable/instrument-sans/wght.css';
+
+/* See docs/design-system.md for the reasons behind these values. */
+
+/* Zoomed in, or a phone on its side: every line counts, so bars scroll away with the page. */
+@custom-variant low (@media (height < 31.25rem));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --c-canvas: #e4e3dc;
+  --c-sheet: #f7f6f2;
+  --c-card: #ffffff;
+  --c-line: #dddbd1;
+  --c-line-strong: #8a918b;
+  --c-ink: #1f2a26;
+  --c-ink-2: #55605a;
+  --c-ink-3: #69736d;
+  --c-fox: #c24a12;
+  --c-fox-hover: #a93d0b;
+  --c-on-fox: #ffffff;
+  --c-fox-text: #b0410d;
+  --c-fox-soft: #fbe6d8;
+  --c-spruce: #1f6650;
+  --c-spruce-soft: #dcebe2;
+  --c-warn: #8a5a00;
+  --c-warn-soft: #f8ebc9;
+  --c-danger: #b3261e;
+  --c-danger-hover: #951b14;
+  --c-on-danger: #ffffff;
+  --c-danger-soft: #fae1dc;
+  --c-hover: rgb(31 42 38 / 0.06);
+  --c-press: rgb(31 42 38 / 0.1);
+  --c-scrim: rgb(24 32 28 / 0.42);
+  --c-mark: #ffd9a8;
+  --s-card: 0 1px 1px rgb(31 42 38 / 0.05), 0 2px 6px -2px rgb(31 42 38 / 0.08);
+  --s-lift: 0 2px 3px rgb(31 42 38 / 0.06), 0 10px 24px -8px rgb(31 42 38 / 0.18);
+  --s-float: 0 4px 10px rgb(31 42 38 / 0.08), 0 24px 56px -12px rgb(31 42 38 / 0.32);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --c-canvas: #0f1412;
+  --c-sheet: #171d1a;
+  --c-card: #1f2623;
+  --c-line: #303935;
+  --c-line-strong: #76817b;
+  --c-ink: #ecefeb;
+  --c-ink-2: #a9b2ac;
+  --c-ink-3: #8f9993;
+  --c-fox: #ff8a4c;
+  --c-fox-hover: #ffa06c;
+  --c-on-fox: #241006;
+  --c-fox-text: #ff9a62;
+  --c-fox-soft: #40261a;
+  --c-spruce: #7cc7ac;
+  --c-spruce-soft: #1d372e;
+  --c-warn: #e9bd5f;
+  --c-warn-soft: #3a2f17;
+  --c-danger: #ff9b91;
+  --c-danger-hover: #ffb3ab;
+  --c-on-danger: #2d0805;
+  --c-danger-soft: #442220;
+  --c-hover: rgb(236 239 235 / 0.07);
+  --c-press: rgb(236 239 235 / 0.12);
+  --c-scrim: rgb(5 8 7 / 0.64);
+  --c-mark: #7a4a17;
+  --s-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --s-lift: 0 10px 24px -8px rgb(0 0 0 / 0.55);
+  --s-float: 0 0 0 1px rgb(236 239 235 / 0.08), 0 24px 56px -12px rgb(0 0 0 / 0.75);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-canvas: var(--c-canvas);
+  --color-sheet: var(--c-sheet);
+  --color-card: var(--c-card);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-ink-3: var(--c-ink-3);
+  --color-fox: var(--c-fox);
+  --color-fox-hover: var(--c-fox-hover);
+  --color-on-fox: var(--c-on-fox);
+  --color-fox-text: var(--c-fox-text);
+  --color-fox-soft: var(--c-fox-soft);
+  --color-spruce: var(--c-spruce);
+  --color-spruce-soft: var(--c-spruce-soft);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-danger: var(--c-danger);
+  --color-danger-hover: var(--c-danger-hover);
+  --color-on-danger: var(--c-on-danger);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-hover: var(--c-hover);
+  --color-press: var(--c-press);
+  --color-scrim: var(--c-scrim);
+
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.35;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 1.05;
+
+  --radius-*: initial;
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.125rem;
+  --radius-full: 999px;
+
+  --shadow-*: initial;
+  --shadow-card: var(--s-card);
+  --shadow-lift: var(--s-lift);
+  --shadow-float: var(--s-float);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+  --animate-rise: af-rise 220ms var(--ease-out);
+  --animate-fade: af-fade 160ms ease-out;
+  --animate-pop: af-pop 160ms var(--ease-out);
+  --animate-sheet-up: af-sheet-up 300ms var(--ease-out);
+  --animate-sheet-side: af-sheet-side 300ms var(--ease-out);
+  --animate-leave: af-leave 140ms ease-in forwards;
+  --animate-shimmer: af-shimmer 1.6s ease-in-out infinite;
+  --animate-spin: af-spin 800ms linear infinite;
+}
+
+@layer base {
+  :root {
+    /* Space the mobile bar takes. Sticky footers sit at `bottom: var(--bar-h)`. */
+    --bar-size: calc(4.25rem + env(safe-area-inset-bottom));
+    --top-size: calc(3.75rem + env(safe-area-inset-top));
+    --bar-h: var(--bar-size);
+    --top-h: var(--top-size);
+    /* Messages take the place of the search field, where no button of a page can be. */
+    --toast-left: 0.75rem;
+    --toast-width: calc(100vw - 1.5rem);
+    --toast-room: calc(4rem + env(safe-area-inset-top));
+    scrollbar-color: var(--c-line-strong) transparent;
+  }
+  @media (width >= 48rem) {
+    :root {
+      --bar-h: 0px;
+      --top-size: 4.25rem;
+      --toast-left: 6.75rem;
+      --toast-width: min(36rem, calc(100vw - 17.5rem));
+    }
+  }
+  @media (width >= 64rem) {
+    :root { --toast-left: calc(17.5rem + max(0px, (100vw - 91.5rem) / 2)); }
+  }
+  @media (height < 31.25rem) {
+    :root {
+      --bar-h: 0px;
+      --top-h: 0px;
+    }
+  }
+  :root[data-bare] {
+    --toast-left: 3.75rem;
+    --toast-width: min(36rem, calc(100vw - 4.5rem));
+  }
+  html {
+    background: var(--c-canvas);
+    /* A focused field must not end up behind the bars. */
+    scroll-padding-block: calc(var(--top-h) + 1rem) calc(var(--bar-h) + 1rem);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--c-canvas);
+    color: var(--c-ink);
+    font-size: var(--text-base);
+    font-synthesis: none;
+    /* The typeface sets words a little too close at text sizes. */
+    word-spacing: 0.06em;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overflow-wrap: anywhere;
+  }
+  h1, h2, h3 { font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  button, [role='button'], summary, label { touch-action: manipulation; }
+  button:not(:disabled), [role='button'], summary { cursor: pointer; }
+  ::-webkit-search-cancel-button { display: none; }
+  ::selection { background: var(--c-mark); color: var(--c-ink); }
+  mark { background: var(--c-mark); color: inherit; border-radius: 3px; padding: 0 0.1em; }
+  :focus-visible { outline: 2px solid var(--c-fox); outline-offset: 2px; }
+  :focus:not(:focus-visible) { outline: none; }
+}
+
+/* Amounts, dates and counters line up in columns. */
+@utility num { font-variant-numeric: tabular-nums; }
+
+/* Enlarges the touch area of small controls to 44 px without moving the layout. */
+@utility touch {
+  position: relative;
+  &::after { content: ''; position: absolute; inset: 50% auto auto 50%; min-width: 44px; min-height: 44px; width: 100%; height: 100%; translate: -50% -50%; }
+}
+
+/* The index tab: an active navigation entry that joins the content sheet beside it. */
+@utility folder-tab {
+  position: relative;
+  background: var(--c-sheet);
+  border-radius: 0.875rem 0 0 0.875rem;
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 0.875rem;
+    height: 0.875rem;
+    pointer-events: none;
+  }
+  &::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 0.875rem, var(--c-sheet) calc(0.875rem + 0.5px)); }
+  &::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 0.875rem, var(--c-sheet) calc(0.875rem + 0.5px)); }
+}
+
+@keyframes af-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes af-fade { from { opacity: 0; } }
+@keyframes af-pop { from { opacity: 0; transform: scale(0.97); } }
+@keyframes af-sheet-up { from { transform: translateY(100%); } }
+@keyframes af-sheet-side { from { transform: translateX(100%); } }
+@keyframes af-leave { to { opacity: 0; } }
+@keyframes af-shimmer { 50% { opacity: 0.45; } }
+@keyframes af-spin { to { rotate: 1turn; } }
+
+/* The fox brings its own styles; its tip becomes a sheet of paper like everything else here. */
+.fox-helper .fox-tip {
+  border-color: transparent;
+  background: var(--c-card);
+  box-shadow: var(--s-card);
+  &::after { background: var(--c-card); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* A sheet that is made only for the printer, see SecretPaper. */
+.print-only { display: none; }
+@media print {
+  @page { margin: 18mm; }
+  html, body { background: #fff; }
+  body:has(> .print-only) > :not(.print-only) { display: none !important; }
+  .print-only {
+    display: block;
+    color: #000;
+    font-size: 11pt;
+    line-height: 1.5;
+    & h1 { font-size: 16pt; }
+    & h2 { font-size: 13pt; }
+    & .code { width: 60mm; margin: 6mm 0; }
+    & .secret { font-family: ui-monospace, monospace; font-size: 13pt; overflow-wrap: anywhere; margin-bottom: 6mm; }
+    & dl { margin-bottom: 6mm; }
+    & dl div { display: flex; gap: 4mm; }
+    & dt { width: 46mm; flex: none; font-weight: 600; }
+    & dd { overflow-wrap: anywhere; }
+    & p { margin-bottom: 2mm; }
+  }
+}

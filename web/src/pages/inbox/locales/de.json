@@ -1,0 +1,43 @@
+{
+  "title": "Eingang",
+  "waiting_one": "{{count}} Dokument wartet",
+  "waiting_other": "{{count}} Dokumente warten",
+  "tidy_one": "Einige Seiten könnten zusammengehören.",
+  "tidy_other": "{{count}} Stapel könnten zusammengehören.",
+  "tidyOpen": "Ansehen",
+  "confirm": "Passt",
+  "confirmNamed": "Passt: {{title}}",
+  "later": "Später",
+  "fileAnyway": "Trotzdem ablegen",
+  "trash": "In den Papierkorb",
+  "openDocument": "Dokument öffnen",
+  "preview": "Vorschau",
+  "firstOf": "Seite 1 von {{count}}",
+  "reading": "Wird gerade gelesen",
+  "duplicateText": "Dieses Dokument gibt es schon.",
+  "duplicateOpen": "Vergleichen",
+  "missingText": "In der Mail war nur ein Link, das eigentliche Dokument fehlt.",
+  "missingOpen": "Mail ansehen",
+  "keys": { "move": "Blättern", "edit": "Bearbeiten", "open": "Öffnen" },
+  "empty": {
+    "title": "Alles abgelegt",
+    "text": "Neue Dokumente landen hier, zum Beispiel per Mail, Drucker oder Kamera.",
+    "count_one": "Du hast gerade ein Dokument abgelegt. Im Archiv findest du es jederzeit wieder.",
+    "count_other": "Du hast gerade {{count}} Dokumente abgelegt. Im Archiv findest du sie jederzeit wieder.",
+    "reading": "Gleich gibt es etwas zu tun",
+    "readingText": "Neue Dokumente werden gerade gelesen. Sie erscheinen hier von selbst.",
+    "upload": "Hochladen",
+    "scan": "Scannen"
+  },
+  "handover": {
+    "incoming": "Übergaben an dich",
+    "outgoing": "Angeboten, noch nicht angenommen",
+    "from": "{{name}} möchte dir dieses Dokument übergeben",
+    "fromFor": "{{name}} möchte dieses Dokument an {{to}} übergeben",
+    "to": "Wartet auf {{name}}",
+    "accept": "Annehmen",
+    "decline": "Ablehnen",
+    "withdraw": "Zurückziehen",
+    "done": { "accept": "„{{title}}“ gehört jetzt dir", "decline": "Übergabe abgelehnt", "withdraw": "Übergabe zurückgezogen" }
+  }
+}

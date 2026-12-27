@@ -1,0 +1,35 @@
+{
+  "title": "Upload",
+  "drop": "Drop files here",
+  "choose": "Choose files",
+  "camera": "Scan with the camera",
+  "types": "PDF, photos, mails (.eml), Office files and e-invoices. Several at once are no problem.",
+  "more": "More files",
+  "lost": "The shared files did not arrive. Please choose them here again.",
+  "folder": "Folders do not work. Open the folder and drop the files here.",
+  "owner_one": "Who does the document belong to?",
+  "owner_other": "Who do the documents belong to?",
+  "noAi": "No AI",
+  "noAiOn": "The content stays on this server. You enter title, tags and amounts yourself, and the chat does not know the documents.",
+  "noAiOff": "Switch this on for confidential files. Their content is then not sent to any AI service.",
+  "noAiUnused": "No AI is set up on this server right now. Your choice also applies if that changes.",
+  "send_one": "Upload",
+  "send_other": "Upload {{count}} files",
+  "removeNamed": "Remove “{{name}}”",
+  "again": "Try again",
+  "queue": {
+    "running": "Uploading",
+    "done": "Recently uploaded",
+    "progress": "{{done}} of {{all}}",
+    "clear": "Clear list",
+    "offline": "You are offline. The files are stored on this device and will be sent as soon as the connection is back."
+  },
+  "state": {
+    "waiting": "Waiting",
+    "offline": "Waiting for the connection",
+    "sending": "Sending",
+    "duplicate": "Already exists, nothing was stored twice",
+    "inbox": "In the inbox",
+    "filed": "Filed"
+  }
+}

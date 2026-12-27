@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: aktenfuchs
+  labels:
+    app.kubernetes.io/name: aktenfuchs
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aktenfuchs
+      app.kubernetes.io/component: metrics
+  endpoints:
+    - port: metrics
+      interval: 30s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_label_app_kubernetes_io_component]
+          targetLabel: role

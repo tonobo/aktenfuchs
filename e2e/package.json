@@ -1,0 +1,15 @@
+{
+  "name": "aktenfuchs-e2e",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1",
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3"
+  }
+}

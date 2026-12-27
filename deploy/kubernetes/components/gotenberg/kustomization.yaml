@@ -1,0 +1,12 @@
+# Previews of Office files.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - gotenberg.yaml
+
+configMapGenerator:
+  - name: aktenfuchs
+    behavior: merge
+    literals:
+      - AKTENFUCHS_GOTENBERG_URL=http://aktenfuchs-gotenberg:3000

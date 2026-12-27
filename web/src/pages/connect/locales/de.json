@@ -1,0 +1,44 @@
+{
+  "loading": "Wer fragt da?",
+  "title": "Darf „{{name}}“ deine Dokumente lesen?",
+  "goes": {
+    "web": "Zugriff bekommt, wer hinter dieser Adresse steht. Den Namen hat sich die App selbst gegeben.",
+    "device": "Zugriff bekommt ein Programm auf diesem Gerät. Den Namen hat es sich selbst gegeben."
+  },
+  "describedAt": {"web": "Beschrieben ist die App unter {{host}}.", "device": "Es beruft sich auf {{host}}. Das kann jedes Programm auf diesem Gerät behaupten."},
+  "warn": {
+    "web": "Erlaube das nur, wenn du die Verbindung gerade selbst gestartet hast und {{host}} kennst.",
+    "device": "Erlaube das nur, wenn du die Verbindung gerade selbst in einem Programm auf diesem Gerät gestartet hast."
+  },
+  "may": "Die App darf in deinen Dokumenten suchen und sie lesen, auch die, die andere mit dir teilen.",
+  "mayNot": "Sie kann nichts ändern, löschen oder teilen.",
+  "noAi": "Dokumente ohne KI bekommt sie nie zu sehen.",
+  "provider": "Was sie liest, geht an ihren Anbieter. Was dort damit geschieht, bestimmt er.",
+  "whose": "Wessen Dokumente?",
+  "group": "Was in der Gruppe geteilt ist",
+  "whoseAll": "Alle, auch solche, die später dazukommen.",
+  "whoseSome": "Nur die ausgewählten, auch wenn später andere dazukommen.",
+  "whoseNone": "Wähle mindestens eines aus.",
+  "whoseOne": "Sie sieht nur, was in „{{name}}“ liegt oder dort geteilt ist. Kommen später Gruppen oder andere Archive dazu, gehören sie nicht dazu.",
+  "allow": "Erlauben",
+  "refuse": "Ablehnen",
+  "signedIn": "Du bist als {{name}} angemeldet.",
+  "later": "Unter Einstellungen, Verbindungen kannst du die App jederzeit trennen.",
+  "done": {
+    "allowed": "Die App ist verbunden",
+    "refused": "Du hast abgelehnt",
+    "text": "Es geht in der App weiter. Diese Seite kannst du schließen."
+  },
+  "back": "Zurück zu {{host}}",
+  "home": "Zu aktenfuchs",
+  "failed": {
+    "title": "Das hat nicht geklappt",
+    "retry": "Noch einmal versuchen",
+    "request": "Die App hat etwas gefragt, das aktenfuchs nicht erlaubt. Sie hat keinen Zugriff bekommen.",
+    "unknown_app": "aktenfuchs kennt diese App nicht mehr. Entferne die Verbindung in der App und füge sie neu hinzu.",
+    "app_unreachable": "Die App beschreibt sich an einer Adresse, die gerade nicht zu lesen ist. Versuch es später noch einmal.",
+    "bad_redirect": "Die App wollte dich an eine Adresse schicken, die nicht zu ihr gehört. Deshalb ist hier Schluss. Sie hat keinen Zugriff bekommen.",
+    "bad_app_request": "Die Anfrage der App ist unvollständig. Starte die Verbindung in der App noch einmal.",
+    "not_found": "Das Verbinden von Apps ist auf diesem Server ausgeschaltet."
+  }
+}

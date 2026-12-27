@@ -1,0 +1,11 @@
+.dev-fox { max-width: 90rem; margin: 0 auto; padding: 1.5rem; }
+.dev-fox h1 { font-size: 1.75rem; font-weight: 700; }
+.dev-fox h2 { margin: 2rem 0 0.75rem; font-size: 1.125rem; font-weight: 600; }
+.dev-fox-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block: 0.75rem; }
+.dev-fox-bar button { padding: 0.35rem 0.75rem; border: 1px solid currentColor; border-radius: 99px; }
+.dev-fox-bar button[aria-pressed='true'] { background: #dd6420; border-color: #dd6420; color: #fff; }
+.dev-fox-stage { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.5rem; padding: 2rem; border-radius: 1rem; margin-bottom: 1rem; }
+.dev-fox-light { background: #faf5ec; color: #2e1b18; }
+.dev-fox-dark { background: #1b1613; color: #f5ebdf; }
+.dev-fox-stage figure { margin: 0; text-align: center; font-size: 0.8125rem; }
+.dev-fox-sidebar { display: flex; flex-direction: column; justify-content: flex-end; width: 15rem; min-height: 19rem; }
