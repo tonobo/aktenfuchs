@@ -44,6 +44,8 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -qy --no-install-recommends \
             poppler-utils qpdf libarchive-tools tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
+      # Chromium, which reads the exports in the tests, needs it for its sandbox.
+      - run: sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
       # Not a "service": the tests need more connections than the default, and
       # services take no arguments for the server.
       - name: Start Postgres

@@ -70,6 +70,7 @@ type (
 		MaxTokens      int             `json:"max_tokens,omitempty"`
 		MaxCompletion  int             `json:"max_completion_tokens,omitempty"` // instead, for some
 		Effort         string          `json:"reasoning_effort,omitempty"`
+		Temperature    *float64        `json:"temperature,omitempty"`
 		ResponseFormat *wireFormat     `json:"response_format,omitempty"`
 		Stream         bool            `json:"stream,omitempty"`
 		StreamOptions  map[string]bool `json:"stream_options,omitempty"`

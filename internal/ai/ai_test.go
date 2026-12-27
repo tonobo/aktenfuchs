@@ -614,10 +614,11 @@ func TestModelAndEffortOfEachUse(t *testing.T) {
 		}
 		for i, x := range want {
 			var got struct {
-				Model  string `json:"model"`
-				Effort string `json:"reasoning_effort"`
+				Model  string   `json:"model"`
+				Effort string   `json:"reasoning_effort"`
+				Heat   *float64 `json:"temperature"`
 			}
-			if err := json.Unmarshal(log[i].Body, &got); err != nil || got.Model != x[0] || got.Effort != x[1] {
+			if err := json.Unmarshal(log[i].Body, &got); err != nil || (got.Heat != nil) != (i == 1) || got.Model != x[0] || got.Effort != x[1] {
 				t.Errorf("%s, request %d: %+v, want %v", name, i, got, x)
 			}
 		}

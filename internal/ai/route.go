@@ -186,7 +186,7 @@ func (r route) fit(req *wireRequest) {
 	if !r.foreign {
 		return
 	}
-	req.Effort = ""
+	req.Effort, req.Temperature = "", nil // some models refuse them
 	if r.Completion {
 		req.MaxTokens, req.MaxCompletion = 0, req.MaxTokens
 	}
